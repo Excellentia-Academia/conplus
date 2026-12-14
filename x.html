@@ -846,7 +846,7 @@ const CONFIG = {
 
 const ROLES_ENCADREURS = ["Mukasa/Kasima", "Lwanga/Kahenga", "Kaggwa/Meka", "Mulumba/Bakoma", "Stagiaire"];
 
-/* Enregistrer le plugin datalabels globalement pour Chart.js */
+/* Enregistrer le plugin datalabels pour Chart.js */
 if (window.Chart && window.ChartDataLabels) {
   Chart.register(window.ChartDataLabels);
   Chart.defaults.set('plugins.datalabels', { display: false });
@@ -2293,7 +2293,7 @@ function initActivationListener(){
 }
 
 /* ============================================================
-   GRAPHIQUES — STYLE EXACT DU FICHIER ORIGINAL (DATALABELS)
+   GRAPHIQUES — STYLE D'ORIGINE (DATALABELS, SANS CHEVAUCHEMENT)
    ============================================================ */
 function renderGraphiques(){
   renderChartParKA();
@@ -2322,26 +2322,26 @@ function renderChartParKA(){
           label: 'Messe %',
           data: dataMesse,
           backgroundColor: '#8b1327',
-          borderRadius: 5,
-          barPercentage: 0.55,
-          categoryPercentage: 0.6,
-          maxBarThickness: 20
+          borderRadius: 6,
+          barPercentage: 0.6,
+          categoryPercentage: 0.65,
+          maxBarThickness: 22
         },
         {
           label: 'Activité %',
           data: dataActivite,
           backgroundColor: '#f5a623',
-          borderRadius: 5,
-          barPercentage: 0.55,
-          categoryPercentage: 0.6,
-          maxBarThickness: 20
+          borderRadius: 6,
+          barPercentage: 0.6,
+          categoryPercentage: 0.65,
+          maxBarThickness: 22
         }
       ]
     },
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      layout: { padding: { top: 28, right: 12, bottom: 8, left: 4 } },
+      layout: { padding: { top: 34, right: 12, bottom: 8, left: 4 } },
       scales: {
         y: {
           beginAtZero: true,
@@ -2357,10 +2357,10 @@ function renderChartParKA(){
         datalabels: {
           anchor: 'end',
           align: 'top',
-          offset: 2,
+          offset: 4,
+          clamp: true,
           color: '#1a0a0f',
-          font: { weight: '800', size: 9 },
-          rotation: -45,
+          font: { weight: '800', size: 10 },
           formatter: v => v > 0 ? v + '%' : '',
           display: ctx => ctx.dataset.data[ctx.dataIndex] > 0
         }
@@ -2429,6 +2429,8 @@ function renderChartGlobal(){
       plugins: {
         legend: { position: 'bottom', labels: { boxWidth: 14, padding: 14 } },
         datalabels: {
+          anchor: 'center',
+          align: 'center',
           color: '#fff',
           font: { weight: '800', size: 12 },
           textAlign: 'center',
@@ -2484,7 +2486,7 @@ function renderChartVoyages(){
           label: 'Présents',
           data: data.map(d=>d.presents),
           backgroundColor: '#0f9d58',
-          borderRadius: 5,
+          borderRadius: 6,
           barPercentage: 0.6,
           categoryPercentage: 0.7,
           maxBarThickness: 68
@@ -2493,7 +2495,7 @@ function renderChartVoyages(){
           label: 'Absents',
           data: data.map(d=>d.absents),
           backgroundColor: '#b91c2e',
-          borderRadius: 5,
+          borderRadius: 6,
           barPercentage: 0.6,
           categoryPercentage: 0.7,
           maxBarThickness: 68
@@ -2502,7 +2504,7 @@ function renderChartVoyages(){
           label: 'Signalés',
           data: data.map(d=>d.excuses),
           backgroundColor: '#f59e0b',
-          borderRadius: 5,
+          borderRadius: 6,
           barPercentage: 0.6,
           categoryPercentage: 0.7,
           maxBarThickness: 68
@@ -2550,7 +2552,7 @@ function renderChartTaux(){
         label: 'Taux de présence %',
         data,
         backgroundColor: data.map(t => t>=75?'#0f9d58':(t>=50?'#f59e0b':'#b91c2e')),
-        borderRadius: 5,
+        borderRadius: 6,
         barPercentage: 0.65,
         categoryPercentage: 0.8,
         maxBarThickness: 18
@@ -2560,7 +2562,7 @@ function renderChartTaux(){
       responsive: true,
       maintainAspectRatio: false,
       indexAxis: 'y',
-      layout: { padding: { right: 38, left: 4, top: 4, bottom: 4 } },
+      layout: { padding: { right: 46, left: 4, top: 4, bottom: 4 } },
       scales: {
         x: {
           beginAtZero: true,
@@ -2575,9 +2577,10 @@ function renderChartTaux(){
         legend: { display: false },
         datalabels: {
           anchor: 'end',
-          align: 'end',
-          offset: 4,
+          align: 'right',
+          offset: 6,
           clamp: true,
+          clip: false,
           color: '#1a0a0f',
           font: { weight: '800', size: 10 },
           formatter: v => v + '%'
@@ -2728,7 +2731,7 @@ async function initApp(){
       anneeCourante = stored;
     } else {
       anneeCourante = anneesDisponibles.includes(CONFIG.ANNEE_DEFAUT) ? CONFIG.ANNEE_DEFAUT : anneesDisponibles[0];
-      anneeStorageEcrire(anneeCourante);
+      anneesStorageEcrire(anneeCourante);
     }
 
     remplirSelectAnnees();
@@ -2785,6 +2788,7 @@ window.annulerLongPress = annulerLongPress;
 window.ouvrirModalModifPresence = ouvrirModalModifPresence;
 window.fermerModalModifPresence = fermerModalModifPresence;
 window.sauvegarderModifPresence = sauvegarderModifPresence;
+window.filtrerPresenceKP = filtrerPresenceKA;
 window.filtrerPresenceKA = filtrerPresenceKA;
 window.exportCSV = exportCSV;
 window.exportJSON = exportJSON;
