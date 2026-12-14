@@ -832,7 +832,6 @@ const db = getFirestore(app);
 const CONFIG = {
   PASSWORD_HASH: "",
   PASSWORD_DEMO: "GroupeKA2026!",
-  PASSWORD_BOSS: "BossKA2026!",
   SESSION_KEY: "ka_session",
   SESSION_DUREE: 60*60*1000,
   CODE_ANNULATION: "2K27",
@@ -1795,8 +1794,8 @@ function fermerModalModifKA(){
   document.getElementById('modalModifKA').classList.remove('show');
 }
 async function sauvegarderModifKA(){
-  const mdp = prompt("Mot de passe Boss requis :");
-  if(mdp !== CONFIG.PASSWORD_BOSS) return afficherMessage('modalModifKAMessage', "Mot de passe incorrect.", 'error');
+  const code = prompt("Code de modification requis :");
+  if(code !== CONFIG.CODE_ANNULATION) return afficherMessage('modalModifKAMessage', "Code incorrect.", 'error');
 
   const id = document.getElementById('modifKAId').value;
   const nom = document.getElementById('modifKANom').value.trim().replace(/\s+/g,' ');
@@ -1882,8 +1881,8 @@ function annulerLongPress(){
 }
 
 function ouvrirModalModifPresence(dateISO){
-  const mdp = prompt("Mot de passe Boss requis pour modifier cette séance :");
-  if(mdp !== CONFIG.PASSWORD_BOSS) return alert("Mot de passe incorrect.");
+  const code = prompt("Code de modification requis :");
+  if(code !== CONFIG.CODE_ANNULATION) return alert("Code incorrect.");
 
   const p = cachePresences[dateISO] || {};
   const kas = cacheKAs;
@@ -1892,10 +1891,13 @@ function ouvrirModalModifPresence(dateISO){
     return alert("Aucun KA à modifier.");
   }
 
-  let html = `<div style="max-height:420px;overflow-y:auto;padding-right:6px">`;
+  let html = `<div class="form-group" style="margin-bottom:12px">
+    <input type="search" id="searchPresenceKA" placeholder="Rechercher un KA..." style="width:100%;padding:10px 14px;border:2px solid var(--border);border-radius:10px;font-family:inherit;font-size:.9rem" oninput="filtrerPresenceKA()">
+  </div>
+  <div id="presenceKAWrapper" style="max-height:420px;overflow-y:auto;padding-right:6px">`;
   kas.forEach(ka => {
     const val = p[ka.id] || "";
-    html += `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);gap:10px">
+    html += `<div class="presence-ka-row" data-nom="${esc(ka.nom.toLowerCase())}" style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);gap:10px">
       <span style="font-weight:600;font-size:.85rem;flex:1">${esc(ka.nom)} <span style="color:var(--muted);font-weight:400;font-size:.72rem">(${CONFIG.VOYAGES[ka.voyage]})</span></span>
       <select class="presence-select" data-ka="${ka.id}" style="padding:6px 10px;border:2px solid var(--border);border-radius:8px;font-family:inherit;font-size:.8rem;min-width:130px">
         <option value="" ${!val?'selected':''}>— Non renseigné —</option>
@@ -1927,6 +1929,14 @@ function ouvrirModalModifPresence(dateISO){
     </div>
   </div>`;
   document.body.appendChild(modal);
+}
+
+function filtrerPresenceKA(){
+  const q = (document.getElementById('searchPresenceKA')?.value || '').toLowerCase();
+  document.querySelectorAll('#presenceKAWrapper .presence-ka-row').forEach(row => {
+    const nom = row.getAttribute('data-nom') || '';
+    row.style.display = nom.includes(q) ? 'flex' : 'none';
+  });
 }
 
 function fermerModalModifPresence(){
@@ -2566,7 +2576,7 @@ document.getElementById('formAjoutAnnee')?.addEventListener('submit', e => {
   creerAnnee(document.getElementById('newAnneeInput').value);
 });
 
-/* === FONCTIONS EXPORT/IMPORT (stubs pour éviter erreurs) === */
+/* === FONCTIONS EXPORT/IMPORT (stubs) === */
 function exportCSV(){ alert("Fonction export CSV — à implémenter"); }
 function exportJSON(){ alert("Fonction export JSON — à implémenter"); }
 function genererRapportWord(){ alert("Fonction rapport Word — à implémenter"); }
@@ -2611,11 +2621,7 @@ async function initApp(){
   }
 }
 
-/* ============================================================
-   EXPOSITION GLOBALE DES FONCTIONS
-   (INDISPENSABLE pour les attributs onclick/onchange du HTML
-    dans un script type="module")
-   ============================================================ */
+/* === EXPOSITION GLOBALE === */
 window.ouvrirLogin = ouvrirLogin;
 window.fermerLogin = fermerLogin;
 window.deconnexion = deconnexion;
@@ -2651,6 +2657,7 @@ window.annulerLongPress = annulerLongPress;
 window.ouvrirModalModifPresence = ouvrirModalModifPresence;
 window.fermerModalModifPresence = fermerModalModifPresence;
 window.sauvegarderModifPresence = sauvegarderModifPresence;
+window.filtrerPresenceKA = filtrerPresenceKA;
 window.exportCSV = exportCSV;
 window.exportJSON = exportJSON;
 window.genererRapportWord = genererRapportWord;
