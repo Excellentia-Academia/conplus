@@ -6,6 +6,7 @@
 <title>Groupe KA — Registre de Présence</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
 <style>
 :root{
   --primary:#5c0a1a;--primary-light:#8b1327;--primary-mid:#6e0e1f;
@@ -844,6 +845,11 @@ const CONFIG = {
 };
 
 const ROLES_ENCADREURS = ["Mukasa/Kasima", "Lwanga/Kahenga", "Kaggwa/Meka", "Mulumba/Bakoma", "Stagiaire"];
+
+/* Enregistrer le plugin datalabels globalement */
+if (window.Chart && window.ChartDataLabels) {
+  Chart.register(window.ChartDataLabels);
+}
 
 async function sha256(s){
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
@@ -2285,7 +2291,9 @@ function initActivationListener(){
   });
 }
 
-/* === GRAPHIQUES === */
+/* ============================================================
+   GRAPHIQUES — STYLE ORIGINAL (AVEC DATALABELS)
+   ============================================================ */
 function renderGraphiques(){
   renderChartParKA();
   renderChartGlobal();
@@ -2309,14 +2317,48 @@ function renderChartParKA(){
     data: {
       labels,
       datasets: [
-        {label:'Messe %', data:dataMesse, backgroundColor:'#8b1327', borderRadius:6},
-        {label:'Activité %', data:dataActivite, backgroundColor:'#f5a623', borderRadius:6}
+        {
+          label: 'Messe %',
+          data: dataMesse,
+          backgroundColor: '#8b1327',
+          borderRadius: 6,
+          barPercentage: 0.8,
+          categoryPercentage: 0.8
+        },
+        {
+          label: 'Activité %',
+          data: dataActivite,
+          backgroundColor: '#f5a623',
+          borderRadius: 6,
+          barPercentage: 0.8,
+          categoryPercentage: 0.8
+        }
       ]
     },
     options: {
-      responsive:true, maintainAspectRatio:false,
-      scales: {y:{beginAtZero:true, max:100, ticks:{callback:v=>v+'%'}}},
-      plugins: {legend:{position:'bottom'}}
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        y: {
+          beginAtZero: true,
+          max: 100,
+          ticks: { callback: v => v + '%' }
+        },
+        x: {
+          ticks: { autoSkip: false, maxRotation: 60, minRotation: 40 }
+        }
+      },
+      plugins: {
+        legend: { position: 'bottom' },
+        datalabels: {
+          anchor: 'end',
+          align: 'end',
+          color: '#1a0a0f',
+          font: { weight: 'bold', size: 11 },
+          formatter: v => v > 0 ? v + '%' : '',
+          display: ctx => ctx.dataset.data[ctx.dataIndex] > 0
+        }
+      }
     }
   });
 }
@@ -2373,8 +2415,21 @@ function renderChartGlobal(){
       }]
     },
     options: {
-      responsive:true, maintainAspectRatio:false,
-      plugins:{legend:{position:'bottom'}}
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'bottom' },
+        datalabels: {
+          color: '#fff',
+          font: { weight: 'bold', size: 12 },
+          formatter: (v, ctx) => {
+            const total = ctx.dataset.data.reduce((a,b)=>a+b,0);
+            if(total === 0 || v === 0) return '';
+            return v + '\n' + Math.round(v/total*100) + '%';
+          },
+          textAlign: 'center'
+        }
+      }
     }
   });
 }
@@ -2416,15 +2471,48 @@ function renderChartVoyages(){
     data: {
       labels: ['1er Voyage','2ème Voyage','3ème Voyage','4ème Voyage'],
       datasets: [
-        {label:'Présents', data:data.map(d=>d.presents), backgroundColor:'#0f9d58', borderRadius:6},
-        {label:'Absents', data:data.map(d=>d.absents), backgroundColor:'#b91c2e', borderRadius:6},
-        {label:'Signalés', data:data.map(d=>d.excuses), backgroundColor:'#f59e0b', borderRadius:6}
+        {
+          label: 'Présents',
+          data: data.map(d=>d.presents),
+          backgroundColor: '#0f9d58',
+          borderRadius: 6,
+          barPercentage: 0.75,
+          categoryPercentage: 0.75
+        },
+        {
+          label: 'Absents',
+          data: data.map(d=>d.absents),
+          backgroundColor: '#b91c2e',
+          borderRadius: 6,
+          barPercentage: 0.75,
+          categoryPercentage: 0.75
+        },
+        {
+          label: 'Signalés',
+          data: data.map(d=>d.excuses),
+          backgroundColor: '#f59e0b',
+          borderRadius: 6,
+          barPercentage: 0.75,
+          categoryPercentage: 0.75
+        }
       ]
     },
     options: {
-      responsive:true, maintainAspectRatio:false,
-      scales:{x:{stacked:true}, y:{stacked:true, beginAtZero:true}},
-      plugins:{legend:{position:'bottom'}}
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        x: { stacked: true },
+        y: { stacked: true, beginAtZero: true }
+      },
+      plugins: {
+        legend: { position: 'bottom' },
+        datalabels: {
+          color: '#fff',
+          font: { weight: 'bold', size: 10 },
+          formatter: v => v > 0 ? v : '',
+          display: ctx => ctx.dataset.data[ctx.dataIndex] > 0
+        }
+      }
     }
   });
 }
@@ -2445,17 +2533,39 @@ function renderChartTaux(){
     data: {
       labels,
       datasets: [{
-        label:'Taux de présence %',
+        label: 'Taux de présence %',
         data,
         backgroundColor: data.map(t => t>=75?'#0f9d58':(t>=50?'#f59e0b':'#b91c2e')),
-        borderRadius: 6
+        borderRadius: 6,
+        barPercentage: 0.85,
+        categoryPercentage: 0.85
       }]
     },
     options: {
-      responsive:true, maintainAspectRatio:false,
+      responsive: true,
+      maintainAspectRatio: false,
       indexAxis: 'y',
-      scales:{x:{beginAtZero:true, max:100, ticks:{callback:v=>v+'%'}}},
-      plugins:{legend:{display:false}}
+      scales: {
+        x: {
+          beginAtZero: true,
+          max: 100,
+          ticks: { callback: v => v + '%' }
+        },
+        y: {
+          ticks: { autoSkip: false }
+        }
+      },
+      plugins: {
+        legend: { display: false },
+        datalabels: {
+          anchor: 'end',
+          align: 'end',
+          color: '#1a0a0f',
+          font: { weight: 'bold', size: 11 },
+          formatter: v => v + '%',
+          clamp: true
+        }
+      }
     }
   });
 }
