@@ -6,7 +6,6 @@
 <title>Groupe KA — Registre de Présence</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
 <style>
 :root{
   --primary:#5c0a1a;--primary-light:#8b1327;--primary-mid:#6e0e1f;
@@ -833,11 +832,11 @@ const db = getFirestore(app);
 const CONFIG = {
   PASSWORD_HASH: "",
   PASSWORD_DEMO: "GroupeKA2026!",
+  SESSION_KEY: "ka_session",
+  SESSION_DUREE: 60*60*1000,
   CODE_ANNULATION: "2K27",
   CODE_SUPPRESSION: "20K7",
   CODE_BOSS: "BOSS",
-  SESSION_KEY: "ka_session",
-  SESSION_DUREE: 60*60*1000,
   VOYAGES: {1:"1er Voyage",2:"2ème Voyage",3:"3ème Voyage",4:"4ème Voyage"},
   DATE_FIN: "2100-12-31",
   ANNEE_STORAGE_KEY: "ka_annee_courante",
@@ -845,12 +844,6 @@ const CONFIG = {
 };
 
 const ROLES_ENCADREURS = ["Mukasa/Kasima", "Lwanga/Kahenga", "Kaggwa/Meka", "Mulumba/Bakoma", "Stagiaire"];
-
-/* Enregistrer le plugin datalabels pour Chart.js */
-if (window.Chart && window.ChartDataLabels) {
-  Chart.register(window.ChartDataLabels);
-  Chart.defaults.set('plugins.datalabels', { display: false });
-}
 
 async function sha256(s){
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
@@ -946,9 +939,11 @@ function validerFormatAnnee(a){
   return /^\d{4}-\d{4}$/.test(a) && Number(a.slice(5)) === Number(a.slice(0,4))+1;
 }
 function anneeCouranteEstArchivee(){
+  // Archivage désactivé — toutes les années restent modifiables
   return false;
 }
 function refuserSiArchivee(){
+  // Archivage désactivé — plus aucun blocage
   return false;
 }
 
@@ -1349,15 +1344,8 @@ function reinitialiserVoyage(){
   afficherMessage('validationMessage',"✓ Sélection réinitialisée pour ce voyage.",'success');
 }
 
-function ouvrirLogin(){
-  document.getElementById('pagePublique').classList.add('hidden');
-  document.getElementById('loginScreen').classList.remove('hidden');
-}
-function fermerLogin(e){
-  if(e) e.preventDefault();
-  document.getElementById('loginScreen').classList.add('hidden');
-  document.getElementById('pagePublique').classList.remove('hidden');
-}
+function ouvrirLogin(){ document.getElementById('pagePublique').classList.add('hidden'); document.getElementById('loginScreen').classList.remove('hidden'); }
+function fermerLogin(e){ e.preventDefault(); document.getElementById('loginScreen').classList.add('hidden'); document.getElementById('pagePublique').classList.remove('hidden'); }
 
 function creerSession(){ sessionStorage.setItem(CONFIG.SESSION_KEY, JSON.stringify({expire:Date.now()+CONFIG.SESSION_DUREE})); }
 function sessionValide(){
@@ -2292,9 +2280,7 @@ function initActivationListener(){
   });
 }
 
-/* ============================================================
-   GRAPHIQUES — STYLE D'ORIGINE (DATALABELS, SANS CHEVAUCHEMENT)
-   ============================================================ */
+/* === GRAPHIQUES (CODE D'ORIGINE EXACT) === */
 function renderGraphiques(){
   renderChartParKA();
   renderChartGlobal();
@@ -2318,52 +2304,16 @@ function renderChartParKA(){
     data: {
       labels,
       datasets: [
-        {
-          label: 'Messe %',
-          data: dataMesse,
-          backgroundColor: '#8b1327',
-          borderRadius: 6,
-          barPercentage: 0.6,
-          categoryPercentage: 0.65,
-          maxBarThickness: 22
-        },
-        {
-          label: 'Activité %',
-          data: dataActivite,
-          backgroundColor: '#f5a623',
-          borderRadius: 6,
-          barPercentage: 0.6,
-          categoryPercentage: 0.65,
-          maxBarThickness: 22
-        }
+        {label:'Messe %', data:dataMesse, backgroundColor:'#8b1327', borderRadius:6},
+        {label:'Activité %', data:dataActivite, backgroundColor:'#f5a623', borderRadius:6}
       ]
     },
     options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      layout: { padding: { top: 34, right: 12, bottom: 8, left: 4 } },
-      scales: {
-        y: {
-          beginAtZero: true,
-          max: 100,
-          ticks: { callback: v => v + '%', stepSize: 20 }
-        },
-        x: {
-          ticks: { autoSkip: false, maxRotation: 65, minRotation: 45, font: { size: 10 } }
-        }
-      },
+      responsive:true, maintainAspectRatio:false,
+      scales: {y:{beginAtZero:true, max:100, ticks:{callback:v=>v+'%'}}},
       plugins: {
-        legend: { position: 'bottom', labels: { boxWidth: 14, padding: 14 } },
-        datalabels: {
-          anchor: 'end',
-          align: 'top',
-          offset: 4,
-          clamp: true,
-          color: '#1a0a0f',
-          font: { weight: '800', size: 10 },
-          formatter: v => v > 0 ? v + '%' : '',
-          display: ctx => ctx.dataset.data[ctx.dataIndex] > 0
-        }
+        legend:{position:'bottom'},
+        datalabels: undefined
       }
     }
   });
@@ -2417,30 +2367,12 @@ function renderChartGlobal(){
         data: [presents, absents, excuses],
         backgroundColor: ['#0f9d58','#b91c2e','#f59e0b'],
         borderWidth: 3,
-        borderColor: '#fff',
-        hoverOffset: 6
+        borderColor: '#fff'
       }]
     },
     options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      cutout: '55%',
-      layout: { padding: 8 },
-      plugins: {
-        legend: { position: 'bottom', labels: { boxWidth: 14, padding: 14 } },
-        datalabels: {
-          anchor: 'center',
-          align: 'center',
-          color: '#fff',
-          font: { weight: '800', size: 12 },
-          textAlign: 'center',
-          formatter: (v, ctx) => {
-            const total = ctx.dataset.data.reduce((a,b)=>a+b,0);
-            if(total === 0 || v === 0) return '';
-            return v + '\n' + Math.round(v/total*100) + '%';
-          }
-        }
-      }
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{position:'bottom'}}
     }
   });
 }
@@ -2482,53 +2414,15 @@ function renderChartVoyages(){
     data: {
       labels: ['1er Voyage','2ème Voyage','3ème Voyage','4ème Voyage'],
       datasets: [
-        {
-          label: 'Présents',
-          data: data.map(d=>d.presents),
-          backgroundColor: '#0f9d58',
-          borderRadius: 6,
-          barPercentage: 0.6,
-          categoryPercentage: 0.7,
-          maxBarThickness: 68
-        },
-        {
-          label: 'Absents',
-          data: data.map(d=>d.absents),
-          backgroundColor: '#b91c2e',
-          borderRadius: 6,
-          barPercentage: 0.6,
-          categoryPercentage: 0.7,
-          maxBarThickness: 68
-        },
-        {
-          label: 'Signalés',
-          data: data.map(d=>d.excuses),
-          backgroundColor: '#f59e0b',
-          borderRadius: 6,
-          barPercentage: 0.6,
-          categoryPercentage: 0.7,
-          maxBarThickness: 68
-        }
+        {label:'Présents', data:data.map(d=>d.presents), backgroundColor:'#0f9d58', borderRadius:6},
+        {label:'Absents', data:data.map(d=>d.absents), backgroundColor:'#b91c2e', borderRadius:6},
+        {label:'Signalés', data:data.map(d=>d.excuses), backgroundColor:'#f59e0b', borderRadius:6}
       ]
     },
     options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      layout: { padding: { top: 16 } },
-      scales: {
-        x: { stacked: true },
-        y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } }
-      },
-      plugins: {
-        legend: { position: 'bottom', labels: { boxWidth: 14, padding: 14 } },
-        datalabels: {
-          color: '#fff',
-          font: { weight: '800', size: 11 },
-          textAlign: 'center',
-          formatter: v => v > 0 ? v : '',
-          display: ctx => ctx.dataset.data[ctx.dataIndex] > 0
-        }
-      }
+      responsive:true, maintainAspectRatio:false,
+      scales:{x:{stacked:true}, y:{stacked:true, beginAtZero:true}},
+      plugins:{legend:{position:'bottom'}}
     }
   });
 }
@@ -2549,43 +2443,17 @@ function renderChartTaux(){
     data: {
       labels,
       datasets: [{
-        label: 'Taux de présence %',
+        label:'Taux de présence %',
         data,
         backgroundColor: data.map(t => t>=75?'#0f9d58':(t>=50?'#f59e0b':'#b91c2e')),
-        borderRadius: 6,
-        barPercentage: 0.65,
-        categoryPercentage: 0.8,
-        maxBarThickness: 18
+        borderRadius: 6
       }]
     },
     options: {
-      responsive: true,
-      maintainAspectRatio: false,
+      responsive:true, maintainAspectRatio:false,
       indexAxis: 'y',
-      layout: { padding: { right: 46, left: 4, top: 4, bottom: 4 } },
-      scales: {
-        x: {
-          beginAtZero: true,
-          max: 100,
-          ticks: { callback: v => v + '%', stepSize: 20 }
-        },
-        y: {
-          ticks: { autoSkip: false, font: { size: 10 } }
-        }
-      },
-      plugins: {
-        legend: { display: false },
-        datalabels: {
-          anchor: 'end',
-          align: 'right',
-          offset: 6,
-          clamp: true,
-          clip: false,
-          color: '#1a0a0f',
-          font: { weight: '800', size: 10 },
-          formatter: v => v + '%'
-        }
-      }
+      scales:{x:{beginAtZero:true, max:100, ticks:{callback:v=>v+'%'}}},
+      plugins:{legend:{display:false}}
     }
   });
 }
@@ -2731,7 +2599,7 @@ async function initApp(){
       anneeCourante = stored;
     } else {
       anneeCourante = anneesDisponibles.includes(CONFIG.ANNEE_DEFAUT) ? CONFIG.ANNEE_DEFAUT : anneesDisponibles[0];
-      anneesStorageEcrire(anneeCourante);
+      anneeStorageEcrire(anneeCourante);
     }
 
     remplirSelectAnnees();
@@ -2788,7 +2656,6 @@ window.annulerLongPress = annulerLongPress;
 window.ouvrirModalModifPresence = ouvrirModalModifPresence;
 window.fermerModalModifPresence = fermerModalModifPresence;
 window.sauvegarderModifPresence = sauvegarderModifPresence;
-window.filtrerPresenceKP = filtrerPresenceKA;
 window.filtrerPresenceKA = filtrerPresenceKA;
 window.exportCSV = exportCSV;
 window.exportJSON = exportJSON;
