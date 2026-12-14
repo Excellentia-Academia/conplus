@@ -832,7 +832,7 @@ const db = getFirestore(app);
 const CONFIG = {
   PASSWORD_HASH: "",
   PASSWORD_DEMO: "GroupeKA2026!",
-  PASSWORD_BOSS: "BossKA2026!",        // ⬅ Mot de passe Boss pour modifications sensibles
+  PASSWORD_BOSS: "BossKA2026!",
   SESSION_KEY: "ka_session",
   SESSION_DUREE: 60*60*1000,
   CODE_ANNULATION: "2K27",
@@ -1342,8 +1342,15 @@ function reinitialiserVoyage(){
   afficherMessage('validationMessage',"✓ Sélection réinitialisée pour ce voyage.",'success');
 }
 
-function ouvrirLogin(){ document.getElementById('pagePublique').classList.add('hidden'); document.getElementById('loginScreen').classList.remove('hidden'); }
-function fermerLogin(e){ e.preventDefault(); document.getElementById('loginScreen').classList.add('hidden'); document.getElementById('pagePublique').classList.remove('hidden'); }
+function ouvrirLogin(){
+  document.getElementById('pagePublique').classList.add('hidden');
+  document.getElementById('loginScreen').classList.remove('hidden');
+}
+function fermerLogin(e){
+  if(e) e.preventDefault();
+  document.getElementById('loginScreen').classList.add('hidden');
+  document.getElementById('pagePublique').classList.remove('hidden');
+}
 
 function creerSession(){ sessionStorage.setItem(CONFIG.SESSION_KEY, JSON.stringify({expire:Date.now()+CONFIG.SESSION_DUREE})); }
 function sessionValide(){
@@ -1513,15 +1520,15 @@ function renderModalAlertes(){
   }
 }
 
-window.ouvrirModalAlertes = function(){
+function ouvrirModalAlertes(){
   renderModalAlertes();
   document.getElementById('modalAlertes').classList.add('show');
-};
-window.fermerModalAlertes = function(){
+}
+function fermerModalAlertes(){
   document.getElementById('modalAlertes').classList.remove('show');
-};
+}
 
-window.marquerAlerteTraitee = async function(kaId, maxCompteur){
+async function marquerAlerteTraitee(kaId, maxCompteur){
   const ka = cacheKAs.find(k => k.id === kaId);
   if(!ka) return;
 
@@ -1539,7 +1546,7 @@ window.marquerAlerteTraitee = async function(kaId, maxCompteur){
   } catch(e){
     alert("Erreur : " + e.message);
   }
-};
+}
 
 function calculerStats(){
   const dims = Object.keys(cachePresences).filter(d => !cacheDatesAnnulees[d]);
@@ -1603,10 +1610,10 @@ function calculerDetailsKA(kaId){
   return details;
 }
 
-window.toggleDetailKA = function(kaId){
+function toggleDetailKA(kaId){
   kaOuvert = (kaOuvert === kaId) ? null : kaId;
   renderClassement(document.getElementById('searchKA')?.value || '');
-};
+}
 
 function construireDetail(details){
   const renderBlock = (titre, dates, cls) => {
@@ -1774,10 +1781,7 @@ async function supprimerKA(id){
   await deleteDoc(cheminKAId(id));
 }
 
-/* ============================================================
-   MODIFICATION KA (protégée par mot de passe Boss)
-   ============================================================ */
-window.ouvrirModalModifKA = function(id){
+function ouvrirModalModifKA(id){
   const ka = cacheKAs.find(k => k.id === id);
   if(!ka) return;
   document.getElementById('modifKAId').value = id;
@@ -1786,11 +1790,11 @@ window.ouvrirModalModifKA = function(id){
   document.getElementById('modalModifKAMessage').className = 'message';
   document.getElementById('modalModifKA').classList.add('show');
   setTimeout(()=>document.getElementById('modifKANom').focus(), 100);
-};
-window.fermerModalModifKA = function(){
+}
+function fermerModalModifKA(){
   document.getElementById('modalModifKA').classList.remove('show');
-};
-window.sauvegarderModifKA = async function(){
+}
+async function sauvegarderModifKA(){
   const mdp = prompt("Mot de passe Boss requis :");
   if(mdp !== CONFIG.PASSWORD_BOSS) return afficherMessage('modalModifKAMessage', "Mot de passe incorrect.", 'error');
 
@@ -1806,7 +1810,6 @@ window.sauvegarderModifKA = async function(){
     return afficherMessage('modalModifKAMessage', "Voyage invalide.", 'error');
   }
 
-  // Vérifier doublon (hors soi-même)
   if(cacheKAs.some(k => k.id !== id && norm(k.nom) === norm(nom))){
     return afficherMessage('modalModifKAMessage', "Un autre KA porte déjà ce nom.", 'warning');
   }
@@ -1818,7 +1821,7 @@ window.sauvegarderModifKA = async function(){
   } catch(e){
     afficherMessage('modalModifKAMessage', "Erreur : " + e.message, 'error');
   }
-};
+}
 
 document.getElementById('formAjoutKA').addEventListener('submit', async e => {
   e.preventDefault();
@@ -1863,24 +1866,22 @@ function renderHistorique(){
   }).join('');
 }
 
-/* ============================================================
-   LONG PRESS — MODIFICATION D'UNE SÉANCE (mot de passe Boss)
-   ============================================================ */
+/* === LONG PRESS === */
 let longPressTimer = null;
 
-window.debutLongPress = function(dateISO){
+function debutLongPress(dateISO){
   if(longPressTimer) clearTimeout(longPressTimer);
   longPressTimer = setTimeout(() => {
     longPressTimer = null;
     ouvrirModalModifPresence(dateISO);
   }, 800);
-};
+}
 
-window.annulerLongPress = function(){
+function annulerLongPress(){
   if(longPressTimer){ clearTimeout(longPressTimer); longPressTimer = null; }
-};
+}
 
-window.ouvrirModalModifPresence = function(dateISO){
+function ouvrirModalModifPresence(dateISO){
   const mdp = prompt("Mot de passe Boss requis pour modifier cette séance :");
   if(mdp !== CONFIG.PASSWORD_BOSS) return alert("Mot de passe incorrect.");
 
@@ -1906,7 +1907,6 @@ window.ouvrirModalModifPresence = function(dateISO){
   });
   html += `</div>`;
 
-  // Fermer un éventuel modal déjà ouvert
   const ancien = document.getElementById('modalModifPresence');
   if(ancien) ancien.remove();
 
@@ -1927,14 +1927,14 @@ window.ouvrirModalModifPresence = function(dateISO){
     </div>
   </div>`;
   document.body.appendChild(modal);
-};
+}
 
-window.fermerModalModifPresence = function(){
+function fermerModalModifPresence(){
   const m = document.getElementById('modalModifPresence');
   if(m) m.remove();
-};
+}
 
-window.sauvegarderModifPresence = async function(dateISO){
+async function sauvegarderModifPresence(dateISO){
   const selects = document.querySelectorAll('.presence-select');
   const nouvellePresence = {};
   selects.forEach(sel => {
@@ -1950,11 +1950,9 @@ window.sauvegarderModifPresence = async function(dateISO){
   } catch(e){
     alert("Erreur : " + e.message);
   }
-};
+}
 
-/* ============================================================
-   LISTE DES ENCADREURS — CLASSÉE PAR RÔLE + ACTIONS
-   ============================================================ */
+/* === ENCADREURS === */
 function renderEncadreurs(filtre=''){
   const cont = document.getElementById('listeEncadreursParRole');
   if(!cont) return;
@@ -2003,17 +2001,17 @@ function renderEncadreurs(filtre=''){
   cont.innerHTML = html;
 }
 
-window.ouvrirModalAjoutEncadreur = function(){
+function ouvrirModalAjoutEncadreur(){
   document.getElementById('modalNomEncadreur').value = '';
   document.getElementById('modalRoleEncadreur').value = '';
   document.getElementById('modalAjoutMessage').className = 'message';
   document.getElementById('modalAjoutEncadreur').classList.add('show');
   setTimeout(()=>document.getElementById('modalNomEncadreur').focus(), 100);
-};
-window.fermerModalAjoutEncadreur = function(){
+}
+function fermerModalAjoutEncadreur(){
   document.getElementById('modalAjoutEncadreur').classList.remove('show');
-};
-window.sauvegarderNouvelEncadreur = async function(){
+}
+async function sauvegarderNouvelEncadreur(){
   const nom = document.getElementById('modalNomEncadreur').value.trim().replace(/\s+/g,' ');
   const role = document.getElementById('modalRoleEncadreur').value;
 
@@ -2039,9 +2037,9 @@ window.sauvegarderNouvelEncadreur = async function(){
   } catch(e){
     afficherMessage('modalAjoutMessage', "Erreur : " + e.message, 'error');
   }
-};
+}
 
-window.ouvrirModalModifEncadreur = function(id){
+function ouvrirModalModifEncadreur(id){
   const enc = cacheEncadreurs.find(e => e.id === id);
   if(!enc) return;
   document.getElementById('modifEncadreurId').value = id;
@@ -2050,12 +2048,11 @@ window.ouvrirModalModifEncadreur = function(id){
   document.getElementById('modalModifMessage').className = 'message';
   document.getElementById('modalModifEncadreur').classList.add('show');
   setTimeout(()=>document.getElementById('modifNomEncadreur').focus(), 100);
-};
-window.fermerModalModifEncadreur = function(){
+}
+function fermerModalModifEncadreur(){
   document.getElementById('modalModifEncadreur').classList.remove('show');
-};
-window.sauvegarderModifEncadreur = async function(){
-
+}
+async function sauvegarderModifEncadreur(){
   const code = prompt("Code de modification requis :");
   if(code !== CONFIG.CODE_SUPPRESSION) return afficherMessage('modalModifMessage', "Code incorrect.", 'error');
 
@@ -2078,9 +2075,9 @@ window.sauvegarderModifEncadreur = async function(){
   } catch(e){
     afficherMessage('modalModifMessage', "Erreur : " + e.message, 'error');
   }
-};
+}
 
-window.supprimerEncadreur = async function(id){
+async function supprimerEncadreur(id){
   const enc = cacheEncadreurs.find(e => e.id === id);
   if(!enc) return;
 
@@ -2093,17 +2090,15 @@ window.supprimerEncadreur = async function(id){
   } catch(e){
     alert("Erreur : " + e.message);
   }
-};
+}
 
-/* ============================================================
-   ABSENCES SIGNALÉES — GROUPÉES PAR DATE
-   ============================================================ */
+/* === ABSENCES SIGNALÉES === */
 let dateOuverteAbsences = null;
 
-window.toggleAbsenceDate = function(dateISO){
+function toggleAbsenceDate(dateISO){
   dateOuverteAbsences = (dateOuverteAbsences === dateISO) ? null : dateISO;
   renderAbsencesParDate();
-};
+}
 
 function renderAbsencesParDate(){
   const cont = document.getElementById('absencesParDate');
@@ -2163,9 +2158,7 @@ function renderAbsencesParDate(){
   }).join('');
 }
 
-/* ============================================================
-   ACTIVATION SIGNALEMENT — DÉBUT / FIN PROGRAMMÉS
-   ============================================================ */
+/* === ACTIVATION SIGNALEMENT === */
 let cacheActivation = { actif: false, debutLe: null, finLe: null };
 let activationUnsub = null;
 
@@ -2190,7 +2183,7 @@ function estSignalementExpire(){
   return new Date(cacheActivation.finLe) < new Date();
 }
 
-window.activerSignalement = async function(){
+async function activerSignalement(){
   const debutInput = document.getElementById('activationDebut');
   const finInput = document.getElementById('activationFin');
   const debutVal = debutInput ? debutInput.value : '';
@@ -2217,9 +2210,9 @@ window.activerSignalement = async function(){
   } catch(e){
     afficherMessage('activationMessage', "Erreur : " + e.message, 'error');
   }
-};
+}
 
-window.desactiverSignalement = async function(){
+async function desactiverSignalement(){
   if(!confirm("Désactiver le signalement maintenant ?")) return;
   try {
     await setDoc(cheminActivation(), { actif: false, debutLe: null, finLe: null }, {merge:true});
@@ -2227,7 +2220,7 @@ window.desactiverSignalement = async function(){
   } catch(e){
     afficherMessage('activationMessage', "Erreur : " + e.message, 'error');
   }
-};
+}
 
 function formaterDateHeure(iso){
   if(!iso) return '—';
@@ -2281,9 +2274,7 @@ function initActivationListener(){
   });
 }
 
-/* ============================================================
-   GRAPHIQUES
-   ============================================================ */
+/* === GRAPHIQUES === */
 function renderGraphiques(){
   renderChartParKA();
   renderChartGlobal();
@@ -2314,10 +2305,7 @@ function renderChartParKA(){
     options: {
       responsive:true, maintainAspectRatio:false,
       scales: {y:{beginAtZero:true, max:100, ticks:{callback:v=>v+'%'}}},
-      plugins: {
-        legend:{position:'bottom'},
-        datalabels: undefined
-      }
+      plugins: {legend:{position:'bottom'}}
     }
   });
 }
@@ -2461,9 +2449,7 @@ function renderChartTaux(){
   });
 }
 
-/* ============================================================
-   LISTENERS UI
-   ============================================================ */
+/* === LISTENERS UI === */
 document.querySelectorAll('.tab').forEach(t => {
   t.addEventListener('click', () => {
     document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
@@ -2580,25 +2566,13 @@ document.getElementById('formAjoutAnnee')?.addEventListener('submit', e => {
   creerAnnee(document.getElementById('newAnneeInput').value);
 });
 
-document.getElementById('formAjoutDate').addEventListener('submit', async e => {
-  e.preventDefault();
-  if(refuserSiArchivee()) return;
-  const date = document.getElementById('newDate').value;
-  const type = document.getElementById('newTypeDate').value;
-  const libelle = document.getElementById('newLibelle').value.trim();
-  if(!date) return afficherMessage('ajoutDateMessage',"Date invalide.",'error');
-  try{
-    await setDoc(cheminDateSpecialeId(date),{type, libelle, ajouteLe:new Date().toISOString()});
-    document.getElementById('newDate').value = '';
-    document.getElementById('newLibelle').value = '';
-    afficherMessage('ajoutDateMessage',"✓ Date programmée avec succès.",'success');
-    renderDates();
-  } catch(err){ afficherMessage('ajoutDateMessage',"Erreur : "+err.message,'error'); }
-});
+/* === FONCTIONS EXPORT/IMPORT (stubs pour éviter erreurs) === */
+function exportCSV(){ alert("Fonction export CSV — à implémenter"); }
+function exportJSON(){ alert("Fonction export JSON — à implémenter"); }
+function genererRapportWord(){ alert("Fonction rapport Word — à implémenter"); }
+function chargerKAOfficiels(){ alert("Fonction charger KA officiels — à implémenter"); }
 
-/* ============================================================
-   INITIALISATION
-   ============================================================ */
+/* === INITIALISATION === */
 async function rafraichirTempsReel(){
   renderBanniere();
   renderKaListeVoyage();
@@ -2627,7 +2601,6 @@ async function initApp(){
     renderBanniere();
     renderKaListeVoyage();
 
-    // Auto-login si session valide
     if(sessionValide()){
       document.getElementById('pagePublique').classList.add('hidden');
       document.getElementById('dashboard').classList.remove('hidden');
@@ -2637,6 +2610,50 @@ async function initApp(){
     console.error("Erreur init :", e);
   }
 }
+
+/* ============================================================
+   EXPOSITION GLOBALE DES FONCTIONS
+   (INDISPENSABLE pour les attributs onclick/onchange du HTML
+    dans un script type="module")
+   ============================================================ */
+window.ouvrirLogin = ouvrirLogin;
+window.fermerLogin = fermerLogin;
+window.deconnexion = deconnexion;
+window.changerAnnee = changerAnnee;
+window.ouvrirNouvelleAnnee = ouvrirNouvelleAnnee;
+window.reinitialiserVoyage = reinitialiserVoyage;
+window.validerVoyageCourant = validerVoyageCourant;
+window.setStatus = setStatus;
+window.annulerDate = annulerDate;
+window.reactiverDate = reactiverDate;
+window.supprimerDateSpecial = supprimerDateSpecial;
+window.supprimerKA = supprimerKA;
+window.chargerKAOfficiels = chargerKAOfficiels;
+window.toggleDetailKA = toggleDetailKA;
+window.ouvrirModalAlertes = ouvrirModalAlertes;
+window.fermerModalAlertes = fermerModalAlertes;
+window.marquerAlerteTraitee = marquerAlerteTraitee;
+window.ouvrirModalAjoutEncadreur = ouvrirModalAjoutEncadreur;
+window.fermerModalAjoutEncadreur = fermerModalAjoutEncadreur;
+window.sauvegarderNouvelEncadreur = sauvegarderNouvelEncadreur;
+window.ouvrirModalModifEncadreur = ouvrirModalModifEncadreur;
+window.fermerModalModifEncadreur = fermerModalModifEncadreur;
+window.sauvegarderModifEncadreur = sauvegarderModifEncadreur;
+window.supprimerEncadreur = supprimerEncadreur;
+window.ouvrirModalModifKA = ouvrirModalModifKA;
+window.fermerModalModifKA = fermerModalModifKA;
+window.sauvegarderModifKA = sauvegarderModifKA;
+window.toggleAbsenceDate = toggleAbsenceDate;
+window.activerSignalement = activerSignalement;
+window.desactiverSignalement = desactiverSignalement;
+window.debutLongPress = debutLongPress;
+window.annulerLongPress = annulerLongPress;
+window.ouvrirModalModifPresence = ouvrirModalModifPresence;
+window.fermerModalModifPresence = fermerModalModifPresence;
+window.sauvegarderModifPresence = sauvegarderModifPresence;
+window.exportCSV = exportCSV;
+window.exportJSON = exportJSON;
+window.genererRapportWord = genererRapportWord;
 
 initApp();
 </script>
