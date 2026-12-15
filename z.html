@@ -350,13 +350,22 @@ h1,h2,h3{font-family:'Playfair Display',serif;color:var(--primary);letter-spacin
 .alert-historique-item .ahi-date{font-size:.75rem;color:var(--muted);margin-top:3px}
 
 /* === IDENTITÉ DES KA === */
-.identite-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px 20px;margin-bottom:12px;box-shadow:var(--shadow-sm)}
-.identite-card .ic-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
-.identite-card .ic-nom{font-weight:800;font-size:1.05rem;color:var(--primary)}
+.identite-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px 20px;margin-bottom:10px;box-shadow:var(--shadow-sm);cursor:pointer;transition:all .2s}
+.identite-card:hover{border-color:var(--primary-light);box-shadow:var(--shadow);transform:translateY(-1px)}
+.identite-card .ic-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.identite-card .ic-nom{font-weight:800;font-size:1.02rem;color:var(--primary)}
 .identite-card .ic-voyage{background:var(--grad-gold);color:var(--primary);padding:3px 10px;border-radius:10px;font-size:.7rem;font-weight:800;text-transform:uppercase}
-.identite-card .ic-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin-top:12px;font-size:.84rem}
-.identite-card .ic-grid div strong{color:var(--muted);font-weight:600;display:block;font-size:.72rem;text-transform:uppercase;letter-spacing:.6px}
+.identite-card .ic-hint{font-size:.72rem;color:var(--muted);margin-top:4px;font-style:italic}
 .identite-vide{padding:20px;text-align:center;color:var(--muted);font-style:italic;font-size:.9rem}
+
+.fiche-identite{background:var(--surface);border:2px solid var(--primary-light);border-radius:14px;padding:24px;margin-bottom:18px;box-shadow:var(--shadow-lg)}
+.fiche-identite h3{font-size:1.3rem;margin-bottom:6px}
+.fiche-identite .fiche-voyage{display:inline-block;background:var(--grad-gold);color:var(--primary);padding:3px 12px;border-radius:10px;font-size:.75rem;font-weight:800;text-transform:uppercase;margin-bottom:16px}
+.fiche-identite table{width:100%;border-collapse:collapse;font-size:.9rem}
+.fiche-identite td{padding:10px 12px;border-bottom:1px solid var(--border)}
+.fiche-identite td:first-child{font-weight:700;color:var(--muted);width:38%;font-size:.76rem;text-transform:uppercase;letter-spacing:.5px}
+.fiche-identite td:last-child{color:var(--text);font-weight:600}
+.fiche-identite .fiche-actions{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
 
 @media(max-width:700px){
   .ka-row{grid-template-columns:1fr;gap:18px;padding:16px}
@@ -560,7 +569,7 @@ h1,h2,h3{font-family:'Playfair Display',serif;color:var(--primary);letter-spacin
     </div>
     <div id="tab-voyages" class="tab-content"><div id="gridVoyages" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px"></div></div>
 
-    <!-- ONGLET IDENTITÉ DES KA -->
+    <!-- ONGLET IDENTITÉ DES KA : LECTURE SEULE + FICHE AU CLIC -->
     <div id="tab-identites" class="tab-content">
       <div class="card">
         <div class="card-header">
@@ -569,14 +578,13 @@ h1,h2,h3{font-family:'Playfair Display',serif;color:var(--primary);letter-spacin
         </div>
         <p class="muted" style="margin-bottom:12px">
           Les identités sont liées à l'année initiatique active définie par la Commission Secrétariat.  
-          L'enregistrement se fait uniquement via le site dédié sous les ordres de la Commission :
+          <strong>L'ajout, la modification et la suppression se font uniquement depuis le site dédié sous les ordres de la Commission Secrétariat :</strong>
           <a href="https://excellentiaacademia.com/iiii.html" target="_blank" rel="noopener" style="color:var(--primary);font-weight:700">excellentiaacademia.com/iiii.html</a>.
-          Toutes les informations enregistrées là-bas iront directement à la Commission Secrétariat.
         </p>
         <div class="info-box" style="background:linear-gradient(135deg,#fdf6f7 0%,#fae8ea 100%);border-left:5px solid var(--primary);border-radius:10px;padding:16px 20px;margin-bottom:18px;font-size:.88rem">
-          <strong>🔐 Pouvoir réservé à la Commission Secrétariat</strong><br>
-          Seule la Commission Secrétariat peut modifier ou supprimer une identité, via le code <strong>20K7</strong> sur le site dédié.
-          Ce site n'a aucun pouvoir à part servir la Commission Secrétariat.
+          <strong>🔐 Consultation uniquement</strong><br>
+          Dans cet onglet, vous pouvez <strong>consulter</strong> les identités et <strong>cliquer</strong> sur une identité pour afficher sa fiche complète.  
+          Seule la <strong>Commission Secrétariat</strong> peut ajouter, modifier ou supprimer une identité via le site <strong>iiii.html</strong> avec le code <strong>20K7</strong>.
         </div>
 
         <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:18px">
@@ -588,7 +596,7 @@ h1,h2,h3{font-family:'Playfair Display',serif;color:var(--primary);letter-spacin
             <option value="4">4ème Voyage</option>
           </select>
           <button class="btn btn-success btn-sm" onclick="imprimerIdentitesWord()">📥 Imprimer en Word (.doc)</button>
-          <a class="btn btn-primary btn-sm" href="https://excellentiaacademia.com/iiii.html" target="_blank" rel="noopener">➕ Ajouter via iiii.html</a>
+          <a class="btn btn-primary btn-sm" href="https://excellentiaacademia.com/iiii.html" target="_blank" rel="noopener">➕ Gérer les identités (iiii.html)</a>
         </div>
 
         <div class="voyage-tabs" id="identitesVoyageTabs">
@@ -598,6 +606,8 @@ h1,h2,h3{font-family:'Playfair Display',serif;color:var(--primary);letter-spacin
           <button class="voyage-tab" data-v="3">3ème Voyage <span class="count">0</span></button>
           <button class="voyage-tab" data-v="4">4ème Voyage <span class="count">0</span></button>
         </div>
+
+        <div id="ficheIdentiteContainer"></div>
         <div id="listeIdentitesKA"></div>
       </div>
     </div>
@@ -972,6 +982,7 @@ let listenersAnnee = [];
 let cacheIdentitesKA = [];
 let listenerIdentitesKA = null;
 let identitesVoyageSelectionne = 0;
+let identiteOuverteId = null;
 
 /* === ENCADREURS === */
 let cacheEncadreurs = [];
@@ -1048,6 +1059,7 @@ function attacherListenerIdentitesKA(){
     cacheIdentitesKA.sort((a,b)=> (a.voyage-b.voyage) || (a.nom||'').localeCompare(b.nom||''));
     if(!document.getElementById('dashboard').classList.contains('hidden')){
       renderIdentitesKA();
+      if(identiteOuverteId) renderFicheIdentite(identiteOuverteId);
     }
   }, err => console.warn("Listener identités KA :", err.message));
 }
@@ -1147,6 +1159,7 @@ async function changerAnnee(nouvelleAnnee){
   sousFiltreRepartition = 'tous';
   filtreVoyages = 'tout';
   identitesVoyageSelectionne = 0;
+  identiteOuverteId = null;
 
   remplirSelectAnnees();
   await attacherListenersAnnee();
@@ -1595,7 +1608,7 @@ function renderVoyages(){
   }).join('');
 }
 
-/* === RENDU IDENTITÉ DES KA (avec pouvoir réservé à la Commission) === */
+/* === IDENTITÉ DES KA : LECTURE SEULE + FICHE COMPLÈTE AU CLIC === */
 function renderIdentitesKA(){
   const cont = document.getElementById('listeIdentitesKA');
   const anneeLabel = document.getElementById('identitesAnneeLabel');
@@ -1639,23 +1652,12 @@ function renderIdentitesKA(){
       return `<h4 style="font-size:.85rem;color:var(--primary);margin:14px 0 10px;padding-bottom:6px;border-bottom:2px solid ${borderColor};text-transform:uppercase;letter-spacing:1.2px">${titre} (${liste.length})</h4>` +
         liste.map(i => {
           const nomComplet = i.nomComplet || `${i.prefixe||''} ${i.nom||''} ${i.postnom||''} ${i.prenom||''}`.trim();
-          const tels = (i.telephones||[]).map(t => `${esc(t.numero)} (${esc(t.lien)})`).join(' · ') || '—';
-          return `<div class="identite-card">
+          return `<div class="identite-card" onclick="ouvrirFicheIdentite('${i.id}')">
             <div class="ic-head">
               <div class="ic-nom">${esc(nomComplet)}</div>
               <span class="ic-voyage">${CONFIG.VOYAGES[v]}</span>
             </div>
-            <div class="ic-grid">
-              <div><strong>Date de naissance</strong>${esc(i.dateNaissance||'—')}</div>
-              <div><strong>Lieu de naissance</strong>${esc(i.lieuNaissance||'—')}</div>
-              <div><strong>Âge</strong>${esc(String(i.age||'—'))}</div>
-              <div><strong>Classe</strong>${esc(i.classe||'—')}</div>
-              <div><strong>Adresse</strong>${esc(i.adresse||'—')}</div>
-              <div><strong>Téléphones</strong>${tels}</div>
-            </div>
-            <div style="margin-top:12px;font-size:.76rem;color:var(--muted);font-style:italic">
-              🔐 Modification / Suppression réservée à la Commission Secrétariat via le code 20K7 sur <a href="https://excellentiaacademia.com/iiii.html" target="_blank" rel="noopener" style="color:var(--primary);font-weight:700">iiii.html</a>.
-            </div>
+            <div class="ic-hint">👁 Cliquer pour voir la fiche complète</div>
           </div>`;
         }).join('');
     };
@@ -1667,6 +1669,49 @@ function renderIdentitesKA(){
   });
 
   cont.innerHTML = html;
+}
+
+window.ouvrirFicheIdentite = function(id){
+  identiteOuverteId = id;
+  renderFicheIdentite(id);
+  const f = document.getElementById('ficheIdentiteContainer');
+  if(f) f.scrollIntoView({behavior:'smooth', block:'start'});
+};
+window.fermerFicheIdentite = function(){
+  identiteOuverteId = null;
+  const f = document.getElementById('ficheIdentiteContainer');
+  if(f) f.innerHTML = '';
+};
+
+function renderFicheIdentite(id){
+  const cont = document.getElementById('ficheIdentiteContainer');
+  if(!cont) return;
+  const i = cacheIdentitesKA.find(x => x.id === id);
+  if(!i){ cont.innerHTML = ''; return; }
+  const nomComplet = i.nomComplet || `${i.prefixe||''} ${i.nom||''} ${i.postnom||''} ${i.prenom||''}`.trim();
+  const telsHtml = (i.telephones||[]).map(t =>
+    `<div style="padding:4px 0">📞 <strong>${esc(t.numero)}</strong> — <em>${esc(t.lien)}</em></div>`
+  ).join('') || '—';
+
+  cont.innerHTML = `<div class="fiche-identite">
+    <h3>${esc(nomComplet)}</h3>
+    <span class="fiche-voyage">${CONFIG.VOYAGES[i.voyage]}</span>
+    <table>
+      <tr><td>Nom</td><td>${esc(i.nom||'—')}</td></tr>
+      <tr><td>Postnom</td><td>${esc(i.postnom||'—')}</td></tr>
+      <tr><td>Prénom</td><td>${esc(i.prenom||'—')}</td></tr>
+      <tr><td>Date de naissance</td><td>${esc(i.dateNaissance||'—')}</td></tr>
+      <tr><td>Lieu de naissance</td><td>${esc(i.lieuNaissance||'—')}</td></tr>
+      <tr><td>Âge</td><td>${esc(String(i.age||'—'))}</td></tr>
+      <tr><td>Classe</td><td>${esc(i.classe||'—')}</td></tr>
+      <tr><td>Adresse</td><td>${esc(i.adresse||'—')}</td></tr>
+      <tr><td>Téléphones</td><td>${telsHtml}</td></tr>
+    </table>
+    <div class="fiche-actions">
+      <button class="btn btn-primary btn-sm" onclick="fermerFicheIdentite()">✕ Fermer la fiche</button>
+      <a class="btn btn-outline btn-sm" href="https://excellentiaacademia.com/iiii.html" target="_blank" rel="noopener">✏️ Modifier / Supprimer via iiii.html (20K7)</a>
+    </div>
+  </div>`;
 }
 
 document.getElementById('searchIdentite')?.addEventListener('input', renderIdentitesKA);
@@ -2148,9 +2193,6 @@ function initActivationListener(){
 
 /* ============================================================
    GRAPHIQUES — STYLE D'ORIGINE RESTAURÉ
-   - Noms des KA à gauche, % à droite
-   - Tous les KA visibles avec défilement
-   - Par voyage : jaune pour Présents + % de présence affiché
    ============================================================ */
 function renderGraphiques(){
   renderChartParKA();
@@ -2188,12 +2230,7 @@ function renderChartParKA(){
       },
       plugins:{
         legend:{position:'bottom'},
-        datalabels:{
-          anchor:'end', align:'right', offset:4, clamp:true, clip:false,
-          color:'#1a0a0f', font:{weight:'800', size:10},
-          formatter:v => v > 0 ? v + '%' : '',
-          display: ctx => ctx.dataset.data[ctx.dataIndex] > 0
-        }
+        datalabels: undefined
       }
     }
   });
@@ -2225,7 +2262,7 @@ function renderChartVoyages(){
 
   const voyages = [1,2,3,4];
   const data = voyages.map(v => {
-    let presents = 0, absents = 0, excuses = 0, totalKA = 0;
+    let presents = 0, absents = 0, excuses = 0;
     let dims = Object.keys(cachePresences).filter(d => !cacheDatesAnnulees[d]);
     if(filtreVoyages === 'seance') dims = dims.filter(d => d === aujourdhuiISO);
     else if(filtreVoyages === 'mois'){ const now = new Date(); dims = dims.filter(d => { const dt = new Date(d+"T00:00:00"); return dt.getMonth() === now.getMonth() && dt.getFullYear() === now.getFullYear(); }); }
@@ -2233,14 +2270,12 @@ function renderChartVoyages(){
     const kasV = cacheKAs.filter(k => k.voyage === v);
     dims.forEach(d => {
       const p = cachePresences[d] || {};
-      let auMoinsUn = false;
       kasV.forEach(ka => {
         const s = p[ka.id];
-        if(s==="present"){ presents++; auMoinsUn = true; }
-        else if(s==="absent"){ absents++; auMoinsUn = true; }
-        else if(s==="excuse"){ excuses++; auMoinsUn = true; }
+        if(s==="present") presents++;
+        else if(s==="absent") absents++;
+        else if(s==="excuse") excuses++;
       });
-      if(auMoinsUn) totalKA++;
     });
 
     const totalMarques = presents + absents + excuses;
@@ -2277,22 +2312,7 @@ function renderChartVoyages(){
             }
           }
         },
-        datalabels:{
-          color:'#fff',
-          font:{weight:'800', size:11},
-          textAlign:'center',
-          formatter:(v, ctx) => {
-            const idx = ctx.dataIndex;
-            if(v > 0){
-              if(ctx.datasetIndex === 0){
-                return v + '\n(' + data[idx].tauxPresence + '%)';
-              }
-              return v;
-            }
-            return '';
-          },
-          display: ctx => ctx.dataset.data[ctx.dataIndex] > 0
-        }
+        datalabels: undefined
       }
     }
   });
@@ -2331,11 +2351,7 @@ function renderChartTaux(){
       },
       plugins:{
         legend:{display:false},
-        datalabels:{
-          anchor:'end', align:'right', offset:4, clamp:true, clip:false,
-          color:'#1a0a0f', font:{weight:'800', size:10},
-          formatter:v => v + '%'
-        }
+        datalabels: undefined
       }
     }
   });
@@ -2504,6 +2520,8 @@ window.fermerModalModifPresence = fermerModalModifPresence;
 window.sauvegarderModifPresence = sauvegarderModifPresence;
 window.filtrerPresenceKA = filtrerPresenceKA;
 window.imprimerIdentitesWord = imprimerIdentitesWord;
+window.ouvrirFicheIdentite = ouvrirFicheIdentite;
+window.fermerFicheIdentite = fermerFicheIdentite;
 window.exportCSV = exportCSV;
 window.exportJSON = exportJSON;
 window.genererRapportWord = genererRapportWord;
