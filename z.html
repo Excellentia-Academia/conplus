@@ -6,6 +6,7 @@
 <title>Groupe KA — Registre de Présence</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
 <style>
 :root{
   --primary:#5c0a1a;--primary-light:#8b1327;--primary-mid:#6e0e1f;
@@ -230,7 +231,7 @@ h1,h2,h3{font-family:'Playfair Display',serif;color:var(--primary);letter-spacin
 .filter-card.active{background:var(--grad-gold);color:var(--primary);border-color:var(--secondary);box-shadow:0 4px 12px rgba(245,166,35,.35)}
 .filter-card .fc-icon{font-size:1.1rem;line-height:1}
 
-.chart-scroll{max-height:440px;overflow-y:auto;padding-right:6px;border-radius:10px}
+.chart-scroll{max-height:440px;overflow-y:auto;overflow-x:hidden;padding-right:6px;border-radius:10px}
 .chart-scroll::-webkit-scrollbar{width:8px}
 .chart-scroll::-webkit-scrollbar-track{background:var(--bg);border-radius:4px}
 .chart-scroll::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
@@ -836,6 +837,7 @@ const CONFIG = {
   SESSION_DUREE: 60*60*1000,
   CODE_ANNULATION: "2K27",
   CODE_SUPPRESSION: "20K7",
+  CODE_BOSS: "BOSS",
   VOYAGES: {1:"1er Voyage",2:"2ème Voyage",3:"3ème Voyage",4:"4ème Voyage"},
   DATE_FIN: "2100-12-31",
   ANNEE_STORAGE_KEY: "ka_annee_courante",
@@ -843,6 +845,12 @@ const CONFIG = {
 };
 
 const ROLES_ENCADREURS = ["Mukasa/Kasima", "Lwanga/Kahenga", "Kaggwa/Meka", "Mulumba/Bakoma", "Stagiaire"];
+
+/* Enregistrer le plugin datalabels pour Chart.js */
+if (window.Chart && window.ChartDataLabels) {
+  Chart.register(window.ChartDataLabels);
+  Chart.defaults.set('plugins.datalabels', { display: false });
+}
 
 async function sha256(s){
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
@@ -1341,15 +1349,8 @@ function reinitialiserVoyage(){
   afficherMessage('validationMessage',"✓ Sélection réinitialisée pour ce voyage.",'success');
 }
 
-function ouvrirLogin(){
-  document.getElementById('pagePublique').classList.add('hidden');
-  document.getElementById('loginScreen').classList.remove('hidden');
-}
-function fermerLogin(e){
-  if(e) e.preventDefault();
-  document.getElementById('loginScreen').classList.add('hidden');
-  document.getElementById('pagePublique').classList.remove('hidden');
-}
+function ouvrirLogin(){ document.getElementById('pagePublique').classList.add('hidden'); document.getElementById('loginScreen').classList.remove('hidden'); }
+function fermerLogin(e){ e.preventDefault(); document.getElementById('loginScreen').classList.add('hidden'); document.getElementById('pagePublique').classList.remove('hidden'); }
 
 function creerSession(){ sessionStorage.setItem(CONFIG.SESSION_KEY, JSON.stringify({expire:Date.now()+CONFIG.SESSION_DUREE})); }
 function sessionValide(){
@@ -1519,15 +1520,15 @@ function renderModalAlertes(){
   }
 }
 
-function ouvrirModalAlertes(){
+window.ouvrirModalAlertes = function(){
   renderModalAlertes();
   document.getElementById('modalAlertes').classList.add('show');
-}
-function fermerModalAlertes(){
+};
+window.fermerModalAlertes = function(){
   document.getElementById('modalAlertes').classList.remove('show');
-}
+};
 
-async function marquerAlerteTraitee(kaId, maxCompteur){
+window.marquerAlerteTraitee = async function(kaId, maxCompteur){
   const ka = cacheKAs.find(k => k.id === kaId);
   if(!ka) return;
 
@@ -1545,7 +1546,7 @@ async function marquerAlerteTraitee(kaId, maxCompteur){
   } catch(e){
     alert("Erreur : " + e.message);
   }
-}
+};
 
 function calculerStats(){
   const dims = Object.keys(cachePresences).filter(d => !cacheDatesAnnulees[d]);
@@ -1609,10 +1610,10 @@ function calculerDetailsKA(kaId){
   return details;
 }
 
-function toggleDetailKA(kaId){
+window.toggleDetailKA = function(kaId){
   kaOuvert = (kaOuvert === kaId) ? null : kaId;
   renderClassement(document.getElementById('searchKA')?.value || '');
-}
+};
 
 function construireDetail(details){
   const renderBlock = (titre, dates, cls) => {
@@ -1865,7 +1866,7 @@ function renderHistorique(){
   }).join('');
 }
 
-/* === LONG PRESS === */
+/* === LONG PRESS — MODIFICATION D'UNE SÉANCE === */
 let longPressTimer = null;
 
 function debutLongPress(dateISO){
@@ -1882,7 +1883,7 @@ function annulerLongPress(){
 
 function ouvrirModalModifPresence(dateISO){
   const code = prompt("Code de modification requis :");
-  if(code !== CONFIG.CODE_ANNULATION) return alert("Code incorrect.");
+  if(code !== CONFIG.CODE_BOSS) return alert("Code incorrect.");
 
   const p = cachePresences[dateISO] || {};
   const kas = cacheKAs;
@@ -2284,7 +2285,10 @@ function initActivationListener(){
   });
 }
 
-/* === GRAPHIQUES === */
+/* ============================================================
+   GRAPHIQUES — STYLE ORIGINAL (NOMS À GAUCHE, % À DROITE,
+   COULEURS D'ORIGINE, DÉFILEMENT POUR VOIR TOUS LES KA)
+   ============================================================ */
 function renderGraphiques(){
   renderChartParKA();
   renderChartGlobal();
@@ -2296,11 +2300,17 @@ function renderChartParKA(){
   const ctx = document.getElementById('chartParKA');
   if(!ctx) return;
   const stats = calculerStatsParVoyageEtTypeMoisCourant(chart1Voyage);
-  const labels = stats.map(s => s.ka.nom.length > 25 ? s.ka.nom.substring(0,25)+'…' : s.ka.nom);
+  const labels = stats.map(s => s.ka.nom);
   const dataMesse = stats.map(s => s.tauxMesse);
   const dataActivite = stats.map(s => s.tauxActivite);
 
   document.getElementById('chart1PeriodLabel').textContent = `Mois courant — ${CONFIG.VOYAGES[chart1Voyage]}`;
+
+  // Hauteur dynamique pour afficher TOUS les KA sans les couper + défilement
+  const container = document.getElementById('chartParKAContainer');
+  if(container){
+    container.style.height = Math.max(340, stats.length * 34 + 90) + 'px';
+  }
 
   if(charts.parKA) charts.parKA.destroy();
   charts.parKA = new Chart(ctx, {
@@ -2308,14 +2318,53 @@ function renderChartParKA(){
     data: {
       labels,
       datasets: [
-        {label:'Messe %', data:dataMesse, backgroundColor:'#8b1327', borderRadius:6},
-        {label:'Activité %', data:dataActivite, backgroundColor:'#f5a623', borderRadius:6}
+        {
+          label: 'Messe %',
+          data: dataMesse,
+          backgroundColor: '#8b1327',
+          borderRadius: 5,
+          barPercentage: 0.65,
+          categoryPercentage: 0.7
+        },
+        {
+          label: 'Activité %',
+          data: dataActivite,
+          backgroundColor: '#f5a623',
+          borderRadius: 5,
+          barPercentage: 0.65,
+          categoryPercentage: 0.7
+        }
       ]
     },
     options: {
-      responsive:true, maintainAspectRatio:false,
-      scales: {y:{beginAtZero:true, max:100, ticks:{callback:v=>v+'%'}}},
-      plugins: {legend:{position:'bottom'}}
+      responsive: true,
+      maintainAspectRatio: false,
+      indexAxis: 'y', // Noms des KA à GAUCHE, pourcentage à DROITE
+      layout: { padding: { right: 46, left: 4, top: 4, bottom: 4 } },
+      scales: {
+        x: {
+          beginAtZero: true,
+          max: 100,
+          ticks: { callback: v => v + '%' }
+        },
+        y: {
+          ticks: { autoSkip: false, font: { size: 11 } }
+        }
+      },
+      plugins: {
+        legend: { position: 'bottom' },
+        datalabels: {
+          anchor: 'end',
+          align: 'right',
+          offset: 4,
+          clamp: true,
+          clip: false,
+          color: '#1a0a0f',
+          font: { weight: '800', size: 10 },
+          formatter: v => v > 0 ? v + '%' : '',
+          display: ctx => ctx.dataset.data[ctx.dataIndex] > 0
+        }
+      }
     }
   });
 }
@@ -2372,8 +2421,20 @@ function renderChartGlobal(){
       }]
     },
     options: {
-      responsive:true, maintainAspectRatio:false,
-      plugins:{legend:{position:'bottom'}}
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'bottom' },
+        datalabels: {
+          color: '#fff',
+          font: { weight: '800', size: 12 },
+          formatter: (v, ctx) => {
+            const total = ctx.dataset.data.reduce((a,b)=>a+b,0);
+            if(total === 0 || v === 0) return '';
+            return v + '\n' + Math.round(v/total*100) + '%';
+          }
+        }
+      }
     }
   });
 }
@@ -2415,15 +2476,42 @@ function renderChartVoyages(){
     data: {
       labels: ['1er Voyage','2ème Voyage','3ème Voyage','4ème Voyage'],
       datasets: [
-        {label:'Présents', data:data.map(d=>d.presents), backgroundColor:'#0f9d58', borderRadius:6},
-        {label:'Absents', data:data.map(d=>d.absents), backgroundColor:'#b91c2e', borderRadius:6},
-        {label:'Signalés', data:data.map(d=>d.excuses), backgroundColor:'#f59e0b', borderRadius:6}
+        {
+          label: 'Présents',
+          data: data.map(d=>d.presents),
+          backgroundColor: '#f5a623', // Jaune comme avant
+          borderRadius: 6
+        },
+        {
+          label: 'Absents',
+          data: data.map(d=>d.absents),
+          backgroundColor: '#b91c2e',
+          borderRadius: 6
+        },
+        {
+          label: 'Signalés',
+          data: data.map(d=>d.excuses),
+          backgroundColor: '#e63946',
+          borderRadius: 6
+        }
       ]
     },
     options: {
-      responsive:true, maintainAspectRatio:false,
-      scales:{x:{stacked:true}, y:{stacked:true, beginAtZero:true}},
-      plugins:{legend:{position:'bottom'}}
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        x: { stacked: true },
+        y: { stacked: true, beginAtZero: true }
+      },
+      plugins: {
+        legend: { position: 'bottom' },
+        datalabels: {
+          color: '#fff',
+          font: { weight: '800', size: 11 },
+          formatter: v => v > 0 ? v : '',
+          display: ctx => ctx.dataset.data[ctx.dataIndex] > 0
+        }
+      }
     }
   });
 }
@@ -2433,10 +2521,15 @@ function renderChartTaux(){
   if(!ctx) return;
 
   const stats = calculerStats().filter(s => s.voyage === chart4Voyage);
-  const labels = stats.map(s => s.nom.length > 25 ? s.nom.substring(0,25)+'…' : s.nom);
+  const labels = stats.map(s => s.nom);
   const data = stats.map(s => s.taux);
 
   document.getElementById('chart4PeriodLabel').textContent = `Cette année — ${CONFIG.VOYAGES[chart4Voyage]}`;
+
+  const container = document.getElementById('chartTauxContainer');
+  if(container){
+    container.style.height = Math.max(340, stats.length * 32 + 70) + 'px';
+  }
 
   if(charts.taux) charts.taux.destroy();
   charts.taux = new Chart(ctx, {
@@ -2444,17 +2537,42 @@ function renderChartTaux(){
     data: {
       labels,
       datasets: [{
-        label:'Taux de présence %',
+        label: 'Taux de présence %',
         data,
-        backgroundColor: data.map(t => t>=75?'#0f9d58':(t>=50?'#f59e0b':'#b91c2e')),
-        borderRadius: 6
+        backgroundColor: data.map(t => t>=75?'#0f9d58':(t>=50?'#f5a623':'#b91c2e')),
+        borderRadius: 6,
+        barPercentage: 0.7,
+        categoryPercentage: 0.8
       }]
     },
     options: {
-      responsive:true, maintainAspectRatio:false,
-      indexAxis: 'y',
-      scales:{x:{beginAtZero:true, max:100, ticks:{callback:v=>v+'%'}}},
-      plugins:{legend:{display:false}}
+      responsive: true,
+      maintainAspectRatio: false,
+      indexAxis: 'y', // Noms à gauche, % à droite
+      layout: { padding: { right: 46, left: 4, top: 4, bottom: 4 } },
+      scales: {
+        x: {
+          beginAtZero: true,
+          max: 100,
+          ticks: { callback: v => v + '%' }
+        },
+        y: {
+          ticks: { autoSkip: false, font: { size: 11 } }
+        }
+      },
+      plugins: {
+        legend: { display: false },
+        datalabels: {
+          anchor: 'end',
+          align: 'right',
+          offset: 4,
+          clamp: true,
+          clip: false,
+          color: '#1a0a0f',
+          font: { weight: '800', size: 10 },
+          formatter: v => v + '%'
+        }
+      }
     }
   });
 }
