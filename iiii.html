@@ -132,28 +132,66 @@ html[data-theme="dark"] .info-box{background:linear-gradient(135deg,#1c1618 0%,#
       <strong>📢 Information importante</strong><br>
       Ce site est sous les ordres de la <strong>Commission Secrétariat</strong> et sert uniquement la Commission Secrétariat.  
       <strong>Toutes les informations enregistrées ici iront directement à la Commission Secrétariat.</strong><br>
-      Sélectionnez un KA déjà présent dans le serveur de la Commission, puis complétez son identité.  
+      Sélectionnez d'abord le voyage, puis le KA déjà présent dans le serveur de la Commission.  
+      Écrivez librement son préfixe (K. ou A.), nom, postnom, prénom.  
       La modification et la suppression des identités se font uniquement dans le site principal par la Commission Secrétariat.
     </div>
 
     <div class="card">
       <h2>📝 Ajouter l'identité d'un KA</h2>
-      <p class="sub">Sélectionnez un KA de la liste du serveur de la Commission, puis complétez ses informations. Les champs marqués <span style="color:var(--danger)">*</span> sont obligatoires.</p>
+      <p class="sub">Sélectionnez le voyage puis le KA du serveur de la Commission, puis complétez ses informations. Les champs marqués <span style="color:var(--danger)">*</span> sont obligatoires.</p>
 
       <form id="formIdentite">
         <div class="form-group">
+          <label>Voyage <span class="req">*</span></label>
+          <select id="voyageSelectInput" required>
+            <option value="">— Choisir le voyage —</option>
+            <option value="1">1er Voyage</option>
+            <option value="2">2ème Voyage</option>
+            <option value="3">3ème Voyage</option>
+            <option value="4">4ème Voyage</option>
+          </select>
+        </div>
+
+        <div class="form-group">
           <label>KA concerné <span class="req">*</span></label>
-          <select id="kaSelectInput" required>
-            <option value="">— Choisir un KA dans la liste du serveur —</option>
+          <select id="kaSelectInput" required disabled>
+            <option value="">— Choisir d'abord le voyage —</option>
           </select>
           <div id="kaSelectInfo" class="muted" style="font-size:.8rem;margin-top:6px"></div>
         </div>
 
         <div class="form-row-3">
           <div class="form-group">
+            <label>Préfixe <span class="req">*</span></label>
+            <select id="prefixeInput" required>
+              <option value="">— Choisir —</option>
+              <option value="K.">K. (Kizito)</option>
+              <option value="A.">A. (Anuarite)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Nom <span class="req">*</span></label>
+            <input type="text" id="nomInput" required placeholder="Ex : KABASELE">
+          </div>
+          <div class="form-group">
+            <label>Postnom</label>
+            <input type="text" id="postnomInput" placeholder="Ex : MUKENDI">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Prénom <span class="req">*</span></label>
+            <input type="text" id="prenomInput" required placeholder="Ex : Amina">
+          </div>
+          <div class="form-group">
             <label>Date de naissance <span class="req">*</span></label>
             <input type="date" id="dateNaissanceInput" required>
           </div>
+        </div>
+
+        <div class="form-row-3">
           <div class="form-group">
             <label>Lieu de naissance <span class="req">*</span></label>
             <input type="text" id="lieuNaissanceInput" required placeholder="Ex : Kinshasa">
@@ -161,6 +199,10 @@ html[data-theme="dark"] .info-box{background:linear-gradient(135deg,#1c1618 0%,#
           <div class="form-group">
             <label>Âge (proposé, modifiable) <span class="req">*</span></label>
             <input type="number" id="ageInput" min="1" max="100" required>
+          </div>
+          <div class="form-group">
+            <label>Classe <span class="req">*</span></label>
+            <input type="text" id="classeInput" required placeholder="Ex : 4ème année secondaire">
           </div>
         </div>
 
@@ -170,14 +212,9 @@ html[data-theme="dark"] .info-box{background:linear-gradient(135deg,#1c1618 0%,#
             <input type="text" id="adresseInput" required placeholder="Ex : Q. Matonge, Av. Kasa-Vubu n°12">
           </div>
           <div class="form-group">
-            <label>Classe <span class="req">*</span></label>
-            <input type="text" id="classeInput" required placeholder="Ex : 4ème année secondaire">
+            <label>École <span class="req">*</span></label>
+            <input type="text" id="ecoleInput" required placeholder="Ex : Institut Saint-Joseph">
           </div>
-        </div>
-
-        <div class="form-group">
-          <label>École <span class="req">*</span></label>
-          <input type="text" id="ecoleInput" required placeholder="Ex : Institut Saint-Joseph">
         </div>
 
         <div class="form-group">
@@ -201,7 +238,7 @@ html[data-theme="dark"] .info-box{background:linear-gradient(135deg,#1c1618 0%,#
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-app.js";
-import { getFirestore, collection, doc, setDoc, getDocs, onSnapshot } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore.js";
+import { getFirestore, collection, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBpPWrDA058Xj_xr1MPl05e8CVv5gcREEw",
@@ -303,25 +340,57 @@ document.getElementById('dateNaissanceInput').addEventListener('change', e => {
   if(age >= 0 && age <= 120) document.getElementById('ageInput').value = age;
 });
 
+/* === SÉLECTION PAR VOYAGE === */
 function rafraichirSelectKAs(){
+  const voyageSel = Number(document.getElementById('voyageSelectInput').value);
   const sel = document.getElementById('kaSelectInput');
-  if(!sel) return;
-  const idsAvecIdentite = new Set(cacheIdentites.map(i => i.kaId).filter(Boolean));
-  const kasDisponibles = cacheKAs.filter(k => !idsAvecIdentite.has(k.id));
-
-  sel.innerHTML = `<option value="">— Choisir un KA dans la liste du serveur (${kasDisponibles.length} sans identité) —</option>` +
-    kasDisponibles
-      .sort((a,b) => (a.voyage-b.voyage) || (a.nom||'').localeCompare(b.nom||''))
-      .map(k => `<option value="${k.id}">${esc(k.nom)} — ${CONFIG.VOYAGES[k.voyage]}</option>`)
-      .join('');
-
   const info = document.getElementById('kaSelectInfo');
+
+  const idsAvecIdentite = new Set(cacheIdentites.map(i => i.kaId).filter(Boolean));
+
+  if(!voyageSel){
+    sel.disabled = true;
+    sel.innerHTML = '<option value="">— Choisir d\'abord le voyage —</option>';
+    if(info) info.textContent = '';
+    return;
+  }
+
+  const kasVoyage = cacheKAs
+    .filter(k => Number(k.voyage) === voyageSel && !idsAvecIdentite.has(k.id))
+    .sort((a,b) => (a.nom||'').localeCompare(b.nom||''));
+
+  sel.disabled = false;
+  sel.innerHTML = `<option value="">— Choisir un KA (${kasVoyage.length} sans identité dans ce voyage) —</option>` +
+    kasVoyage.map(k => `<option value="${k.id}">${esc(k.nom)}</option>`).join('');
+
   if(info){
-    info.textContent = kasDisponibles.length === 0
-      ? "Tous les KA du serveur ont déjà une identité enregistrée."
-      : `${kasDisponibles.length} KA sans identité. Dès que vous enregistrez l'identité d'un KA, il disparaît de cette liste.`;
+    info.textContent = kasVoyage.length === 0
+      ? `Aucun KA sans identité dans ${CONFIG.VOYAGES[voyageSel]}.`
+      : `${kasVoyage.length} KA sans identité dans ${CONFIG.VOYAGES[voyageSel]}. Dès que vous enregistrez l'identité d'un KA, il disparaît de cette liste.`;
   }
 }
+
+document.getElementById('voyageSelectInput').addEventListener('change', rafraichirSelectKAs);
+
+/* Pré-remplir nom/postnom/prénom à partir du nom du KA sélectionné (modifiable librement) */
+document.getElementById('kaSelectInput').addEventListener('change', () => {
+  const kaId = document.getElementById('kaSelectInput').value;
+  const ka = cacheKAs.find(k => k.id === kaId);
+  if(!ka) return;
+  const brut = (ka.nom || '').trim();
+  let prefixe = '';
+  let reste = brut;
+  if(/^K\./i.test(brut)){ prefixe = 'K.'; reste = brut.replace(/^K\.\s*/i,''); }
+  else if(/^A\./i.test(brut)){ prefixe = 'A.'; reste = brut.replace(/^A\.\s*/i,''); }
+  const parties = reste.split(/\s+/).filter(Boolean);
+  const nom = parties[0] || '';
+  const prenom = parties[1] || '';
+  const postnom = parties.slice(2).join(' ');
+  if(prefixe) document.getElementById('prefixeInput').value = prefixe;
+  document.getElementById('nomInput').value = nom;
+  document.getElementById('postnomInput').value = postnom;
+  document.getElementById('prenomInput').value = prenom;
+});
 
 function attacherListeners(){
   if(listenerKAs){ try{ listenerKAs(); }catch(e){} }
@@ -343,12 +412,18 @@ function attacherListeners(){
 document.getElementById('formIdentite').addEventListener('submit', async e => {
   e.preventDefault();
 
+  const voyageSel = Number(document.getElementById('voyageSelectInput').value);
   const kaId = document.getElementById('kaSelectInput').value;
+  if(!voyageSel) return afficherMessage('messageIdentite', "Veuillez choisir le voyage.", 'error');
   if(!kaId) return afficherMessage('messageIdentite', "Veuillez sélectionner un KA dans la liste du serveur.", 'error');
 
   const ka = cacheKAs.find(k => k.id === kaId);
   if(!ka) return afficherMessage('messageIdentite', "KA introuvable dans le serveur.", 'error');
 
+  const prefixe = document.getElementById('prefixeInput').value;
+  const nom = document.getElementById('nomInput').value.trim().replace(/\s+/g,' ');
+  const postnom = document.getElementById('postnomInput').value.trim().replace(/\s+/g,' ');
+  const prenom = document.getElementById('prenomInput').value.trim().replace(/\s+/g,' ');
   const dateNaissance = document.getElementById('dateNaissanceInput').value;
   const lieuNaissance = document.getElementById('lieuNaissanceInput').value.trim().replace(/\s+/g,' ');
   const age = Number(document.getElementById('ageInput').value);
@@ -360,10 +435,12 @@ document.getElementById('formIdentite').addEventListener('submit', async e => {
   document.querySelectorAll('#telephonesWrapper .phone-row').forEach(row => {
     const numero = row.querySelector('.tel-numero').value.trim();
     const lien = row.querySelector('.tel-lien').value;
-    const nom = row.querySelector('.tel-nom').value.trim().replace(/\s+/g,' ');
-    if(numero && lien) telephones.push({numero, lien, nom});
+    const nomConc = row.querySelector('.tel-nom').value.trim().replace(/\s+/g,' ');
+    if(numero && lien) telephones.push({numero, lien, nom: nomConc});
   });
 
+  if(!prefixe) return afficherMessage('messageIdentite', "Veuillez choisir K. ou A.", 'error');
+  if(!nom || !prenom) return afficherMessage('messageIdentite', "Nom et prénom obligatoires.", 'error');
   if(!dateNaissance) return afficherMessage('messageIdentite', "Date de naissance obligatoire.", 'error');
   if(!lieuNaissance) return afficherMessage('messageIdentite', "Lieu de naissance obligatoire.", 'error');
   if(!age || age < 1) return afficherMessage('messageIdentite', "Âge invalide.", 'error');
@@ -372,28 +449,22 @@ document.getElementById('formIdentite').addEventListener('submit', async e => {
   if(!ecole) return afficherMessage('messageIdentite', "École obligatoire.", 'error');
   if(telephones.length === 0) return afficherMessage('messageIdentite', "Au moins un numéro de téléphone avec « numéro de qui » est obligatoire.", 'error');
 
+  const nomCompletKA = `${prefixe} ${nom}${postnom ? ' '+postnom : ''} ${prenom}`.trim();
   const btn = document.getElementById('btnEnregistrer');
   btn.disabled = true; btn.textContent = "⏳ Enregistrement…";
 
   try {
     const id = 'idka_' + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
-    const nomComplet = ka.nom || '';
-    const parties = nomComplet.replace(/^[KA]\.\s*/,'').split(' ');
-    const nom = parties[0] || '';
-    const prenom = parties[1] || '';
-    const postnom = parties.slice(2).join(' ') || '';
-    const prefixe = nomComplet.startsWith('A.') ? 'A.' : (nomComplet.startsWith('K.') ? 'K.' : '');
-
     await setDoc(doc(db, "annees", anneeCourante, "identitesKA", id), {
       kaId: ka.id,
-      voyage: ka.voyage,
+      voyage: Number(ka.voyage),
       prefixe, nom, postnom, prenom,
-      nomComplet,
+      nomComplet: nomCompletKA,
       dateNaissance, lieuNaissance, age, adresse, classe, ecole, telephones,
       annee: anneeCourante, creeLe: new Date().toISOString()
     });
 
-    afficherMessage('messageIdentite', "✓ Identité enregistrée pour " + nomComplet + " (année " + anneeCourante + ").", 'success');
+    afficherMessage('messageIdentite', "✓ Identité enregistrée pour " + nomCompletKA + " (année " + anneeCourante + ").", 'success');
     reinitialiserFormulaire();
   } catch(err){ console.error(err); afficherMessage('messageIdentite', "Erreur : " + err.message, 'error'); }
   finally { btn.disabled = false; btn.textContent = "💾 Enregistrer l'identité"; }
@@ -402,12 +473,14 @@ document.getElementById('formIdentite').addEventListener('submit', async e => {
 function reinitialiserFormulaire(){
   document.getElementById('formIdentite').reset();
   reinitialiserTelephones();
+  rafraichirSelectKAs();
 }
 
 (async function init(){
   reinitialiserTelephones();
   anneeCourante = lireAnneeCommission();
   renderAnneeAffichee();
+  rafraichirSelectKAs();
   attacherListeners();
 })();
 </script>
