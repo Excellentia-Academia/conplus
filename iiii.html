@@ -160,22 +160,6 @@ html[data-theme="dark"] .info-box{background:linear-gradient(135deg,#1c1618 0%,#
           <div id="kaSelectInfo" class="muted" style="font-size:.8rem;margin-top:6px"></div>
         </div>
 
-        <!-- BLOC NOM / POSTNOM / PRENOM (ORDRE DYNAMIQUE SELON LE VOYAGE) -->
-        <div class="form-row-3" id="blocIdentiteNoms">
-          <div class="form-group" id="col1">
-            <label id="lblCol1">Nom <span class="req">*</span></label>
-            <input type="text" id="col1Input" required>
-          </div>
-          <div class="form-group" id="col2">
-            <label id="lblCol2">Postnom</label>
-            <input type="text" id="col2Input">
-          </div>
-          <div class="form-group" id="col3">
-            <label id="lblCol3">Prénom <span class="req">*</span></label>
-            <input type="text" id="col3Input" required>
-          </div>
-        </div>
-
         <div class="form-row-3">
           <div class="form-group">
             <label>Préfixe <span class="req">*</span></label>
@@ -186,16 +170,31 @@ html[data-theme="dark"] .info-box{background:linear-gradient(135deg,#1c1618 0%,#
             </select>
           </div>
           <div class="form-group">
-            <label>Date de naissance <span class="req">*</span></label>
-            <input type="date" id="dateNaissanceInput" required>
+            <label>Nom <span class="req">*</span></label>
+            <input type="text" id="nomInput" required placeholder="Ex : KABASELE">
           </div>
           <div class="form-group">
-            <label>Lieu de naissance <span class="req">*</span></label>
-            <input type="text" id="lieuNaissanceInput" required placeholder="Ex : Kinshasa">
+            <label>Postnom</label>
+            <input type="text" id="postnomInput" placeholder="Ex : MUKENDI">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Prénom <span class="req">*</span></label>
+            <input type="text" id="prenomInput" required placeholder="Ex : Amina">
+          </div>
+          <div class="form-group">
+            <label>Date de naissance <span class="req">*</span></label>
+            <input type="date" id="dateNaissanceInput" required>
           </div>
         </div>
 
         <div class="form-row-3">
+          <div class="form-group">
+            <label>Lieu de naissance <span class="req">*</span></label>
+            <input type="text" id="lieuNaissanceInput" required placeholder="Ex : Kinshasa">
+          </div>
           <div class="form-group">
             <label>Âge (proposé, modifiable) <span class="req">*</span></label>
             <input type="number" id="ageInput" min="1" max="100" required>
@@ -204,15 +203,17 @@ html[data-theme="dark"] .info-box{background:linear-gradient(135deg,#1c1618 0%,#
             <label>Classe <span class="req">*</span></label>
             <input type="text" id="classeInput" required placeholder="Ex : 4ème année secondaire">
           </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Adresse <span class="req">*</span></label>
+            <input type="text" id="adresseInput" required placeholder="Ex : Q. Matonge, Av. Kasa-Vubu n°12">
+          </div>
           <div class="form-group">
             <label>École <span class="req">*</span></label>
             <input type="text" id="ecoleInput" required placeholder="Ex : Institut Saint-Joseph">
           </div>
-        </div>
-
-        <div class="form-group">
-          <label>Adresse <span class="req">*</span></label>
-          <input type="text" id="adresseInput" required placeholder="Ex : Q. Matonge, Av. Kasa-Vubu n°12">
         </div>
 
         <div class="form-group">
@@ -299,39 +300,6 @@ function renderAnneeAffichee(){
   if(el) el.textContent = anneeCourante;
 }
 
-/* === ORDRE DES CHAMPS SELON LE VOYAGE === */
-/* 1er voyage : Nom -> Postnom -> Prénom
-   2ème, 3ème, 4ème voyages : Prénom -> Nom -> Postnom */
-function appliquerOrdreNoms(voyage){
-  const lbl1 = document.getElementById('lblCol1');
-  const lbl2 = document.getElementById('lblCol2');
-  const lbl3 = document.getElementById('lblCol3');
-  const in1 = document.getElementById('col1Input');
-  const in2 = document.getElementById('col2Input');
-  const in3 = document.getElementById('col3Input');
-
-  if(Number(voyage) === 1){
-    lbl1.innerHTML = 'Nom <span class="req">*</span>';
-    lbl2.innerHTML = 'Postnom';
-    lbl3.innerHTML = 'Prénom <span class="req">*</span>';
-    in1.required = true;
-    in2.required = false;
-    in3.required = true;
-  } else {
-    lbl1.innerHTML = 'Prénom <span class="req">*</span>';
-    lbl2.innerHTML = 'Nom <span class="req">*</span>';
-    lbl3.innerHTML = 'Postnom';
-    in1.required = true;
-    in2.required = true;
-    in3.required = false;
-  }
-}
-
-document.getElementById('voyageSelectInput').addEventListener('change', () => {
-  appliquerOrdreNoms(document.getElementById('voyageSelectInput').value);
-  rafraichirSelectKAs();
-});
-
 function ligneTelephone(numero='', lien='', nom=''){
   const div = document.createElement('div');
   div.className = 'phone-row';
@@ -401,11 +369,18 @@ function rafraichirSelectKAs(){
   }
 }
 
+document.getElementById('voyageSelectInput').addEventListener('change', rafraichirSelectKAs);
+
+/* Pré-remplissage selon le voyage :
+   - 1er voyage  : K. NOM Prénom     → Nom = NOM,    Prénom = Prénom
+   - 2,3,4 voyage : K. Prénom NOM    → Prénom = Prénom, Nom = NOM
+   Le formulaire reste Nom → Postnom → Prénom (inchangé). */
 document.getElementById('kaSelectInput').addEventListener('change', () => {
   const voyageSel = Number(document.getElementById('voyageSelectInput').value);
   const kaId = document.getElementById('kaSelectInput').value;
   const ka = cacheKAs.find(k => k.id === kaId);
   if(!ka) return;
+
   const brut = (ka.nom || '').trim();
   let prefixe = '';
   let reste = brut;
@@ -415,20 +390,18 @@ document.getElementById('kaSelectInput').addEventListener('change', () => {
 
   if(prefixe) document.getElementById('prefixeInput').value = prefixe;
 
-  const in1 = document.getElementById('col1Input');
-  const in2 = document.getElementById('col2Input');
-  const in3 = document.getElementById('col3Input');
+  const nomInput = document.getElementById('nomInput');
+  const postnomInput = document.getElementById('postnomInput');
+  const prenomInput = document.getElementById('prenomInput');
 
-  if(Number(voyageSel) === 1){
-    /* Nom -> Postnom -> Prénom */
-    in1.value = parties[0] || '';
-    in3.value = parties[1] || '';
-    in2.value = parties.slice(2).join(' ');
+  if(voyageSel === 1){
+    nomInput.value = parties[0] || '';
+    prenomInput.value = parties[1] || '';
+    postnomInput.value = parties.slice(2).join(' ');
   } else {
-    /* Prénom -> Nom -> Postnom */
-    in1.value = parties[1] || '';
-    in2.value = parties[0] || '';
-    in3.value = parties.slice(2).join(' ');
+    prenomInput.value = parties[0] || '';
+    nomInput.value = parties[1] || '';
+    postnomInput.value = parties.slice(2).join(' ');
   }
 });
 
@@ -461,17 +434,9 @@ document.getElementById('formIdentite').addEventListener('submit', async e => {
   if(!ka) return afficherMessage('messageIdentite', "KA introuvable dans le serveur.", 'error');
 
   const prefixe = document.getElementById('prefixeInput').value;
-  const in1 = document.getElementById('col1Input').value.trim().replace(/\s+/g,' ');
-  const in2 = document.getElementById('col2Input').value.trim().replace(/\s+/g,' ');
-  const in3 = document.getElementById('col3Input').value.trim().replace(/\s+/g,' ');
-
-  let nom, postnom, prenom;
-  if(voyageSel === 1){
-    nom = in1; postnom = in2; prenom = in3;
-  } else {
-    prenom = in1; nom = in2; postnom = in3;
-  }
-
+  const nom = document.getElementById('nomInput').value.trim().replace(/\s+/g,' ');
+  const postnom = document.getElementById('postnomInput').value.trim().replace(/\s+/g,' ');
+  const prenom = document.getElementById('prenomInput').value.trim().replace(/\s+/g,' ');
   const dateNaissance = document.getElementById('dateNaissanceInput').value;
   const lieuNaissance = document.getElementById('lieuNaissanceInput').value.trim().replace(/\s+/g,' ');
   const age = Number(document.getElementById('ageInput').value);
@@ -521,7 +486,6 @@ document.getElementById('formIdentite').addEventListener('submit', async e => {
 function reinitialiserFormulaire(){
   document.getElementById('formIdentite').reset();
   reinitialiserTelephones();
-  appliquerOrdreNoms(document.getElementById('voyageSelectInput').value);
   rafraichirSelectKAs();
 }
 
@@ -529,7 +493,6 @@ function reinitialiserFormulaire(){
   reinitialiserTelephones();
   anneeCourante = lireAnneeCommission();
   renderAnneeAffichee();
-  appliquerOrdreNoms('');
   rafraichirSelectKAs();
   attacherListeners();
 })();
