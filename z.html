@@ -349,6 +349,31 @@ h1,h2,h3{font-family:'Playfair Display',serif;color:var(--primary);letter-spacin
 .alert-historique-item .ahi-nom{font-weight:700;color:var(--text);display:block}
 .alert-historique-item .ahi-date{font-size:.75rem;color:var(--muted);margin-top:3px}
 
+/* === IDENTITÉS KA === */
+.identite-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px 20px;margin-bottom:10px;box-shadow:var(--shadow-sm);cursor:pointer;transition:all .2s}
+.identite-card:hover{border-color:var(--primary-light);box-shadow:var(--shadow);transform:translateY(-1px)}
+.identite-card .ic-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.identite-card .ic-nom{font-weight:800;font-size:1.02rem;color:var(--primary)}
+.identite-card .ic-voyage{background:var(--grad-gold);color:var(--primary);padding:3px 10px;border-radius:10px;font-size:.7rem;font-weight:800;text-transform:uppercase}
+.identite-card .ic-hint{font-size:.72rem;color:var(--muted);margin-top:4px;font-style:italic}
+.identite-vide{padding:20px;text-align:center;color:var(--muted);font-style:italic;font-size:.9rem}
+
+.fiche-identite{background:var(--surface);border:2px solid var(--primary-light);border-radius:14px;padding:24px;margin-bottom:18px;box-shadow:var(--shadow-lg)}
+.fiche-identite h3{font-size:1.3rem;margin-bottom:6px}
+.fiche-identite .fiche-voyage{display:inline-block;background:var(--grad-gold);color:var(--primary);padding:3px 12px;border-radius:10px;font-size:.75rem;font-weight:800;text-transform:uppercase;margin-bottom:16px}
+.fiche-identite table{width:100%;border-collapse:collapse;font-size:.9rem}
+.fiche-identite td{padding:10px 12px;border-bottom:1px solid var(--border)}
+.fiche-identite td:first-child{font-weight:700;color:var(--muted);width:38%;font-size:.76rem;text-transform:uppercase;letter-spacing:.5px}
+.fiche-identite td:last-child{color:var(--text);font-weight:600}
+.fiche-identite .fiche-actions{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+
+.form-identite-box{background:var(--bg);border-radius:12px;padding:22px;border:1px solid var(--border);margin-bottom:18px}
+.form-identite-box h3{font-size:1.1rem;margin-bottom:14px}
+.phone-row{display:grid;grid-template-columns:1fr 190px 42px;gap:10px;align-items:center;margin-bottom:10px}
+@media(max-width:600px){.phone-row{grid-template-columns:1fr 1fr;}.phone-row .btn-del-phone{grid-column:1/-1}}
+.phone-row .btn-del-phone{background:linear-gradient(135deg,#b91c2e 0%,#e63946 100%);color:#fff;border:none;width:42px;height:42px;border-radius:10px;cursor:pointer;font-size:1rem;font-weight:700}
+.add-phone-btn{background:linear-gradient(135deg,#f5a623 0%,#ffc857 100%);color:#5c0a1a;border:none;padding:9px 16px;border-radius:9px;font-family:inherit;font-weight:700;font-size:.82rem;cursor:pointer}
+
 /* === ANNIVERSAIRES === */
 .anniv-section{margin-bottom:22px}
 .anniv-section h4{font-size:.9rem;text-transform:uppercase;letter-spacing:1.2px;color:var(--primary);margin-bottom:10px;padding-bottom:6px;border-bottom:2px solid var(--border);display:flex;align-items:center;gap:8px}
@@ -477,6 +502,7 @@ h1,h2,h3{font-family:'Playfair Display',serif;color:var(--primary);letter-spacin
       <button class="tab active" data-tab="tab-graphiques">📊 Graphiques</button>
       <button class="tab" data-tab="tab-classement">Classement</button>
       <button class="tab" data-tab="tab-voyages">Par voyage</button>
+      <button class="tab" data-tab="tab-identites">🪪 Identité des KA</button>
       <button class="tab" data-tab="tab-dates">📅 Gérer les dates</button>
       <button class="tab" data-tab="tab-ajoutKA">Ajouter un KA</button>
       <button class="tab" data-tab="tab-encadreurs">👥 Encadreurs</button>
@@ -562,6 +588,97 @@ h1,h2,h3{font-family:'Playfair Display',serif;color:var(--primary);letter-spacin
       </div>
     </div>
     <div id="tab-voyages" class="tab-content"><div id="gridVoyages" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px"></div></div>
+    <div id="tab-identites" class="tab-content">
+      <div class="card">
+        <div class="card-header">
+          <h2>🪪 Identité des KA — Année <span id="identitesAnneeLabel" style="color:var(--primary)">—</span></h2>
+          <input type="search" id="searchIdentite" placeholder="Rechercher un KA..." style="padding:11px 16px;border:2px solid var(--border);border-radius:10px;font-family:inherit;font-size:.9rem;max-width:300px">
+        </div>
+        <p class="muted" style="margin-bottom:12px">
+          Les identités sont liées à l'année initiatique active définie par la Commission Secrétariat.
+          Elles peuvent aussi être enregistrées depuis le site dédié :
+          <a href="https://excellentiaacademia.com/iiii.html" target="_blank" rel="noopener" style="color:var(--primary);font-weight:700">excellentiaacademia.com/iiii.html</a>
+          (site sous les ordres de la Commission Secrétariat ; toutes les informations arrivent ici).
+        </p>
+
+        <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:18px">
+          <button class="btn btn-success btn-sm" onclick="ouvrirFormIdentite()">➕ Ajouter une identité</button>
+          <select id="wordVoyageSelect" style="padding:11px 14px;border:2px solid var(--border);border-radius:10px;font-family:inherit;font-size:.9rem;font-weight:600;background:#fff;color:var(--text);min-width:200px">
+            <option value="0">Tous les voyages</option>
+            <option value="1">1er Voyage</option>
+            <option value="2">2ème Voyage</option>
+            <option value="3">3ème Voyage</option>
+            <option value="4">4ème Voyage</option>
+          </select>
+          <button class="btn btn-outline btn-sm" onclick="imprimerIdentitesWord()">📥 Imprimer en Word (.doc)</button>
+        </div>
+
+        <div id="formIdentiteBox" class="form-identite-box hidden">
+          <h3 id="formIdentiteTitre">➕ Ajouter une identité KA</h3>
+          <input type="hidden" id="identiteEditId">
+          <div class="form-row">
+            <div class="form-group">
+              <label>Voyage <span style="color:var(--danger)">*</span></label>
+              <select id="idVoyageInput" required>
+                <option value="">— Choisir —</option>
+                <option value="1">1er Voyage</option>
+                <option value="2">2ème Voyage</option>
+                <option value="3">3ème Voyage</option>
+                <option value="4">4ème Voyage</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Préfixe <span style="color:var(--danger)">*</span></label>
+              <select id="idPrefixeInput" required>
+                <option value="">— Choisir —</option>
+                <option value="K.">K. (Kizito)</option>
+                <option value="A.">A. (Anuarite)</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label>Nom <span style="color:var(--danger)">*</span></label><input type="text" id="idNomInput" required></div>
+            <div class="form-group"><label>Postnom</label><input type="text" id="idPostnomInput"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label>Prénom <span style="color:var(--danger)">*</span></label><input type="text" id="idPrenomInput" required></div>
+            <div class="form-group"><label>Date de naissance <span style="color:var(--danger)">*</span></label><input type="date" id="idDateNaissanceInput" required></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label>Lieu de naissance <span style="color:var(--danger)">*</span></label><input type="text" id="idLieuNaissanceInput" required></div>
+            <div class="form-group"><label>Âge <span style="color:var(--danger)">*</span></label><input type="number" id="idAgeInput" min="1" max="100" required></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label>Adresse <span style="color:var(--danger)">*</span></label><input type="text" id="idAdresseInput" required></div>
+            <div class="form-group"><label>Classe <span style="color:var(--danger)">*</span></label><input type="text" id="idClasseInput" required></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label>École <span style="color:var(--danger)">*</span></label><input type="text" id="idEcoleInput" required></div>
+          </div>
+          <div class="form-group">
+            <label>Numéros de téléphone <span style="color:var(--danger)">*</span> <span style="font-weight:400;color:var(--muted)">(précisez toujours le numéro de qui)</span></label>
+            <div id="idTelephonesWrapper"></div>
+            <button type="button" class="add-phone-btn" onclick="ajouterTelephoneIdentite()">➕ Ajouter un numéro</button>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">
+            <button type="button" class="btn btn-success btn-sm" onclick="sauvegarderIdentite()">💾 Enregistrer l'identité</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="fermerFormIdentite()">Annuler</button>
+          </div>
+          <div id="formIdentiteMessage" class="message"></div>
+        </div>
+
+        <div class="voyage-tabs" id="identitesVoyageTabs">
+          <button class="voyage-tab active" data-v="0">Tous les voyages</button>
+          <button class="voyage-tab" data-v="1">1er Voyage <span class="count">0</span></button>
+          <button class="voyage-tab" data-v="2">2ème Voyage <span class="count">0</span></button>
+          <button class="voyage-tab" data-v="3">3ème Voyage <span class="count">0</span></button>
+          <button class="voyage-tab" data-v="4">4ème Voyage <span class="count">0</span></button>
+        </div>
+
+        <div id="ficheIdentiteContainer"></div>
+        <div id="listeIdentitesKA"></div>
+      </div>
+    </div>
     <div id="tab-dates" class="tab-content">
       <div class="card">
         <div class="card-header"><h2>Programmer une activité à une date précise</h2></div>
@@ -877,7 +994,7 @@ const pluginPourcentageBout = {
       const txt = Number(val).toFixed(1) + '%';
       if(chart.options.indexAxis === 'y'){
         ctx.textAlign = 'left';
-        ctx.fillText(txt, bar.x + 6, bar.y);
+        ctx.fillText(txt, bar.x + 8, bar.y);
       } else {
         ctx.textAlign = 'center';
         ctx.fillText(txt, bar.x, bar.y - 10);
@@ -899,7 +1016,8 @@ const CONFIG = {
   VOYAGES: {1:"1er Voyage",2:"2ème Voyage",3:"3ème Voyage",4:"4ème Voyage"},
   DATE_FIN: "2100-12-31",
   ANNEE_STORAGE_KEY: "ka_annee_courante",
-  ANNEE_DEFAUT: "2026-2027"
+  ANNEE_DEFAUT: "2026-2027",
+  LIENS_TEL: ["Père","Mère","Oncle","Tante","Frère","Sœur","Tuteur","Le KA lui-même","Autre"]
 };
 
 const ROLES_ENCADREURS = ["Mukasa/Kasima", "Lwanga/Kahenga", "Kaggwa/Meka", "Mulumba/Bakoma", "Stagiaire"];
@@ -977,6 +1095,9 @@ let listenersAnnee = [];
 /* === IDENTITÉS KA === */
 let cacheIdentitesKA = [];
 let listenerIdentitesKA = null;
+let identitesVoyageSelectionne = 0;
+let identiteOuverteId = null;
+let identiteEnEdition = null;
 
 /* === ENCADREURS === */
 let cacheEncadreurs = [];
@@ -1020,11 +1141,7 @@ async function assurerAnneeExiste(a){
   const docAnnee = doc(db, "annees", a);
   const snap = await getDoc(docAnnee);
   if(!snap.exists()){
-    await setDoc(docAnnee, {
-      creeLe: new Date().toISOString(),
-      libelle: a,
-      archivee: false
-    });
+    await setDoc(docAnnee, { creeLe: new Date().toISOString(), libelle: a, archivee: false });
   }
   return a;
 }
@@ -1040,15 +1157,15 @@ async function chargerAnneesDepuisFirestore(){
 function remplirSelectAnnees(){
   const sel = document.getElementById('yearSelect');
   if(!sel) return;
-  sel.innerHTML = anneesDisponibles.map(a => {
-    return `<option value="${a}" ${a===anneeCourante?'selected':''}>${a}</option>`;
-  }).join('');
+  sel.innerHTML = anneesDisponibles.map(a => `<option value="${a}" ${a===anneeCourante?'selected':''}>${a}</option>`).join('');
   const badge = document.getElementById('yearBadgePublic');
   if(badge) badge.innerHTML = `<span class="yb-icon">📅</span>${anneeCourante}`;
   const exportLabel = document.getElementById('exportYearLabel');
   if(exportLabel) exportLabel.textContent = anneeCourante;
   const rapportLabel = document.getElementById('rapportYearLabel');
   if(rapportLabel) rapportLabel.textContent = anneeCourante;
+  const idLabel = document.getElementById('identitesAnneeLabel');
+  if(idLabel) idLabel.textContent = anneeCourante;
 }
 
 function detacherListenersAnnee(){
@@ -1192,12 +1309,10 @@ async function creerAnnee(annee){
   }
   try {
     await assurerAnneeExiste(annee);
-
     anneesDisponibles = await chargerAnneesDepuisFirestore();
     const snap = await getDocs(collection(db, "annees"));
     cacheAnneesMeta = {};
     snap.forEach(d => { cacheAnneesMeta[d.id] = d.data() || {}; });
-
     remplirSelectAnnees();
     renderListeAnnees();
     afficherMessage('anneeMessage', `✓ Année ${annee} créée.`, 'success');
@@ -1462,6 +1577,7 @@ function chargerDashboard(){
   renderAbsencesParDate();
   renderActivationUI();
   renderModalAlertes();
+  renderIdentitesKA();
 }
 
 function renderStats(){
@@ -1489,10 +1605,7 @@ function calculerAlertes(){
 }
 
 function estAlerteTraitee(kaId, maxCompteur){
-  return cacheAlertesTraitees.some(t =>
-    t.kaId === kaId &&
-    t.maxCompteur === maxCompteur
-  );
+  return cacheAlertesTraitees.some(t => t.kaId === kaId && t.maxCompteur === maxCompteur);
 }
 
 function renderAlertes(){
@@ -1517,61 +1630,17 @@ function renderModalAlertes(){
   const nonTraitees = alertes.filter(a => !estAlerteTraitee(a.ka.id, a.maxCompteur));
 
   if(nonTraitees.length === 0){
-    enCoursEl.innerHTML = `
-      <div class="alert-section-title success">
-        <span class="count-badge">0</span>
-        <span>Aucune alerte en cours</span>
-      </div>
-      <p class="muted center" style="padding:20px">Tous les KA sont en ordre.</p>
-    `;
+    enCoursEl.innerHTML = `<div class="alert-section-title success"><span class="count-badge">0</span><span>Aucune alerte en cours</span></div><p class="muted center" style="padding:20px">Tous les KA sont en ordre.</p>`;
   } else {
-    enCoursEl.innerHTML = `
-      <div class="alert-section-title">
-        <span class="count-badge">${nonTraitees.length}</span>
-        <span>KA en alerte — 3 absences successives</span>
-      </div>
-      ${nonTraitees.map(a => `
-        <div class="alert-row">
-          <div class="ar-left">
-            <span class="ar-nom">${esc(a.ka.nom)}</span>
-            <div class="ar-info">
-              ${CONFIG.VOYAGES[a.ka.voyage]} · <strong>${a.maxCompteur} absences successives</strong>
-            </div>
-          </div>
-          <button class="btn-recu" onclick="marquerAlerteTraitee('${a.ka.id}', ${a.maxCompteur})">✓ Reçu</button>
-        </div>
-      `).join('')}
-    `;
+    enCoursEl.innerHTML = `<div class="alert-section-title"><span class="count-badge">${nonTraitees.length}</span><span>KA en alerte — 3 absences successives</span></div>` +
+      nonTraitees.map(a => `<div class="alert-row"><div class="ar-left"><span class="ar-nom">${esc(a.ka.nom)}</span><div class="ar-info">${CONFIG.VOYAGES[a.ka.voyage]} · <strong>${a.maxCompteur} absences successives</strong></div></div><button class="btn-recu" onclick="marquerAlerteTraitee('${a.ka.id}', ${a.maxCompteur})">✓ Reçu</button></div>`).join('');
   }
 
   if(cacheAlertesTraitees.length === 0){
-    histEl.innerHTML = `
-      <div class="alert-section-title">
-        <span class="count-badge">0</span>
-        <span>Historique des alertes traitées</span>
-      </div>
-      <p class="muted center" style="padding:20px">Aucun historique pour cette année.</p>
-    `;
+    histEl.innerHTML = `<div class="alert-section-title"><span class="count-badge">0</span><span>Historique des alertes traitées</span></div><p class="muted center" style="padding:20px">Aucun historique pour cette année.</p>`;
   } else {
-    histEl.innerHTML = `
-      <div class="alert-section-title success">
-        <span class="count-badge">${cacheAlertesTraitees.length}</span>
-        <span>Historique des alertes traitées</span>
-      </div>
-      ${cacheAlertesTraitees.map(t => `
-        <div class="alert-historique-item">
-          <div class="ahi-left">
-            <span class="ahi-nom">${esc(t.kaNom)}</span>
-            <div class="ahi-date">
-              ${CONFIG.VOYAGES[t.kaVoyage] || ''} · ${t.maxCompteur} absences
-            </div>
-          </div>
-          <div class="ahi-date" style="text-align:right;min-width:180px">
-            ✅ Reçu le ${new Date(t.traiteLe).toLocaleString('fr-FR')}
-          </div>
-        </div>
-      `).join('')}
-    `;
+    histEl.innerHTML = `<div class="alert-section-title success"><span class="count-badge">${cacheAlertesTraitees.length}</span><span>Historique des alertes traitées</span></div>` +
+      cacheAlertesTraitees.map(t => `<div class="alert-historique-item"><div class="ahi-left"><span class="ahi-nom">${esc(t.kaNom)}</span><div class="ahi-date">${CONFIG.VOYAGES[t.kaVoyage] || ''} · ${t.maxCompteur} absences</div></div><div class="ahi-date" style="text-align:right;min-width:180px">✅ Reçu le ${new Date(t.traiteLe).toLocaleString('fr-FR')}</div></div>`).join('');
   }
 }
 
@@ -1874,12 +1943,214 @@ function attacherListenerIdentitesKA(){
     cacheIdentitesKA = [];
     snap.forEach(d => cacheIdentitesKA.push({id:d.id, ...d.data()}));
     cacheIdentitesKA.sort((a,b)=> (a.voyage-b.voyage) || (a.nom||'').localeCompare(b.nom||''));
+    if(!document.getElementById('dashboard').classList.contains('hidden')){
+      renderIdentitesKA();
+    }
     verifierNotificationsAnniversaires();
     if(document.getElementById('modalAnniversaires').classList.contains('show')){
       rendreAnniversaires();
     }
   }, err => console.warn("Listener identitésKA :", err));
 }
+
+/* === RENDU IDENTITÉS KA === */
+function renderIdentitesKA(){
+  const conteneur = document.getElementById('listeIdentitesKA');
+  if(!conteneur) return;
+  const filtre = identitesVoyageSelectionne;
+  const recherche = (document.getElementById('searchIdentite')?.value || '').toLowerCase();
+  let liste = cacheIdentitesKA.filter(i => {
+    if(filtre !== 0 && Number(i.voyage) !== filtre) return false;
+    if(recherche){
+      const s = `${i.nomComplet||''} ${i.nom||''} ${i.prenom||''} ${i.postnom||''}`.toLowerCase();
+      if(!s.includes(recherche)) return false;
+    }
+    return true;
+  });
+  if(!liste.length){
+    conteneur.innerHTML = `<div class="identite-vide">Aucune identité enregistrée pour cette sélection.</div>`;
+  } else {
+    conteneur.innerHTML = liste.map(i => {
+      const nom = i.nomComplet || `${i.prefixe||''} ${i.nom||''} ${i.postnom||''} ${i.prenom||''}`.trim();
+      return `<div class="identite-card" onclick="ouvrirFicheIdentite('${i.id}')">
+        <div class="ic-head">
+          <span class="ic-nom">${esc(nom)}</span>
+          <span class="ic-voyage">${CONFIG.VOYAGES[Number(i.voyage)]||''}</span>
+        </div>
+        <div class="ic-hint">Cliquer pour voir la fiche complète</div>
+      </div>`;
+    }).join('');
+  }
+  [1,2,3,4].forEach(v => {
+    const btn = document.querySelector(`#identitesVoyageTabs .voyage-tab[data-v="${v}"] .count`);
+    if(btn) btn.textContent = cacheIdentitesKA.filter(i => Number(i.voyage) === v).length;
+  });
+}
+
+window.ouvrirFicheIdentite = function(id){
+  identiteOuverteId = id;
+  renderFicheIdentite(id);
+};
+function renderFicheIdentite(id){
+  const conteneur = document.getElementById('ficheIdentiteContainer');
+  if(!conteneur) return;
+  const i = cacheIdentitesKA.find(x => x.id === id);
+  if(!i){ conteneur.innerHTML=''; return; }
+  const nom = i.nomComplet || `${i.prefixe||''} ${i.nom||''} ${i.postnom||''} ${i.prenom||''}`.trim();
+  const tels = (i.telephones||[]).map(t => `${esc(t.numero)} (${esc(t.lien)}${t.nom?' — '+esc(t.nom):''})`).join('<br>') || '—';
+  conteneur.innerHTML = `<div class="fiche-identite">
+    <h3>${esc(nom)}</h3>
+    <span class="fiche-voyage">${CONFIG.VOYAGES[Number(i.voyage)]||''}</span>
+    <table>
+      <tr><td>Date de naissance</td><td>${esc(i.dateNaissance||'—')}</td></tr>
+      <tr><td>Lieu de naissance</td><td>${esc(i.lieuNaissance||'—')}</td></tr>
+      <tr><td>Âge</td><td>${esc(String(i.age||'—'))}</td></tr>
+      <tr><td>Adresse</td><td>${esc(i.adresse||'—')}</td></tr>
+      <tr><td>Classe</td><td>${esc(i.classe||'—')}</td></tr>
+      <tr><td>École</td><td>${esc(i.ecole||'—')}</td></tr>
+      <tr><td>Téléphones</td><td>${tels}</td></tr>
+    </table>
+    <div class="fiche-actions">
+      <button class="btn btn-outline btn-sm" onclick="ouvrirFormIdentite('${i.id}')">✏️ Modifier</button>
+      <button class="btn btn-danger btn-sm" onclick="supprimerIdentite('${i.id}')">🗑 Supprimer</button>
+      <button class="btn btn-outline btn-sm" onclick="fermerFicheIdentite()">Fermer</button>
+    </div>
+  </div>`;
+}
+window.fermerFicheIdentite = function(){
+  identiteOuverteId = null;
+  document.getElementById('ficheIdentiteContainer').innerHTML = '';
+};
+window.ouvrirFormIdentite = function(id){
+  const box = document.getElementById('formIdentiteBox');
+  box.classList.remove('hidden');
+  identiteEnEdition = id || null;
+  document.getElementById('formIdentiteTitre').textContent = id ? '✏️ Modifier l\'identité KA' : '➕ Ajouter une identité KA';
+  document.getElementById('identiteEditId').value = id || '';
+  document.getElementById('idTelephonesWrapper').innerHTML = '';
+  if(id){
+    const i = cacheIdentitesKA.find(x => x.id === id);
+    if(i){
+      document.getElementById('idVoyageInput').value = i.voyage || '';
+      document.getElementById('idPrefixeInput').value = i.prefixe || '';
+      document.getElementById('idNomInput').value = i.nom || '';
+      document.getElementById('idPostnomInput').value = i.postnom || '';
+      document.getElementById('idPrenomInput').value = i.prenom || '';
+      document.getElementById('idDateNaissanceInput').value = i.dateNaissance || '';
+      document.getElementById('idLieuNaissanceInput').value = i.lieuNaissance || '';
+      document.getElementById('idAgeInput').value = i.age || '';
+      document.getElementById('idAdresseInput').value = i.adresse || '';
+      document.getElementById('idClasseInput').value = i.classe || '';
+      document.getElementById('idEcoleInput').value = i.ecole || '';
+      (i.telephones||[]).forEach(t => ajouterTelephoneIdentite(t.numero, t.lien, t.nom));
+    }
+  }
+  if(!document.getElementById('idTelephonesWrapper').children.length){
+    ajouterTelephoneIdentite();
+  }
+  box.scrollIntoView({behavior:'smooth', block:'start'});
+};
+window.fermerFormIdentite = function(){
+  document.getElementById('formIdentiteBox').classList.add('hidden');
+  identiteEnEdition = null;
+};
+window.ajouterTelephoneIdentite = function(numero='', lien='', nom=''){
+  const wrapper = document.getElementById('idTelephonesWrapper');
+  const div = document.createElement('div');
+  div.className = 'phone-row';
+  div.innerHTML = `
+    <input type="tel" class="tel-numero" placeholder="Ex : +243 812 345 678" value="${esc(numero)}" required>
+    <select class="tel-lien" required>
+      <option value="">— Numéro de qui ? —</option>
+      ${CONFIG.LIENS_TEL.map(l => `<option value="${esc(l)}" ${l===lien?'selected':''}>${esc(l)}</option>`).join('')}
+    </select>
+    <button type="button" class="btn-del-phone" title="Supprimer">✕</button>
+  `;
+  div.querySelector('.btn-del-phone').addEventListener('click', () => {
+    if(wrapper.children.length > 1) div.remove();
+    else alert("Il faut au moins un numéro de téléphone.");
+  });
+  wrapper.appendChild(div);
+};
+window.sauvegarderIdentite = async function(){
+  const voyage = Number(document.getElementById('idVoyageInput').value);
+  const prefixe = document.getElementById('idPrefixeInput').value;
+  const nom = document.getElementById('idNomInput').value.trim();
+  const postnom = document.getElementById('idPostnomInput').value.trim();
+  const prenom = document.getElementById('idPrenomInput').value.trim();
+  const dateNaissance = document.getElementById('idDateNaissanceInput').value;
+  const lieuNaissance = document.getElementById('idLieuNaissanceInput').value.trim();
+  const age = Number(document.getElementById('idAgeInput').value);
+  const adresse = document.getElementById('idAdresseInput').value.trim();
+  const classe = document.getElementById('idClasseInput').value.trim();
+  const ecole = document.getElementById('idEcoleInput').value.trim();
+  if(!voyage || !prefixe || !nom || !prenom || !dateNaissance || !lieuNaissance || !age || !adresse || !classe || !ecole){
+    return afficherMessage('formIdentiteMessage', "Tous les champs obligatoires doivent être remplis.", 'error');
+  }
+  const telephones = [];
+  document.querySelectorAll('#idTelephonesWrapper .phone-row').forEach(row => {
+    const numero = row.querySelector('.tel-numero').value.trim();
+    const lien = row.querySelector('.tel-lien').value;
+    if(numero && lien) telephones.push({numero, lien, nom:''});
+  });
+  if(!telephones.length) return afficherMessage('formIdentiteMessage', "Au moins un téléphone est obligatoire.", 'error');
+  const nomComplet = `${prefixe} ${nom}${postnom ? ' '+postnom : ''} ${prenom}`.trim();
+  try {
+    const colRef = cheminIdentitesKA();
+    if(identiteEnEdition){
+      await setDoc(doc(colRef, identiteEnEdition), {
+        voyage, prefixe, nom, postnom, prenom, nomComplet,
+        dateNaissance, lieuNaissance, age, adresse, classe, ecole, telephones,
+        annee: anneeCourante, modifieLe: new Date().toISOString()
+      }, { merge: true });
+      afficherMessage('formIdentiteMessage', "✓ Identité modifiée.", 'success');
+    } else {
+      const id = 'idka_' + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+      await setDoc(doc(colRef, id), {
+        voyage, prefixe, nom, postnom, prenom, nomComplet,
+        dateNaissance, lieuNaissance, age, adresse, classe, ecole, telephones,
+        annee: anneeCourante, creeLe: new Date().toISOString()
+      });
+      afficherMessage('formIdentiteMessage', "✓ Identité enregistrée.", 'success');
+    }
+    fermerFormIdentite();
+  } catch(err){
+    console.error(err);
+    afficherMessage('formIdentiteMessage', "Erreur : " + err.message, 'error');
+  }
+};
+window.supprimerIdentite = async function(id){
+  if(!confirm("Supprimer cette identité ?")) return;
+  try {
+    await deleteDoc(doc(cheminIdentitesKA(), id));
+    fermerFicheIdentite();
+  } catch(err){ alert("Erreur : " + err.message); }
+};
+window.imprimerIdentitesWord = function(){
+  const filtre = Number(document.getElementById('wordVoyageSelect').value);
+  const liste = cacheIdentitesKA.filter(i => !filtre || Number(i.voyage) === filtre);
+  if(!liste.length){ alert("Aucune identité à imprimer."); return; }
+  let html = `<html><head><meta charset="utf-8"><title>Identités KA</title></head><body>`;
+  html += `<h1 style="color:#5c0a1a">Groupe KA — Identités des KA — ${anneeCourante}</h1>`;
+  liste.forEach(i => {
+    const nom = i.nomComplet || `${i.prefixe||''} ${i.nom||''} ${i.prenom||''}`.trim();
+    html += `<h2>${nom} — ${CONFIG.VOYAGES[Number(i.voyage)]||''}</h2>
+      <p><b>Date de naissance :</b> ${i.dateNaissance||'—'}<br>
+      <b>Lieu :</b> ${i.lieuNaissance||'—'}<br>
+      <b>Âge :</b> ${i.age||'—'}<br>
+      <b>Adresse :</b> ${i.adresse||'—'}<br>
+      <b>Classe :</b> ${i.classe||'—'}<br>
+      <b>École :</b> ${i.ecole||'—'}<br>
+      <b>Téléphones :</b> ${(i.telephones||[]).map(t=>`${t.numero} (${t.lien})`).join(', ')||'—'}</p>`;
+  });
+  html += `</body></html>`;
+  const blob = new Blob([html], {type:'application/msword'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `identites_KA_${anneeCourante}.doc`;
+  a.click();
+  URL.revokeObjectURL(url);
+};
 
 /* === ANNIVERSAIRES === */
 function joursAvantAnniversaire(dateNaissanceISO, refDate = new Date()){
@@ -2013,7 +2284,10 @@ function renderChart1(){
     options: {
       responsive: true, maintainAspectRatio: false,
       indexAxis: 'y',
-      scales: { x: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' } } },
+      layout: { padding: { right: 55 } },
+      scales: {
+        x: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' } }
+      },
       plugins: { legend: { position: 'top' } }
     }
   });
@@ -2047,18 +2321,12 @@ function renderChart2(){
     });
   });
 
-  if(filtreRepartition === 'seance'){
-    const dm = document.getElementById('chart2PeriodLabel');
-    if(dm) dm.textContent = 'Séance du jour';
-  } else if(filtreRepartition === 'mois'){
-    const dm = document.getElementById('chart2PeriodLabel');
-    if(dm) dm.textContent = 'Ce mois';
-  } else if(filtreRepartition === 'annee'){
-    const dm = document.getElementById('chart2PeriodLabel');
-    if(dm) dm.textContent = 'Année active';
-  } else {
-    const dm = document.getElementById('chart2PeriodLabel');
-    if(dm) dm.textContent = 'Tout depuis le début';
+  const dm = document.getElementById('chart2PeriodLabel');
+  if(dm){
+    dm.textContent = filtreRepartition === 'seance' ? 'Séance du jour'
+      : filtreRepartition === 'mois' ? 'Ce mois'
+      : filtreRepartition === 'annee' ? 'Année active'
+      : 'Tout depuis le début';
   }
 
   charts.chart2 = new Chart(ctx, {
@@ -2091,10 +2359,18 @@ function renderChart3(){
     type: 'bar',
     data: {
       labels,
-      datasets: [{ label: 'Taux (%)', data, backgroundColor: ['#5c0a1a','#8b1327','#b91c2e','#f5a623'], borderRadius: 6 }]
+      datasets: [{
+        label: 'Taux (%)',
+        data,
+        backgroundColor: '#f5a623',
+        borderColor: '#d48806',
+        borderWidth: 1,
+        borderRadius: 6
+      }]
     },
     options: {
       responsive: true, maintainAspectRatio: false,
+      layout: { padding: { top: 20 } },
       scales: { y: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' } } },
       plugins: { legend: { display: false } }
     }
@@ -2130,7 +2406,10 @@ function renderChart4(){
     options: {
       responsive: true, maintainAspectRatio: false,
       indexAxis: 'y',
-      scales: { x: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' } } },
+      layout: { padding: { right: 55 } },
+      scales: {
+        x: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' } }
+      },
       plugins: { legend: { display: false } }
     }
   });
@@ -2419,10 +2698,17 @@ document.querySelectorAll('.sub-tab').forEach(t => {
 
 document.querySelectorAll('.voyage-tab').forEach(t => {
   t.addEventListener('click', () => {
-    voyageSelectionnee = Number(t.dataset.voyage);
-    document.querySelectorAll('.voyage-tab').forEach(x => x.classList.remove('active'));
-    t.classList.add('active');
-    renderKaListeVoyage();
+    if(t.closest('#identitesVoyageTabs')){
+      identitesVoyageSelectionne = Number(t.dataset.v);
+      document.querySelectorAll('#identitesVoyageTabs .voyage-tab').forEach(x => x.classList.remove('active'));
+      t.classList.add('active');
+      renderIdentitesKA();
+    } else {
+      voyageSelectionnee = Number(t.dataset.voyage);
+      document.querySelectorAll('.voyage-tab').forEach(x => x.classList.remove('active'));
+      t.classList.add('active');
+      renderKaListeVoyage();
+    }
   });
 });
 
@@ -2456,20 +2742,37 @@ document.querySelectorAll('#voyageDots4 .voyage-dot').forEach(d => {
 });
 
 document.getElementById('chart1Prev')?.addEventListener('click', () => {
-  if(chart1Voyage > 1){ chart1Voyage--; document.querySelectorAll('#voyageDots1 .voyage-dot').forEach(x => { if(Number(x.dataset.v) === chart1Voyage) x.classList.add('active'); else x.classList.remove('active'); }); renderChart1(); }
+  if(chart1Voyage > 1){
+    chart1Voyage--;
+    document.querySelectorAll('#voyageDots1 .voyage-dot').forEach(x => { if(Number(x.dataset.v) === chart1Voyage) x.classList.add('active'); else x.classList.remove('active'); });
+    renderChart1();
+  }
 });
 document.getElementById('chart1Next')?.addEventListener('click', () => {
-  if(chart1Voyage < 4){ chart1Voyage++; document.querySelectorAll('#voyageDots1 .voyage-dot').forEach(x => { if(Number(x.dataset.v) === chart1Voyage) x.classList.add('active'); else x.classList.remove('active'); }); renderChart1(); }
+  if(chart1Voyage < 4){
+    chart1Voyage++;
+    document.querySelectorAll('#voyageDots1 .voyage-dot').forEach(x => { if(Number(x.dataset.v) === chart1Voyage) x.classList.add('active'); else x.classList.remove('active'); });
+    renderChart1();
+  }
 });
 document.getElementById('chart4Prev')?.addEventListener('click', () => {
-  if(chart4Voyage > 1){ chart4Voyage--; document.querySelectorAll('#voyageDots4 .voyage-dot').forEach(x => { if(Number(x.dataset.v) === chart4Voyage) x.classList.add('active'); else x.classList.remove('active'); }); renderChart4(); }
+  if(chart4Voyage > 1){
+    chart4Voyage--;
+    document.querySelectorAll('#voyageDots4 .voyage-dot').forEach(x => { if(Number(x.dataset.v) === chart4Voyage) x.classList.add('active'); else x.classList.remove('active'); });
+    renderChart4();
+  }
 });
 document.getElementById('chart4Next')?.addEventListener('click', () => {
-  if(chart4Voyage < 4){ chart4Voyage++; document.querySelectorAll('#voyageDots4 .voyage-dot').forEach(x => { if(Number(x.dataset.v) === chart4Voyage) x.classList.add('active'); else x.classList.remove('active'); }); renderChart4(); }
+  if(chart4Voyage < 4){
+    chart4Voyage++;
+    document.querySelectorAll('#voyageDots4 .voyage-dot').forEach(x => { if(Number(x.dataset.v) === chart4Voyage) x.classList.add('active'); else x.classList.remove('active'); });
+    renderChart4();
+  }
 });
 
 document.getElementById('searchKA')?.addEventListener('input', e => renderClassement(e.target.value));
 document.getElementById('searchEncadreur')?.addEventListener('input', renderEncadreurs);
+document.getElementById('searchIdentite')?.addEventListener('input', renderIdentitesKA);
 
 document.getElementById('formAjoutAnnee').addEventListener('submit', async e => {
   e.preventDefault();
