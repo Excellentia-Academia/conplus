@@ -493,7 +493,6 @@ h1,h2,h3{font-family:'Playfair Display',serif;color:var(--primary);letter-spacin
         <select class="year-select" id="yearSelect" onchange="changerAnnee(this.value)" title="Choisir l'année initiatique"></select>
         <button class="btn btn-ghost btn-sm" onclick="ouvrirNouvelleAnnee()">＋ Année</button>
         <button class="btn btn-ghost btn-sm" onclick="ouvrirAnniversaires()" title="Anniversaires des KA">🎂 Anniversaires</button>
-        <button class="btn btn-ghost btn-sm" id="btnToggleCodes" onclick="toggleCodes()" title="Désactiver / réactiver tous les codes">🔓 Codes actifs</button>
         <button class="btn btn-ghost" onclick="deconnexion()">Déconnexion</button>
       </div>
     </div>
@@ -1029,52 +1028,11 @@ const CONFIG = {
   CODE_ANNULATION: "2K27",
   CODE_SUPPRESSION: "20K7",
   CODE_BOSS: "BOSS",
-  CODE_TOGGLE: "360",
-  CODES_STORAGE_KEY: "ka_codes_actifs",
   VOYAGES: {1:"1er Voyage",2:"2ème Voyage",3:"3ème Voyage",4:"4ème Voyage"},
   DATE_FIN: "2100-12-31",
   ANNEE_STORAGE_KEY: "ka_annee_courante",
   ANNEE_DEFAUT: "2026-2027",
   LIENS_TEL: ["Père","Mère","Oncle","Tante","Frère","Sœur","Tuteur","Le KA lui-même","Autre"]
-};
-
-/* === GESTION DES CODES (activation / désactivation globale) === */
-function codesActifs(){
-  try {
-    const v = localStorage.getItem(CONFIG.CODES_STORAGE_KEY);
-    if(v === null) return true;
-    return v === "1";
-  } catch(e){ return true; }
-}
-function setCodesActifs(actifs){
-  try { localStorage.setItem(CONFIG.CODES_STORAGE_KEY, actifs ? "1" : "0"); } catch(e){}
-  majBoutonCodes();
-}
-function majBoutonCodes(){
-  const btn = document.getElementById('btnToggleCodes');
-  if(!btn) return;
-  if(codesActifs()){
-    btn.textContent = "🔓 Codes actifs";
-    btn.title = "Cliquer pour désactiver tous les codes";
-  } else {
-    btn.textContent = "🔒 Codes désactivés";
-    btn.title = "Cliquer pour réactiver tous les codes";
-  }
-}
-window.toggleCodes = function(){
-  const code = prompt("Entrez le code pour basculer l'état des codes :");
-  if(code === null) return;
-  if(code !== CONFIG.CODE_TOGGLE){ alert("Code incorrect."); return; }
-  const actifs = codesActifs();
-  if(actifs){
-    if(!confirm("Désactiver TOUS les codes du site (annulation, suppression, historique) ?")) return;
-    setCodesActifs(false);
-    alert("✓ Tous les codes sont désormais DÉSACTIVÉS. Aucune action protégée ne sera possible.");
-  } else {
-    if(!confirm("Réactiver TOUS les codes du site ?")) return;
-    setCodesActifs(true);
-    alert("✓ Tous les codes sont RÉACTIVÉS.");
-  }
 };
 
 const ROLES_ENCADREURS = ["Mukasa/Kasima", "Lwanga/Kahenga", "Kaggwa/Meka", "Mulumba/Bakoma", "Stagiaire"];
@@ -1590,8 +1548,8 @@ function renderKaListeVoyage(){
 function setStatus(id, val){
   if(refuserSiArchivee()) return;
   const statut = statutDuJour();
-  if(!statut.ouvert) return;
-  if(estVoyageValide(aujourdhuiISO, voyageSelectionnee)) return;
+  if(!statut.ouvert && !window.__dateModification) return;
+  if(estVoyageValide(aujourdhuiISO, voyageSelectionnee) && !window.__dateModification) return;
   selectionCourante[id] = val;
   updateCount();
 }
@@ -1605,6 +1563,32 @@ function updateCount(){
 
 async function validerVoyageCourant(){
   if(refuserSiArchivee()) return;
+  // Si on est en mode modification de séance
+  if(window.__dateModification){
+    const date = window.__dateModification;
+    const kasVoyage = cacheKAs.filter(k => k.voyage === voyageSelectionnee);
+    const nonCoches = kasVoyage.filter(k => !selectionCourante[k.id]);
+    if(nonCoches.length > 0){
+      return afficherMessage('validationMessage',
+        `Veuillez cocher TOUS les KA de ce voyage. Il reste ${nonCoches.length} KA non coché${nonCoches.length>1?'s':''}.`,
+        'error');
+    }
+    try {
+      const existing = cachePresences[date] || {};
+      await setDoc(cheminPresenceId(date), {...existing, ...selectionCourante});
+      await setDoc(cheminVoyageValideId(date), {[voyageSelectionnee]: true}, {merge:true});
+      afficherMessage('validationMessage',"✓ Modifications enregistrées pour ce voyage.",'success');
+      delete window.__dateModification;
+      setTimeout(() => {
+        document.getElementById('pagePublique').classList.add('hidden');
+        document.getElementById('dashboard').classList.remove('hidden');
+        chargerDashboard();
+      }, 1500);
+    } catch(e){
+      afficherMessage('validationMessage',"Erreur : "+e.message,'error');
+    }
+    return;
+  }
   const statut = statutDuJour();
   if(!statut.ouvert) return afficherMessage('validationMessage', statut.detail, 'error');
   if(estVoyageValide(aujourdhuiISO, voyageSelectionnee))
@@ -1632,8 +1616,8 @@ async function validerVoyageCourant(){
 function reinitialiserVoyage(){
   if(refuserSiArchivee()) return;
   const statut = statutDuJour();
-  if(!statut.ouvert) return afficherMessage('validationMessage', statut.detail, 'error');
-  if(estVoyageValide(aujourdhuiISO, voyageSelectionnee))
+  if(!statut.ouvert && !window.__dateModification) return afficherMessage('validationMessage', statut.detail, 'error');
+  if(estVoyageValide(aujourdhuiISO, voyageSelectionnee) && !window.__dateModification)
     return afficherMessage('validationMessage',"Ce voyage a déjà été validé.",'error');
   const kasVoyage = cacheKAs.filter(k => k.voyage === voyageSelectionnee);
   kasVoyage.forEach(k => delete selectionCourante[k.id]);
@@ -1681,11 +1665,11 @@ function deconnexion(){
   document.getElementById('dashboard').classList.add('hidden');
   document.getElementById('pagePublique').classList.remove('hidden');
   kaOuvert = null;
+  delete window.__dateModification;
 }
 
 let charts = {};
 function chargerDashboard(){
-  majBoutonCodes();
   renderBanniereArchive();
   renderStats();
   renderAlertes();
@@ -1948,10 +1932,9 @@ function renderDates(){
 
 async function annulerDate(d){
   if(refuserSiArchivee()) return;
-  if(!codesActifs()) return alert("🔒 Les codes sont désactivés. Impossible d'annuler une date.");
   const code = prompt("Entrez le code d'annulation :");
   if(code === null) return;
-  if(code !== CONFIG.CODE_ANNULATION) return alert("Code incorrect.");
+  if(code !== CONFIG.CODE_ANNULATION) return alert("Code incorrect. Utilisez 2K27.");
   await setDoc(cheminDateAnnuleeId(d),{annule:true, date:new Date().toISOString()});
 }
 async function reactiverDate(d){
@@ -2040,19 +2023,79 @@ function renderHistorique(){
 }
 
 function modifierSeance(date){
-  if(!codesActifs()) return alert("🔒 Les codes sont désactivés. Impossible de supprimer une séance.");
   const code = prompt("Entrez le code de modification (historique) :");
   if(code === null) return;
   if(code !== CONFIG.CODE_SUPPRESSION && code !== CONFIG.CODE_BOSS){
     return alert("Code incorrect. Utilisez 20K7 ou BOSS.");
   }
-  if(!confirm("Supprimer cette séance ? (les présences de ce jour seront perdues)")) return;
-  deleteDoc(cheminPresenceId(date)).then(() => {
-    deleteDoc(cheminVoyageValideId(date)).then(() => {
-      alert("Séance supprimée.");
-      chargerDashboard();
+  ouvrirSeancePourModification(date);
+}
+
+async function ouvrirSeancePourModification(date){
+  const p = cachePresences[date] || {};
+  if(!Object.keys(p).length){
+    return alert("Aucune présence enregistrée pour cette séance.");
+  }
+  const vv = cacheVoyagesValides[date] || {};
+  const voyages = Object.keys(vv).filter(k => vv[k] === true);
+  if(!voyages.length){
+    return alert("Cette séance n'a aucun voyage validé à modifier.");
+  }
+  try {
+    selectionCourante = { ...p };
+    document.getElementById('dashboard').classList.add('hidden');
+    document.getElementById('pagePublique').classList.remove('hidden');
+    window.__dateModification = date;
+    voyageSelectionnee = Number(voyages[0]) || 1;
+    // Mise à jour des onglets de voyage actifs
+    document.querySelectorAll('#voyageTabs .voyage-tab').forEach(x => {
+      if(Number(x.dataset.voyage) === voyageSelectionnee) x.classList.add('active');
+      else x.classList.remove('active');
     });
-  });
+    const dm = document.getElementById('dateMessage');
+    if(dm){
+      dm.textContent = "✏️ Modification de la séance du " + formatDateFr(date) + " — Cochez les présences puis validez chaque voyage.";
+      dm.className = 'message show warning';
+    }
+    renderKaListeVoyagePourDate(date);
+  } catch(e){
+    alert("Erreur : " + e.message);
+  }
+}
+
+function renderKaListeVoyagePourDate(date){
+  updateVoyageTabCounts();
+  const container = document.getElementById('kaListeVoyage');
+  const kasVoyage = cacheKAs.filter(k => k.voyage === voyageSelectionnee);
+  if(kasVoyage.length === 0){
+    container.innerHTML = '<p class="muted center" style="padding:20px">Aucun KA dans ce voyage.</p>';
+    return;
+  }
+  const existant = cachePresences[date] || {};
+  const kizito = kasVoyage.filter(k => k.nom.startsWith('K.'));
+  const anuarite = kasVoyage.filter(k => k.nom.startsWith('A.'));
+  const renderRow = (ka) => {
+    const val = selectionCourante[ka.id] || existant[ka.id] || "";
+    return `<div class="ka-row">
+      <div class="ka-info"><span class="ka-nom">${esc(ka.nom)}</span></div>
+      <div class="status-choices">
+        <label class="status-choice vert"><input type="radio" name="status-${ka.id}" value="present" ${val==='present'?'checked':''} onchange="setStatus('${ka.id}','present')"><span class="status-label">Présent</span></label>
+        <label class="status-choice rouge"><input type="radio" name="status-${ka.id}" value="absent" ${val==='absent'?'checked':''} onchange="setStatus('${ka.id}','absent')"><span class="status-label">Absent</span></label>
+        <label class="status-choice blanc"><input type="radio" name="status-${ka.id}" value="excuse" ${val==='excuse'?'checked':''} onchange="setStatus('${ka.id}','excuse')"><span class="status-label">Abs. signalée</span></label>
+      </div>
+    </div>`;
+  };
+  let html = '';
+  if(kizito.length){
+    html += `<h3 style="font-size:1rem;color:var(--primary);margin:6px 0 12px;padding-bottom:8px;border-bottom:2px solid var(--red-professional);text-transform:uppercase;letter-spacing:1.5px">Kizito (K.)</h3>`;
+    html += kizito.map(renderRow).join('');
+  }
+  if(anuarite.length){
+    html += `<h3 style="font-size:1rem;color:var(--primary);margin:24px 0 12px;padding-bottom:8px;border-bottom:2px solid var(--secondary);text-transform:uppercase;letter-spacing:1.5px">Anuarite (A.)</h3>`;
+    html += anuarite.map(renderRow).join('');
+  }
+  container.innerHTML = html;
+  updateCount();
 }
 
 /* === LISTENER IDENTITÉS KA === */
@@ -2242,7 +2285,6 @@ window.sauvegarderIdentite = async function(){
   }
 };
 window.supprimerIdentite = async function(id){
-  if(!codesActifs()) return alert("🔒 Les codes sont désactivés. Impossible de supprimer une identité.");
   const code = prompt("Entrez le code de suppression :");
   if(code === null) return;
   if(code !== CONFIG.CODE_SUPPRESSION) return alert("Code incorrect. Utilisez 20K7.");
@@ -2478,7 +2520,7 @@ function renderChart3(){
     type: 'bar',
     data: {
       labels,
-      datasets: [{ label: 'Taux (%)', data, backgroundColor: '#f5a623', borderColor: '#d48806', borderWidth: 1, borderRadius: 6 }]
+      datasets: [{ label: 'Taux (%)', data, backgroundColor: '#f5a623', borderRadius: 6 }]
     },
     options: {
       responsive: true, maintainAspectRatio: false,
@@ -2525,6 +2567,7 @@ function renderChart4(){
 function rafraichirTempsReel(){
   renderBanniere();
   updateVoyageTabCounts();
+  if(window.__dateModification) return;
   renderKaListeVoyage();
   renderAnnivPinned();
 }
@@ -2628,7 +2671,6 @@ async function sauvegarderModifKA(){
 }
 async function supprimerKA(id){
   if(refuserSiArchivee()) return;
-  if(!codesActifs()) return afficherMessage('ajoutMessage',"🔒 Codes désactivés : suppression impossible.",'error');
   const code = prompt("Entrez le code de suppression :");
   if(code === null) return;
   if(code !== CONFIG.CODE_SUPPRESSION) return afficherMessage('ajoutMessage',"Code incorrect. Utilisez 20K7.",'error');
@@ -2718,7 +2760,6 @@ async function sauvegarderModifEncadreur(){
   } catch(err){ afficherMessage('modalModifMessage',"Erreur : "+err.message,'error'); }
 }
 async function supprimerEncadreur(id){
-  if(!codesActifs()) return alert("🔒 Les codes sont désactivés. Impossible de supprimer un encadreur.");
   const code = prompt("Entrez le code de suppression :");
   if(code === null) return;
   if(code !== CONFIG.CODE_SUPPRESSION) return alert("Code incorrect. Utilisez 20K7.");
@@ -2822,7 +2863,11 @@ document.querySelectorAll('.voyage-tab').forEach(t => {
       voyageSelectionnee = Number(t.dataset.voyage);
       document.querySelectorAll('.voyage-tab').forEach(x => x.classList.remove('active'));
       t.classList.add('active');
-      renderKaListeVoyage();
+      if(window.__dateModification){
+        renderKaListeVoyagePourDate(window.__dateModification);
+      } else {
+        renderKaListeVoyage();
+      }
     }
   });
 });
