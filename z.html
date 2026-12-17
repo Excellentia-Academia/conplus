@@ -369,10 +369,23 @@ h1,h2,h3{font-family:'Playfair Display',serif;color:var(--primary);letter-spacin
 
 .form-identite-box{background:var(--bg);border-radius:12px;padding:22px;border:1px solid var(--border);margin-bottom:18px}
 .form-identite-box h3{font-size:1.1rem;margin-bottom:14px}
-.phone-row{display:grid;grid-template-columns:1fr 190px 42px;gap:10px;align-items:center;margin-bottom:10px}
-@media(max-width:600px){.phone-row{grid-template-columns:1fr 1fr;}.phone-row .btn-del-phone{grid-column:1/-1}}
+.phone-row{display:grid;grid-template-columns:1fr 150px 1fr 42px;gap:10px;align-items:center;margin-bottom:10px}
+@media(max-width:700px){.phone-row{grid-template-columns:1fr 1fr;}.phone-row .btn-del-phone{grid-column:1/-1}}
 .phone-row .btn-del-phone{background:linear-gradient(135deg,#b91c2e 0%,#e63946 100%);color:#fff;border:none;width:42px;height:42px;border-radius:10px;cursor:pointer;font-size:1rem;font-weight:700}
 .add-phone-btn{background:linear-gradient(135deg,#f5a623 0%,#ffc857 100%);color:#5c0a1a;border:none;padding:9px 16px;border-radius:9px;font-family:inherit;font-weight:700;font-size:.82rem;cursor:pointer}
+
+/* === ANNIVERSAIRES ÉPINGLÉS === */
+.anniv-pin-bar{background:linear-gradient(135deg,#fff8e1 0%,#ffe8a3 100%);border-left:5px solid var(--secondary);border-radius:12px;padding:14px 20px;margin-bottom:18px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;box-shadow:var(--shadow);position:sticky;top:80px;z-index:50}
+.anniv-pin-bar .apb-icon{font-size:1.6rem}
+.anniv-pin-bar .apb-content{flex:1;min-width:200px}
+.anniv-pin-bar .apb-title{font-weight:700;color:var(--primary);font-size:.95rem}
+.anniv-pin-bar .apb-text{font-size:.85rem;color:var(--muted);margin-top:2px}
+.anniv-pin-bar .apb-btn{background:linear-gradient(135deg,#b91c2e 0%,#e63946 100%);color:#fff;border:none;padding:8px 16px;border-radius:8px;font-family:inherit;font-weight:700;font-size:.8rem;cursor:pointer}
+.anniv-pin-bar .apb-btn:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(185,28,46,.35)}
+.anniv-item .ai-pin-btn{background:none;border:1.5px solid var(--border);color:var(--muted);padding:4px 10px;border-radius:8px;font-family:inherit;font-weight:700;font-size:.72rem;cursor:pointer;transition:all .2s;margin-left:8px}
+.anniv-item .ai-pin-btn:hover{border-color:var(--secondary);color:var(--primary)}
+.anniv-item.pinned{border-left-color:var(--secondary);background:linear-gradient(135deg,#fffbf0 0%,#fff5e0 100%)}
+.anniv-item.pinned .ai-pin-btn{background:var(--grad-gold);color:var(--primary);border-color:transparent}
 
 /* === ANNIVERSAIRES === */
 .anniv-section{margin-bottom:22px}
@@ -422,6 +435,7 @@ h1,h2,h3{font-family:'Playfair Display',serif;color:var(--primary);letter-spacin
   </header>
   <section class="hero"><div class="container"><h1>Liste de Présence des KA</h1><p class="hero-sub">Sélectionnez le voyage, cochez tous les KA, puis validez</p></div></section>
   <section class="section"><div class="container">
+    <div id="annivPinnedPublic"></div>
     <div class="date-banner" id="dateBanner">
       <div class="db-left">
         <div class="db-label">Séance du jour</div>
@@ -479,11 +493,13 @@ h1,h2,h3{font-family:'Playfair Display',serif;color:var(--primary);letter-spacin
         <select class="year-select" id="yearSelect" onchange="changerAnnee(this.value)" title="Choisir l'année initiatique"></select>
         <button class="btn btn-ghost btn-sm" onclick="ouvrirNouvelleAnnee()">＋ Année</button>
         <button class="btn btn-ghost btn-sm" onclick="ouvrirAnniversaires()" title="Anniversaires des KA">🎂 Anniversaires</button>
+        <button class="btn btn-ghost btn-sm" id="btnToggleCodes" onclick="toggleCodes()" title="Désactiver / réactiver tous les codes">🔓 Codes actifs</button>
         <button class="btn btn-ghost" onclick="deconnexion()">Déconnexion</button>
       </div>
     </div>
   </header>
   <div id="bannerArchive" class="message warning" style="display:none;margin:12px 24px 0;max-width:none"></div>
+  <div id="annivPinnedDashboard" style="margin:12px 24px 0"></div>
   <main class="container dashboard-main">
     <div class="grid-stats">
       <div class="stat-card"><div class="stat-value" id="dashTotalKA">0</div><div class="stat-label">KA enregistrés</div></div>
@@ -977,7 +993,7 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 
-/* === PLUGIN CHART.JS : % EN BOUT DE BARRE === */
+/* === PLUGIN CHART.JS : % ENTIER EN BOUT DE BARRE === */
 const pluginPourcentageBout = {
   id: 'pourcentageBout',
   afterDatasetsDraw(chart) {
@@ -991,10 +1007,10 @@ const pluginPourcentageBout = {
     meta.data.forEach((bar, i) => {
       const val = chart.data.datasets[0].data[i];
       if(val === null || val === undefined || isNaN(val)) return;
-      const txt = Number(val).toFixed(1) + '%';
+      const txt = Math.round(Number(val)) + '%';
       if(chart.options.indexAxis === 'y'){
         ctx.textAlign = 'left';
-        ctx.fillText(txt, bar.x + 8, bar.y);
+        ctx.fillText(txt, bar.x + 10, bar.y);
       } else {
         ctx.textAlign = 'center';
         ctx.fillText(txt, bar.x, bar.y - 10);
@@ -1013,11 +1029,52 @@ const CONFIG = {
   CODE_ANNULATION: "2K27",
   CODE_SUPPRESSION: "20K7",
   CODE_BOSS: "BOSS",
+  CODE_TOGGLE: "360",
+  CODES_STORAGE_KEY: "ka_codes_actifs",
   VOYAGES: {1:"1er Voyage",2:"2ème Voyage",3:"3ème Voyage",4:"4ème Voyage"},
   DATE_FIN: "2100-12-31",
   ANNEE_STORAGE_KEY: "ka_annee_courante",
   ANNEE_DEFAUT: "2026-2027",
   LIENS_TEL: ["Père","Mère","Oncle","Tante","Frère","Sœur","Tuteur","Le KA lui-même","Autre"]
+};
+
+/* === GESTION DES CODES (activation / désactivation globale) === */
+function codesActifs(){
+  try {
+    const v = localStorage.getItem(CONFIG.CODES_STORAGE_KEY);
+    if(v === null) return true;
+    return v === "1";
+  } catch(e){ return true; }
+}
+function setCodesActifs(actifs){
+  try { localStorage.setItem(CONFIG.CODES_STORAGE_KEY, actifs ? "1" : "0"); } catch(e){}
+  majBoutonCodes();
+}
+function majBoutonCodes(){
+  const btn = document.getElementById('btnToggleCodes');
+  if(!btn) return;
+  if(codesActifs()){
+    btn.textContent = "🔓 Codes actifs";
+    btn.title = "Cliquer pour désactiver tous les codes";
+  } else {
+    btn.textContent = "🔒 Codes désactivés";
+    btn.title = "Cliquer pour réactiver tous les codes";
+  }
+}
+window.toggleCodes = function(){
+  const code = prompt("Entrez le code pour basculer l'état des codes :");
+  if(code === null) return;
+  if(code !== CONFIG.CODE_TOGGLE){ alert("Code incorrect."); return; }
+  const actifs = codesActifs();
+  if(actifs){
+    if(!confirm("Désactiver TOUS les codes du site (annulation, suppression, historique) ?")) return;
+    setCodesActifs(false);
+    alert("✓ Tous les codes sont désormais DÉSACTIVÉS. Aucune action protégée ne sera possible.");
+  } else {
+    if(!confirm("Réactiver TOUS les codes du site ?")) return;
+    setCodesActifs(true);
+    alert("✓ Tous les codes sont RÉACTIVÉS.");
+  }
 };
 
 const ROLES_ENCADREURS = ["Mukasa/Kasima", "Lwanga/Kahenga", "Kaggwa/Meka", "Mulumba/Bakoma", "Stagiaire"];
@@ -1109,6 +1166,98 @@ let signalementsExternesUnsub = null;
 let cacheAlertesTraitees = [];
 let alertesTraiteesUnsub = null;
 
+/* === ANNIVERSAIRES ÉPINGLÉS === */
+const ANNIV_PIN_KEY = 'ka_anniv_pins';
+
+function lirePins(){
+  try {
+    const raw = localStorage.getItem(ANNIV_PIN_KEY);
+    if(!raw) return {};
+    const obj = JSON.parse(raw);
+    return (obj && typeof obj === 'object') ? obj : {};
+  } catch(e){ return {}; }
+}
+function ecrirePins(pins){
+  try { localStorage.setItem(ANNIV_PIN_KEY, JSON.stringify(pins)); } catch(e){}
+}
+function clePin(idn){
+  if(!idn || !idn.dateNaissance) return null;
+  const info = joursAvantAnniversaire(idn.dateNaissance, new Date());
+  if(!info) return null;
+  const anneeCible = info.next.getFullYear();
+  return `${idn.id}_${anneeCible}`;
+}
+function estAnnivEpingle(idn){
+  const cle = clePin(idn);
+  if(!cle) return false;
+  const pins = lirePins();
+  return !!pins[cle];
+}
+window.epinglerAnniv = function(id){
+  const idn = cacheIdentitesKA.find(x => x.id === id);
+  if(!idn || !idn.dateNaissance) return;
+  const cle = clePin(idn);
+  if(!cle) return;
+  const pins = lirePins();
+  pins[cle] = {
+    kaId: idn.id,
+    nom: idn.nomComplet || `${idn.prefixe||''} ${idn.nom||''} ${idn.postnom||''} ${idn.prenom||''}`.trim(),
+    dateNaissance: idn.dateNaissance,
+    pinnedAt: new Date().toISOString()
+  };
+  ecrirePins(pins);
+  rendreAnniversaires();
+  renderAnnivPinned();
+};
+window.desepinglerAnniv = function(id){
+  const idn = cacheIdentitesKA.find(x => x.id === id);
+  if(!idn) return;
+  const cle = clePin(idn);
+  if(!cle) return;
+  const pins = lirePins();
+  delete pins[cle];
+  ecrirePins(pins);
+  rendreAnniversaires();
+  renderAnnivPinned();
+};
+window.desepinglerAnnivParCle = function(cle){
+  const pins = lirePins();
+  delete pins[cle];
+  ecrirePins(pins);
+  rendreAnniversaires();
+  renderAnnivPinned();
+};
+function renderAnnivPinned(){
+  const pins = lirePins();
+  const aujourdhuiDate = new Date();
+  const actifs = [];
+  Object.keys(pins).forEach(cle => {
+    const p = pins[cle];
+    const info = joursAvantAnniversaire(p.dateNaissance, aujourdhuiDate);
+    if(!info) return;
+    if(info.diff >= 0 && info.diff <= 30){
+      actifs.push({ cle, ...p, diff: info.diff, age: info.age, next: info.next });
+    }
+  });
+  actifs.sort((a,b) => a.diff - b.diff);
+  const html = actifs.length ? actifs.map(a => {
+    const quand = a.diff === 0 ? "Aujourd'hui" : (a.diff === 1 ? "Demain" : `Dans ${a.diff} jours`);
+    const dateTxt = a.next.toLocaleDateString('fr-FR', { day:'numeric', month:'long' });
+    return `<div class="anniv-pin-bar">
+      <span class="apb-icon">📌</span>
+      <div class="apb-content">
+        <div class="apb-title">🎂 ${esc(a.nom)} — ${a.age} ans</div>
+        <div class="apb-text">${quand} · ${dateTxt}</div>
+      </div>
+      <button class="apb-btn" onclick="desepinglerAnnivParCle('${esc(a.cle)}')">Désépingler</button>
+    </div>`;
+  }).join('') : '';
+  const pub = document.getElementById('annivPinnedPublic');
+  const dash = document.getElementById('annivPinnedDashboard');
+  if(pub) pub.innerHTML = html;
+  if(dash) dash.innerHTML = html;
+}
+
 function cheminIdentitesKA(){ return collection(db, "annees", anneeCourante, "identitesKA"); }
 function cheminEncadreurs(){ return collection(db, "annees", anneeCourante, "encadreurs"); }
 function cheminEncadreurId(id){ return doc(db, "annees", anneeCourante, "encadreurs", id); }
@@ -1175,7 +1324,6 @@ function detacherListenersAnnee(){
 
 async function attacherListenersAnnee(){
   detacherListenersAnnee();
-
   listenersAnnee.push({unsub: onSnapshot(cheminKA(), snap => {
     cacheKAs = [];
     snap.forEach(d => cacheKAs.push({id:d.id, ...d.data()}));
@@ -1183,28 +1331,24 @@ async function attacherListenersAnnee(){
     rafraichirTempsReel();
     if(!document.getElementById('dashboard').classList.contains('hidden')) chargerDashboard();
   })});
-
   listenersAnnee.push({unsub: onSnapshot(cheminPresences(), snap => {
     cachePresences = {};
     snap.forEach(d => { cachePresences[d.id] = d.data(); });
     rafraichirTempsReel();
     if(!document.getElementById('dashboard').classList.contains('hidden')) chargerDashboard();
   })});
-
   listenersAnnee.push({unsub: onSnapshot(cheminDatesAnnulees(), snap => {
     cacheDatesAnnulees = {};
     snap.forEach(d => { cacheDatesAnnulees[d.id] = d.data(); });
     rafraichirTempsReel();
     if(!document.getElementById('dashboard').classList.contains('hidden')) chargerDashboard();
   })});
-
   listenersAnnee.push({unsub: onSnapshot(cheminDatesSpeciales(), snap => {
     cacheDatesSpeciales = {};
     snap.forEach(d => { cacheDatesSpeciales[d.id] = d.data(); });
     rafraichirTempsReel();
     if(!document.getElementById('dashboard').classList.contains('hidden')) chargerDashboard();
   })});
-
   listenersAnnee.push({unsub: onSnapshot(cheminVoyagesValides(), snap => {
     cacheVoyagesValides = {};
     snap.forEach(d => { cacheVoyagesValides[d.id] = d.data(); });
@@ -1216,7 +1360,6 @@ async function attacherListenersAnnee(){
 function attacherListenersEncadreurs(){
   listenersEncadreurs.forEach(l => { try{ l.unsub(); }catch(e){} });
   listenersEncadreurs = [];
-
   listenersEncadreurs.push({unsub: onSnapshot(cheminEncadreurs(), snap => {
     cacheEncadreurs = [];
     snap.forEach(d => cacheEncadreurs.push({id:d.id, ...d.data()}));
@@ -1225,7 +1368,6 @@ function attacherListenersEncadreurs(){
       renderEncadreurs();
     }
   })});
-
   if(signalementsExternesUnsub) { try{ signalementsExternesUnsub(); }catch(e){} }
   signalementsExternesUnsub = onSnapshot(collection(db, "signalements"), snap => {
     cacheSignalementsExternes = [];
@@ -1256,7 +1398,6 @@ async function changerAnnee(nouvelleAnnee){
   if(!ok) return;
   anneeCourante = nouvelleAnnee;
   anneeStorageEcrire(anneeCourante);
-
   cacheKAs = [];
   cachePresences = {};
   cacheDatesAnnulees = {};
@@ -1273,14 +1414,12 @@ async function changerAnnee(nouvelleAnnee){
   filtreRepartition = 'tout';
   sousFiltreRepartition = 'tous';
   filtreVoyages = 'tout';
-
   remplirSelectAnnees();
   await attacherListenersAnnee();
   attacherListenersEncadreurs();
   attacherListenerAlertesTraitees();
   attacherListenerIdentitesKA();
   renderBanniereArchive();
-
   if(!document.getElementById('dashboard').classList.contains('hidden')){
     chargerDashboard();
   }
@@ -1292,7 +1431,6 @@ async function ouvrirNouvelleAnnee(){
   document.querySelectorAll('.tab-content').forEach(c=>c.classList.remove('active'));
   document.querySelector('.tab[data-tab="tab-annees"]').classList.add('active');
   document.getElementById('tab-annees').classList.add('active');
-
   const input = document.getElementById('newAnneeInput');
   const debut = Number(anneeCourante.slice(0,4)) + 1;
   const suggestion = `${debut}-${debut+1}`;
@@ -1331,9 +1469,7 @@ function renderListeAnnees(){
   }
   cont.innerHTML = anneesDisponibles.map(a => {
     const active = a === anneeCourante;
-    let badge;
-    if(active) badge = '<span class="dim-type special">ACTIVE</span>';
-    else       badge = '<span class="dim-type">—</span>';
+    const badge = active ? '<span class="dim-type special">ACTIVE</span>' : '<span class="dim-type">—</span>';
     return `<div class="dim-item">
       <div class="dim-date">📅 ${a}</div>
       ${badge}
@@ -1354,7 +1490,6 @@ function statutDuJour(){
   const special = cacheDatesSpeciales[aujourdhuiISO];
   const estDimanche = new Date(aujourdhuiISO+"T00:00:00").getDay() === 0;
   const annule = cacheDatesAnnulees[aujourdhuiISO];
-
   if(annule) return {ouvert:false, raison:"ANNULÉ", detail:"Cette séance a été annulée par la Commission Secrétariat."};
   if(estDimanche) return {ouvert:true, raison:"DIMANCHE", detail:""};
   if(special) return {ouvert:true, raison: special.type === 'activite' ? "ACTIVITÉ" : "ÉVÉNEMENT", detail: special.libelle || ""};
@@ -1372,7 +1507,6 @@ function renderBanniere(){
   const st = document.getElementById('dbStatus');
   st.textContent = statut.raison;
   st.className = 'db-status ' + (statut.ouvert ? (statut.raison === 'DIMANCHE' ? 'open' : 'special') : 'closed');
-
   const dm = document.getElementById('dateMessage');
   if(!statut.ouvert){
     dm.textContent = statut.detail;
@@ -1399,25 +1533,20 @@ function renderKaListeVoyage(){
   updateVoyageTabCounts();
   const container = document.getElementById('kaListeVoyage');
   const kasVoyage = cacheKAs.filter(k => k.voyage === voyageSelectionnee);
-
   if(kasVoyage.length === 0){
     container.innerHTML = '<p class="muted center" style="padding:20px">Aucun KA dans ce voyage pour cette année.</p>';
     document.getElementById('countChecked').textContent = 0;
     document.getElementById('countTotal').textContent = 0;
     return;
   }
-
   const statut = statutDuJour();
   const dejaValide = estVoyageValide(aujourdhuiISO, voyageSelectionnee);
   const archivee = anneeCouranteEstArchivee();
   const existant = cachePresences[aujourdhuiISO] || {};
   const disabled = (!statut.ouvert || dejaValide || archivee) ? 'disabled' : '';
-
   const dims = Object.keys(cachePresences).filter(d => !cacheDatesAnnulees[d]).sort();
-
   const kizito = kasVoyage.filter(k => k.nom.startsWith('K.'));
   const anuarite = kasVoyage.filter(k => k.nom.startsWith('A.'));
-
   const renderRow = (ka) => {
     let alert3 = false;
     let compteur = 0, maxCompteur = 0;
@@ -1427,9 +1556,7 @@ function renderKaListeVoyage(){
       else if(p[ka.id]) compteur = 0;
     });
     if(maxCompteur >= 3) alert3 = true;
-
     const val = selectionCourante[ka.id] || existant[ka.id] || "";
-
     return `<div class="ka-row ${alert3?'absence-alert':''}">
       <div class="ka-info">
         <span class="ka-nom">${esc(ka.nom)}</span>
@@ -1442,7 +1569,6 @@ function renderKaListeVoyage(){
       </div>
     </div>`;
   };
-
   let html = '';
   if(kizito.length){
     html += `<h3 style="font-size:1rem;color:var(--primary);margin:6px 0 12px;padding-bottom:8px;border-bottom:2px solid var(--red-professional);text-transform:uppercase;letter-spacing:1.5px">Kizito (K.)</h3>`;
@@ -1452,10 +1578,8 @@ function renderKaListeVoyage(){
     html += `<h3 style="font-size:1rem;color:var(--primary);margin:24px 0 12px;padding-bottom:8px;border-bottom:2px solid var(--secondary);text-transform:uppercase;letter-spacing:1.5px">Anuarite (A.)</h3>`;
     html += anuarite.map(renderRow).join('');
   }
-
   container.innerHTML = html;
   updateCount();
-
   const btn = document.getElementById('btnValider');
   if(archivee){ btn.disabled = true; btn.textContent = "🔒 Année archivée"; }
   else if(!statut.ouvert){ btn.disabled = true; btn.textContent = "🔒 Saisie fermée"; }
@@ -1485,7 +1609,6 @@ async function validerVoyageCourant(){
   if(!statut.ouvert) return afficherMessage('validationMessage', statut.detail, 'error');
   if(estVoyageValide(aujourdhuiISO, voyageSelectionnee))
     return afficherMessage('validationMessage',"Ce voyage a déjà été validé.",'error');
-
   const kasVoyage = cacheKAs.filter(k => k.voyage === voyageSelectionnee);
   const nonCoches = kasVoyage.filter(k => !selectionCourante[k.id]);
   if(nonCoches.length > 0){
@@ -1493,7 +1616,6 @@ async function validerVoyageCourant(){
       `Veuillez cocher TOUS les KA de ce voyage avant de valider. Il reste ${nonCoches.length} KA non coché${nonCoches.length>1?'s':''}.`,
       'error');
   }
-
   try {
     const existing = cachePresences[aujourdhuiISO] || {};
     await setDoc(cheminPresenceId(aujourdhuiISO), {...existing, ...selectionCourante});
@@ -1563,6 +1685,7 @@ function deconnexion(){
 
 let charts = {};
 function chargerDashboard(){
+  majBoutonCodes();
   renderBanniereArchive();
   renderStats();
   renderAlertes();
@@ -1578,6 +1701,7 @@ function chargerDashboard(){
   renderActivationUI();
   renderModalAlertes();
   renderIdentitesKA();
+  renderAnnivPinned();
 }
 
 function renderStats(){
@@ -1611,7 +1735,6 @@ function estAlerteTraitee(kaId, maxCompteur){
 function renderAlertes(){
   const alertes = calculerAlertes();
   const nonTraitees = alertes.filter(a => !estAlerteTraitee(a.ka.id, a.maxCompteur));
-
   document.getElementById('dashAlertes').textContent = nonTraitees.length;
   const card = document.getElementById('cardAlertes');
   if(nonTraitees.length === 0){ card.style.display = 'none'; return; }
@@ -1625,17 +1748,14 @@ function renderModalAlertes(){
   const enCoursEl = document.getElementById('modalAlertesEnCours');
   const histEl = document.getElementById('modalAlertesHistorique');
   if(!enCoursEl || !histEl) return;
-
   const alertes = calculerAlertes();
   const nonTraitees = alertes.filter(a => !estAlerteTraitee(a.ka.id, a.maxCompteur));
-
   if(nonTraitees.length === 0){
     enCoursEl.innerHTML = `<div class="alert-section-title success"><span class="count-badge">0</span><span>Aucune alerte en cours</span></div><p class="muted center" style="padding:20px">Tous les KA sont en ordre.</p>`;
   } else {
     enCoursEl.innerHTML = `<div class="alert-section-title"><span class="count-badge">${nonTraitees.length}</span><span>KA en alerte — 3 absences successives</span></div>` +
       nonTraitees.map(a => `<div class="alert-row"><div class="ar-left"><span class="ar-nom">${esc(a.ka.nom)}</span><div class="ar-info">${CONFIG.VOYAGES[a.ka.voyage]} · <strong>${a.maxCompteur} absences successives</strong></div></div><button class="btn-recu" onclick="marquerAlerteTraitee('${a.ka.id}', ${a.maxCompteur})">✓ Reçu</button></div>`).join('');
   }
-
   if(cacheAlertesTraitees.length === 0){
     histEl.innerHTML = `<div class="alert-section-title"><span class="count-badge">0</span><span>Historique des alertes traitées</span></div><p class="muted center" style="padding:20px">Aucun historique pour cette année.</p>`;
   } else {
@@ -1804,7 +1924,6 @@ function renderDates(){
   const datesSet = new Set(DIMANCHES_AUTO);
   Object.keys(cacheDatesSpeciales).forEach(d => datesSet.add(d));
   const dates = Array.from(datesSet).sort();
-
   container.innerHTML = dates.map(d => {
     const annule = cacheDatesAnnulees[d];
     const special = cacheDatesSpeciales[d];
@@ -1813,9 +1932,7 @@ function renderDates(){
     if(special){ typeLabel = special.type === 'activite' ? 'ACTIVITÉ' : 'ÉVÉNEMENT'; typeClass = 'special'; }
     else if(isDimanche){ typeLabel = 'DIMANCHE'; typeClass = ''; }
     else { typeLabel = 'JOUR'; typeClass = ''; }
-
     const st = statutDate(d);
-
     return `<div class="dim-item ${special?'special':''}">
       <div class="dim-date">${formatDateFr(d)}${special && special.libelle ? ' — '+esc(special.libelle) : ''}</div>
       <span class="dim-type ${typeClass}">${typeLabel}</span>
@@ -1831,7 +1948,9 @@ function renderDates(){
 
 async function annulerDate(d){
   if(refuserSiArchivee()) return;
+  if(!codesActifs()) return alert("🔒 Les codes sont désactivés. Impossible d'annuler une date.");
   const code = prompt("Entrez le code d'annulation :");
+  if(code === null) return;
   if(code !== CONFIG.CODE_ANNULATION) return alert("Code incorrect.");
   await setDoc(cheminDateAnnuleeId(d),{annule:true, date:new Date().toISOString()});
 }
@@ -1887,19 +2006,16 @@ function renderListeKASecretariat(){
 function renderHistorique(){
   const container = document.getElementById('historique');
   const dates = Object.keys(cachePresences).filter(d => !cacheDatesAnnulees[d]).sort().reverse();
-
   if(dates.length === 0){
     container.innerHTML = '<p class="muted center" style="padding:20px">Aucune séance validée pour cette année.</p>';
     return;
   }
-
   container.innerHTML = dates.map(d => {
     const p = cachePresences[d] || {};
     const nbPresents = Object.values(p).filter(v => v === 'present').length;
     const nbAbsents = Object.values(p).filter(v => v === 'absent').length;
     const nbExcuses = Object.values(p).filter(v => v === 'excuse').length;
     const total = nbPresents + nbAbsents + nbExcuses;
-
     return `<div class="hist-item" data-date="${d}">
       <div class="hist-date">📅 ${formatDateFr(d)} <span style="font-size:.75rem;color:var(--muted);font-weight:400">— ${nomJour(d)}</span></div>
       <div class="hist-stats">
@@ -1910,7 +2026,6 @@ function renderHistorique(){
       </div>
     </div>`;
   }).join('');
-
   container.querySelectorAll('.hist-item').forEach(item => {
     let timer = null;
     const d = item.dataset.date;
@@ -1925,8 +2040,12 @@ function renderHistorique(){
 }
 
 function modifierSeance(date){
-  const code = prompt("Entrez le code de modification :");
-  if(code !== CONFIG.CODE_SUPPRESSION) return alert("Code incorrect.");
+  if(!codesActifs()) return alert("🔒 Les codes sont désactivés. Impossible de supprimer une séance.");
+  const code = prompt("Entrez le code de modification (historique) :");
+  if(code === null) return;
+  if(code !== CONFIG.CODE_SUPPRESSION && code !== CONFIG.CODE_BOSS){
+    return alert("Code incorrect. Utilisez 20K7 ou BOSS.");
+  }
   if(!confirm("Supprimer cette séance ? (les présences de ce jour seront perdues)")) return;
   deleteDoc(cheminPresenceId(date)).then(() => {
     deleteDoc(cheminVoyageValideId(date)).then(() => {
@@ -1947,6 +2066,7 @@ function attacherListenerIdentitesKA(){
       renderIdentitesKA();
     }
     verifierNotificationsAnniversaires();
+    renderAnnivPinned();
     if(document.getElementById('modalAnniversaires').classList.contains('show')){
       rendreAnniversaires();
     }
@@ -2064,6 +2184,7 @@ window.ajouterTelephoneIdentite = function(numero='', lien='', nom=''){
       <option value="">— Numéro de qui ? —</option>
       ${CONFIG.LIENS_TEL.map(l => `<option value="${esc(l)}" ${l===lien?'selected':''}>${esc(l)}</option>`).join('')}
     </select>
+    <input type="text" class="tel-nom" placeholder="Nom du concerné (ex : Jean Kabasele)" value="${esc(nom)}">
     <button type="button" class="btn-del-phone" title="Supprimer">✕</button>
   `;
   div.querySelector('.btn-del-phone').addEventListener('click', () => {
@@ -2091,7 +2212,8 @@ window.sauvegarderIdentite = async function(){
   document.querySelectorAll('#idTelephonesWrapper .phone-row').forEach(row => {
     const numero = row.querySelector('.tel-numero').value.trim();
     const lien = row.querySelector('.tel-lien').value;
-    if(numero && lien) telephones.push({numero, lien, nom:''});
+    const nomC = row.querySelector('.tel-nom').value.trim().replace(/\s+/g,' ');
+    if(numero && lien) telephones.push({numero, lien, nom: nomC});
   });
   if(!telephones.length) return afficherMessage('formIdentiteMessage', "Au moins un téléphone est obligatoire.", 'error');
   const nomComplet = `${prefixe} ${nom}${postnom ? ' '+postnom : ''} ${prenom}`.trim();
@@ -2120,6 +2242,10 @@ window.sauvegarderIdentite = async function(){
   }
 };
 window.supprimerIdentite = async function(id){
+  if(!codesActifs()) return alert("🔒 Les codes sont désactivés. Impossible de supprimer une identité.");
+  const code = prompt("Entrez le code de suppression :");
+  if(code === null) return;
+  if(code !== CONFIG.CODE_SUPPRESSION) return alert("Code incorrect. Utilisez 20K7.");
   if(!confirm("Supprimer cette identité ?")) return;
   try {
     await deleteDoc(doc(cheminIdentitesKA(), id));
@@ -2141,7 +2267,7 @@ window.imprimerIdentitesWord = function(){
       <b>Adresse :</b> ${i.adresse||'—'}<br>
       <b>Classe :</b> ${i.classe||'—'}<br>
       <b>École :</b> ${i.ecole||'—'}<br>
-      <b>Téléphones :</b> ${(i.telephones||[]).map(t=>`${t.numero} (${t.lien})`).join(', ')||'—'}</p>`;
+      <b>Téléphones :</b> ${(i.telephones||[]).map(t=>`${t.numero} (${t.lien}${t.nom?' — '+t.nom:''})`).join(', ')||'—'}</p>`;
   });
   html += `</body></html>`;
   const blob = new Blob([html], {type:'application/msword'});
@@ -2178,11 +2304,13 @@ function rendreAnniversaires(){
     if(!info) return;
     const nom = idn.nomComplet || `${idn.prefixe||''} ${idn.nom||''} ${idn.postnom||''} ${idn.prenom||''}`.trim();
     const item = {
+      id: idn.id,
       nom,
       date: info.next.toLocaleDateString('fr-FR', { day:'numeric', month:'long' }),
       age: info.age,
       diff: info.diff,
-      today: info.diff === 0
+      today: info.diff === 0,
+      pinned: estAnnivEpingle(idn)
     };
     if(info.diff === 0) sections.aujourdhui.items.push(item);
     else if(info.diff <= 7) sections.semaine.items.push(item);
@@ -2195,9 +2323,14 @@ function rendreAnniversaires(){
     el.innerHTML = `<div class="anniv-section"><h4>${sec.titre} <span class="count-badge">${sec.items.length}</span></h4>` +
       (sec.items.length
         ? sec.items.sort((a,b)=>a.diff-b.diff).map(it =>
-            `<div class="anniv-item ${it.today?'today':''}">
+            `<div class="anniv-item ${it.today?'today':''} ${it.pinned?'pinned':''}">
                <div><span class="ai-nom">${esc(it.nom)}</span><br><span class="ai-date">${it.date}${it.today?' — Aujourd\'hui !':''}</span></div>
-               <span class="ai-age">${it.age} ans</span>
+               <div style="display:flex;align-items:center;gap:8px">
+                 <span class="ai-age">${it.age} ans</span>
+                 ${it.pinned
+                   ? `<button class="ai-pin-btn" onclick="desepinglerAnniv('${it.id}')">📌 Désépingler</button>`
+                   : `<button class="ai-pin-btn" onclick="epinglerAnniv('${it.id}')">📌 Épingler</button>`}
+               </div>
              </div>`).join('')
         : `<div class="anniv-vide">${sec.vide}</div>`) +
       `</div>`;
@@ -2256,22 +2389,18 @@ function renderChart1(){
   const ctx = document.getElementById('chartParKA');
   if(!ctx) return;
   if(charts.chart1) charts.chart1.destroy();
-
   const data = calculerStatsParVoyageEtTypeMoisCourant(chart1Voyage);
   const labels = data.map(d => d.ka.nom);
   const dataMesse = data.map(d => d.tauxMesse);
   const dataActivite = data.map(d => d.tauxActivite);
-
   let totalMesse = 0, totalActivite = 0;
   data.forEach(d => { totalMesse += d.tauxMesse; totalActivite += d.tauxActivite; });
-  const moyenneGlobale = data.length ? ((totalMesse + totalActivite) / (data.length * 2)).toFixed(1) : '0.0';
+  const moyenneGlobale = data.length ? Math.round(((totalMesse + totalActivite) / (data.length * 2))) : 0;
   const label1 = document.getElementById('chart1PeriodLabel');
   if(label1) label1.textContent = `${CONFIG.VOYAGES[chart1Voyage]} — Total : ${moyenneGlobale}%`;
-
   const hauteur = Math.max(320, labels.length * 28);
   const container = document.getElementById('chartParKAContainer');
   if(container) container.style.height = hauteur + 'px';
-
   charts.chart1 = new Chart(ctx, {
     type: 'bar',
     data: {
@@ -2284,10 +2413,8 @@ function renderChart1(){
     options: {
       responsive: true, maintainAspectRatio: false,
       indexAxis: 'y',
-      layout: { padding: { right: 55 } },
-      scales: {
-        x: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' } }
-      },
+      layout: { padding: { right: 70 } },
+      scales: { x: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' } } },
       plugins: { legend: { position: 'top' } }
     }
   });
@@ -2297,10 +2424,8 @@ function renderChart2(){
   const ctx = document.getElementById('chartGlobal');
   if(!ctx) return;
   if(charts.chart2) charts.chart2.destroy();
-
   const allDims = Object.keys(cachePresences).filter(d => !cacheDatesAnnulees[d]);
   let dims = allDims;
-
   if(filtreRepartition === 'seance'){
     dims = allDims.filter(d => d === aujourdhuiISO);
   } else if(filtreRepartition === 'mois'){
@@ -2310,7 +2435,6 @@ function renderChart2(){
       return dt.getMonth() === now.getMonth() && dt.getFullYear() === now.getFullYear();
     });
   }
-
   let presents = 0, absents = 0, excuses = 0;
   dims.forEach(d => {
     const p = cachePresences[d] || {};
@@ -2320,7 +2444,6 @@ function renderChart2(){
       else if(v === 'excuse') excuses++;
     });
   });
-
   const dm = document.getElementById('chart2PeriodLabel');
   if(dm){
     dm.textContent = filtreRepartition === 'seance' ? 'Séance du jour'
@@ -2328,7 +2451,6 @@ function renderChart2(){
       : filtreRepartition === 'annee' ? 'Année active'
       : 'Tout depuis le début';
   }
-
   charts.chart2 = new Chart(ctx, {
     type: 'doughnut',
     data: {
@@ -2343,7 +2465,6 @@ function renderChart3(){
   const ctx = document.getElementById('chartVoyages');
   if(!ctx) return;
   if(charts.chart3) charts.chart3.destroy();
-
   const labels = [1,2,3,4].map(v => CONFIG.VOYAGES[v]);
   const data = [1,2,3,4].map(v => {
     const stats = calculerStats().filter(s => s.voyage === v);
@@ -2351,22 +2472,13 @@ function renderChart3(){
     const total = stats.reduce((s,x)=> s+x.taux, 0);
     return Math.round(total / stats.length);
   });
-
   const dm = document.getElementById('chart3PeriodLabel');
   if(dm) dm.textContent = filtreVoyages === 'seance' ? 'Séance du jour' : (filtreVoyages === 'mois' ? 'Ce mois' : 'Tout depuis le début');
-
   charts.chart3 = new Chart(ctx, {
     type: 'bar',
     data: {
       labels,
-      datasets: [{
-        label: 'Taux (%)',
-        data,
-        backgroundColor: '#f5a623',
-        borderColor: '#d48806',
-        borderWidth: 1,
-        borderRadius: 6
-      }]
+      datasets: [{ label: 'Taux (%)', data, backgroundColor: '#f5a623', borderColor: '#d48806', borderWidth: 1, borderRadius: 6 }]
     },
     options: {
       responsive: true, maintainAspectRatio: false,
@@ -2381,22 +2493,18 @@ function renderChart4(){
   const ctx = document.getElementById('chartTaux');
   if(!ctx) return;
   if(charts.chart4) charts.chart4.destroy();
-
   const stats = calculerStats().filter(s => s.voyage === chart4Voyage);
   const labels = stats.map(s => s.nom);
   const data = stats.map(s => s.taux);
-
   let moyenneGlobale = 0;
   if(data.length){
-    moyenneGlobale = (data.reduce((s,v)=>s+v,0) / data.length).toFixed(1);
+    moyenneGlobale = Math.round(data.reduce((s,v)=>s+v,0) / data.length);
   }
   const label4 = document.getElementById('chart4PeriodLabel');
   if(label4) label4.textContent = `Cette année initiatique — Total : ${moyenneGlobale}%`;
-
   const hauteur = Math.max(320, labels.length * 28);
   const container = document.getElementById('chartTauxContainer');
   if(container) container.style.height = hauteur + 'px';
-
   charts.chart4 = new Chart(ctx, {
     type: 'bar',
     data: {
@@ -2406,10 +2514,8 @@ function renderChart4(){
     options: {
       responsive: true, maintainAspectRatio: false,
       indexAxis: 'y',
-      layout: { padding: { right: 55 } },
-      scales: {
-        x: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' } }
-      },
+      layout: { padding: { right: 70 } },
+      scales: { x: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' } } },
       plugins: { legend: { display: false } }
     }
   });
@@ -2420,6 +2526,7 @@ function rafraichirTempsReel(){
   renderBanniere();
   updateVoyageTabCounts();
   renderKaListeVoyage();
+  renderAnnivPinned();
 }
 
 /* === EXPORTS === */
@@ -2521,6 +2628,10 @@ async function sauvegarderModifKA(){
 }
 async function supprimerKA(id){
   if(refuserSiArchivee()) return;
+  if(!codesActifs()) return afficherMessage('ajoutMessage',"🔒 Codes désactivés : suppression impossible.",'error');
+  const code = prompt("Entrez le code de suppression :");
+  if(code === null) return;
+  if(code !== CONFIG.CODE_SUPPRESSION) return afficherMessage('ajoutMessage',"Code incorrect. Utilisez 20K7.",'error');
   if(!confirm("Supprimer ce KA ?")) return;
   try{
     await deleteDoc(cheminKAId(id));
@@ -2607,6 +2718,10 @@ async function sauvegarderModifEncadreur(){
   } catch(err){ afficherMessage('modalModifMessage',"Erreur : "+err.message,'error'); }
 }
 async function supprimerEncadreur(id){
+  if(!codesActifs()) return alert("🔒 Les codes sont désactivés. Impossible de supprimer un encadreur.");
+  const code = prompt("Entrez le code de suppression :");
+  if(code === null) return;
+  if(code !== CONFIG.CODE_SUPPRESSION) return alert("Code incorrect. Utilisez 20K7.");
   if(!confirm("Supprimer cet encadreur ?")) return;
   try{ await deleteDoc(cheminEncadreurId(id)); } catch(err){ alert("Erreur : "+err.message); }
 }
@@ -2791,20 +2906,18 @@ async function init(){
   const saved = anneeStorageLire();
   anneeCourante = (saved && anneesDisponibles.includes(saved)) ? saved : anneesDisponibles[0];
   anneeStorageEcrire(anneeCourante);
-
   remplirSelectAnnees();
   renderListeAnnees();
   await attacherListenersAnnee();
   attacherListenersEncadreurs();
   attacherListenerAlertesTraitees();
   attacherListenerIdentitesKA();
-
+  renderAnnivPinned();
   if(sessionValide()){
     document.getElementById('pagePublique').classList.add('hidden');
     document.getElementById('dashboard').classList.remove('hidden');
     chargerDashboard();
   }
-
   setTimeout(verifierNotificationsAnniversaires, 2000);
 }
 
