@@ -1548,8 +1548,8 @@ function renderKaListeVoyage(){
 function setStatus(id, val){
   if(refuserSiArchivee()) return;
   const statut = statutDuJour();
-  if(!statut.ouvert && !window.__dateModification) return;
-  if(estVoyageValide(aujourdhuiISO, voyageSelectionnee) && !window.__dateModification) return;
+  if(!statut.ouvert) return;
+  if(estVoyageValide(aujourdhuiISO, voyageSelectionnee)) return;
   selectionCourante[id] = val;
   updateCount();
 }
@@ -1563,32 +1563,6 @@ function updateCount(){
 
 async function validerVoyageCourant(){
   if(refuserSiArchivee()) return;
-  // Si on est en mode modification de séance
-  if(window.__dateModification){
-    const date = window.__dateModification;
-    const kasVoyage = cacheKAs.filter(k => k.voyage === voyageSelectionnee);
-    const nonCoches = kasVoyage.filter(k => !selectionCourante[k.id]);
-    if(nonCoches.length > 0){
-      return afficherMessage('validationMessage',
-        `Veuillez cocher TOUS les KA de ce voyage. Il reste ${nonCoches.length} KA non coché${nonCoches.length>1?'s':''}.`,
-        'error');
-    }
-    try {
-      const existing = cachePresences[date] || {};
-      await setDoc(cheminPresenceId(date), {...existing, ...selectionCourante});
-      await setDoc(cheminVoyageValideId(date), {[voyageSelectionnee]: true}, {merge:true});
-      afficherMessage('validationMessage',"✓ Modifications enregistrées pour ce voyage.",'success');
-      delete window.__dateModification;
-      setTimeout(() => {
-        document.getElementById('pagePublique').classList.add('hidden');
-        document.getElementById('dashboard').classList.remove('hidden');
-        chargerDashboard();
-      }, 1500);
-    } catch(e){
-      afficherMessage('validationMessage',"Erreur : "+e.message,'error');
-    }
-    return;
-  }
   const statut = statutDuJour();
   if(!statut.ouvert) return afficherMessage('validationMessage', statut.detail, 'error');
   if(estVoyageValide(aujourdhuiISO, voyageSelectionnee))
@@ -1616,8 +1590,8 @@ async function validerVoyageCourant(){
 function reinitialiserVoyage(){
   if(refuserSiArchivee()) return;
   const statut = statutDuJour();
-  if(!statut.ouvert && !window.__dateModification) return afficherMessage('validationMessage', statut.detail, 'error');
-  if(estVoyageValide(aujourdhuiISO, voyageSelectionnee) && !window.__dateModification)
+  if(!statut.ouvert) return afficherMessage('validationMessage', statut.detail, 'error');
+  if(estVoyageValide(aujourdhuiISO, voyageSelectionnee))
     return afficherMessage('validationMessage',"Ce voyage a déjà été validé.",'error');
   const kasVoyage = cacheKAs.filter(k => k.voyage === voyageSelectionnee);
   kasVoyage.forEach(k => delete selectionCourante[k.id]);
@@ -1665,7 +1639,6 @@ function deconnexion(){
   document.getElementById('dashboard').classList.add('hidden');
   document.getElementById('pagePublique').classList.remove('hidden');
   kaOuvert = null;
-  delete window.__dateModification;
 }
 
 let charts = {};
@@ -2023,79 +1996,18 @@ function renderHistorique(){
 }
 
 function modifierSeance(date){
-  const code = prompt("Entrez le code de modification (historique) :");
+  const code = prompt("Entrez le code de modification :");
   if(code === null) return;
   if(code !== CONFIG.CODE_SUPPRESSION && code !== CONFIG.CODE_BOSS){
     return alert("Code incorrect. Utilisez 20K7 ou BOSS.");
   }
-  ouvrirSeancePourModification(date);
-}
-
-async function ouvrirSeancePourModification(date){
-  const p = cachePresences[date] || {};
-  if(!Object.keys(p).length){
-    return alert("Aucune présence enregistrée pour cette séance.");
-  }
-  const vv = cacheVoyagesValides[date] || {};
-  const voyages = Object.keys(vv).filter(k => vv[k] === true);
-  if(!voyages.length){
-    return alert("Cette séance n'a aucun voyage validé à modifier.");
-  }
-  try {
-    selectionCourante = { ...p };
-    document.getElementById('dashboard').classList.add('hidden');
-    document.getElementById('pagePublique').classList.remove('hidden');
-    window.__dateModification = date;
-    voyageSelectionnee = Number(voyages[0]) || 1;
-    // Mise à jour des onglets de voyage actifs
-    document.querySelectorAll('#voyageTabs .voyage-tab').forEach(x => {
-      if(Number(x.dataset.voyage) === voyageSelectionnee) x.classList.add('active');
-      else x.classList.remove('active');
+  if(!confirm("Supprimer cette séance ? (les présences de ce jour seront perdues)")) return;
+  deleteDoc(cheminPresenceId(date)).then(() => {
+    deleteDoc(cheminVoyageValideId(date)).then(() => {
+      alert("Séance supprimée.");
+      chargerDashboard();
     });
-    const dm = document.getElementById('dateMessage');
-    if(dm){
-      dm.textContent = "✏️ Modification de la séance du " + formatDateFr(date) + " — Cochez les présences puis validez chaque voyage.";
-      dm.className = 'message show warning';
-    }
-    renderKaListeVoyagePourDate(date);
-  } catch(e){
-    alert("Erreur : " + e.message);
-  }
-}
-
-function renderKaListeVoyagePourDate(date){
-  updateVoyageTabCounts();
-  const container = document.getElementById('kaListeVoyage');
-  const kasVoyage = cacheKAs.filter(k => k.voyage === voyageSelectionnee);
-  if(kasVoyage.length === 0){
-    container.innerHTML = '<p class="muted center" style="padding:20px">Aucun KA dans ce voyage.</p>';
-    return;
-  }
-  const existant = cachePresences[date] || {};
-  const kizito = kasVoyage.filter(k => k.nom.startsWith('K.'));
-  const anuarite = kasVoyage.filter(k => k.nom.startsWith('A.'));
-  const renderRow = (ka) => {
-    const val = selectionCourante[ka.id] || existant[ka.id] || "";
-    return `<div class="ka-row">
-      <div class="ka-info"><span class="ka-nom">${esc(ka.nom)}</span></div>
-      <div class="status-choices">
-        <label class="status-choice vert"><input type="radio" name="status-${ka.id}" value="present" ${val==='present'?'checked':''} onchange="setStatus('${ka.id}','present')"><span class="status-label">Présent</span></label>
-        <label class="status-choice rouge"><input type="radio" name="status-${ka.id}" value="absent" ${val==='absent'?'checked':''} onchange="setStatus('${ka.id}','absent')"><span class="status-label">Absent</span></label>
-        <label class="status-choice blanc"><input type="radio" name="status-${ka.id}" value="excuse" ${val==='excuse'?'checked':''} onchange="setStatus('${ka.id}','excuse')"><span class="status-label">Abs. signalée</span></label>
-      </div>
-    </div>`;
-  };
-  let html = '';
-  if(kizito.length){
-    html += `<h3 style="font-size:1rem;color:var(--primary);margin:6px 0 12px;padding-bottom:8px;border-bottom:2px solid var(--red-professional);text-transform:uppercase;letter-spacing:1.5px">Kizito (K.)</h3>`;
-    html += kizito.map(renderRow).join('');
-  }
-  if(anuarite.length){
-    html += `<h3 style="font-size:1rem;color:var(--primary);margin:24px 0 12px;padding-bottom:8px;border-bottom:2px solid var(--secondary);text-transform:uppercase;letter-spacing:1.5px">Anuarite (A.)</h3>`;
-    html += anuarite.map(renderRow).join('');
-  }
-  container.innerHTML = html;
-  updateCount();
+  });
 }
 
 /* === LISTENER IDENTITÉS KA === */
@@ -2567,7 +2479,6 @@ function renderChart4(){
 function rafraichirTempsReel(){
   renderBanniere();
   updateVoyageTabCounts();
-  if(window.__dateModification) return;
   renderKaListeVoyage();
   renderAnnivPinned();
 }
@@ -2863,11 +2774,7 @@ document.querySelectorAll('.voyage-tab').forEach(t => {
       voyageSelectionnee = Number(t.dataset.voyage);
       document.querySelectorAll('.voyage-tab').forEach(x => x.classList.remove('active'));
       t.classList.add('active');
-      if(window.__dateModification){
-        renderKaListeVoyagePourDate(window.__dateModification);
-      } else {
-        renderKaListeVoyage();
-      }
+      renderKaListeVoyage();
     }
   });
 });
