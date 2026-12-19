@@ -613,9 +613,7 @@ h1,h2,h3{font-family:'Playfair Display',serif;color:var(--primary);letter-spacin
           Les identités sont liées à l'année initiatique active définie par la Commission Secrétariat.
           Elles peuvent aussi être enregistrées depuis le site dédié :
           <a href="https://excellentiaacademia.com/iiii.html" target="_blank" rel="noopener" style="color:var(--primary);font-weight:700">excellentiaacademia.com/iiii.html</a>
-          (site sous les ordres de la Commission Secrétariat ; toutes les informations arrivent ici).
         </p>
-
         <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:18px">
           <button class="btn btn-success btn-sm" onclick="ouvrirFormIdentite()">➕ Ajouter une identité</button>
           <select id="wordVoyageSelect" style="padding:11px 14px;border:2px solid var(--border);border-radius:10px;font-family:inherit;font-size:.9rem;font-weight:600;background:#fff;color:var(--text);min-width:200px">
@@ -627,7 +625,6 @@ h1,h2,h3{font-family:'Playfair Display',serif;color:var(--primary);letter-spacin
           </select>
           <button class="btn btn-outline btn-sm" onclick="imprimerIdentitesWord()">📥 Imprimer en Word (.doc)</button>
         </div>
-
         <div id="formIdentiteBox" class="form-identite-box hidden">
           <h3 id="formIdentiteTitre">➕ Ajouter une identité KA</h3>
           <input type="hidden" id="identiteEditId">
@@ -671,7 +668,7 @@ h1,h2,h3{font-family:'Playfair Display',serif;color:var(--primary);letter-spacin
             <div class="form-group"><label>École <span style="color:var(--danger)">*</span></label><input type="text" id="idEcoleInput" required></div>
           </div>
           <div class="form-group">
-            <label>Numéros de téléphone <span style="color:var(--danger)">*</span> <span style="font-weight:400;color:var(--muted)">(précisez toujours le numéro de qui)</span></label>
+            <label>Numéros de téléphone <span style="color:var(--danger)">*</span></label>
             <div id="idTelephonesWrapper"></div>
             <button type="button" class="add-phone-btn" onclick="ajouterTelephoneIdentite()">➕ Ajouter un numéro</button>
           </div>
@@ -681,7 +678,6 @@ h1,h2,h3{font-family:'Playfair Display',serif;color:var(--primary);letter-spacin
           </div>
           <div id="formIdentiteMessage" class="message"></div>
         </div>
-
         <div class="voyage-tabs" id="identitesVoyageTabs">
           <button class="voyage-tab active" data-v="0">Tous les voyages</button>
           <button class="voyage-tab" data-v="1">1er Voyage <span class="count">0</span></button>
@@ -689,7 +685,6 @@ h1,h2,h3{font-family:'Playfair Display',serif;color:var(--primary);letter-spacin
           <button class="voyage-tab" data-v="3">3ème Voyage <span class="count">0</span></button>
           <button class="voyage-tab" data-v="4">4ème Voyage <span class="count">0</span></button>
         </div>
-
         <div id="ficheIdentiteContainer"></div>
         <div id="listeIdentitesKA"></div>
       </div>
@@ -739,7 +734,6 @@ h1,h2,h3{font-family:'Playfair Display',serif;color:var(--primary);letter-spacin
         <button class="sub-tab" data-subtab="subtab-absences">🚩 Absence signalée</button>
         <button class="sub-tab" data-subtab="subtab-activation">⚡ Activer le signalement</button>
       </div>
-
       <div id="subtab-liste" class="subtab-content active">
         <div class="card">
           <div class="card-header">
@@ -755,7 +749,6 @@ h1,h2,h3{font-family:'Playfair Display',serif;color:var(--primary);letter-spacin
           <div id="listeEncadreursParRole"></div>
         </div>
       </div>
-
       <div id="subtab-absences" class="subtab-content">
         <div class="card">
           <div class="card-header">
@@ -767,7 +760,6 @@ h1,h2,h3{font-family:'Playfair Display',serif;color:var(--primary);letter-spacin
           <div id="absencesParDate"></div>
         </div>
       </div>
-
       <div id="subtab-activation" class="subtab-content">
         <div class="card">
           <div class="card-header"><h2>⚡ Activer le signalement d'absence</h2></div>
@@ -776,11 +768,9 @@ h1,h2,h3{font-family:'Playfair Display',serif;color:var(--primary);letter-spacin
             Le signalement s'ouvrira automatiquement à la date de début et se fermera à la date de fin.
             Une fois la période terminée, les signalements sont automatiquement archivés dans l'historique.
           </p>
-
           <div id="activationStatusBox" style="padding:24px;border-radius:14px;margin-bottom:20px;text-align:center;background:var(--bg)">
             <p class="muted">Chargement…</p>
           </div>
-
           <div id="formActivationDates" style="background:var(--bg);padding:20px;border-radius:12px;margin-bottom:20px;border:1px solid var(--border)">
             <div class="form-row">
               <div class="form-group">
@@ -793,7 +783,6 @@ h1,h2,h3{font-family:'Playfair Display',serif;color:var(--primary);letter-spacin
               </div>
             </div>
           </div>
-
           <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center">
             <button class="btn btn-success" id="btnActiverSignalement" onclick="activerSignalement()">⚡ Programmer le signalement</button>
             <button class="btn btn-danger" id="btnDesactiverSignalement" onclick="desactiverSignalement()" style="display:none">⏹ Désactiver maintenant</button>
@@ -1126,64 +1115,34 @@ let alertesTraiteesUnsub = null;
 
 /* === ANNIVERSAIRES ÉPINGLÉS === */
 const ANNIV_PIN_KEY = 'ka_anniv_pins';
-
 function lirePins(){
-  try {
-    const raw = localStorage.getItem(ANNIV_PIN_KEY);
-    if(!raw) return {};
-    const obj = JSON.parse(raw);
-    return (obj && typeof obj === 'object') ? obj : {};
-  } catch(e){ return {}; }
+  try { const raw = localStorage.getItem(ANNIV_PIN_KEY); if(!raw) return {}; const o = JSON.parse(raw); return (o && typeof o === 'object') ? o : {}; } catch(e){ return {}; }
 }
-function ecrirePins(pins){
-  try { localStorage.setItem(ANNIV_PIN_KEY, JSON.stringify(pins)); } catch(e){}
-}
+function ecrirePins(pins){ try { localStorage.setItem(ANNIV_PIN_KEY, JSON.stringify(pins)); } catch(e){} }
 function clePin(idn){
   if(!idn || !idn.dateNaissance) return null;
   const info = joursAvantAnniversaire(idn.dateNaissance, new Date());
   if(!info) return null;
-  const anneeCible = info.next.getFullYear();
-  return `${idn.id}_${anneeCible}`;
+  return `${idn.id}_${info.next.getFullYear()}`;
 }
-function estAnnivEpingle(idn){
-  const cle = clePin(idn);
-  if(!cle) return false;
-  const pins = lirePins();
-  return !!pins[cle];
-}
+function estAnnivEpingle(idn){ const cle = clePin(idn); if(!cle) return false; return !!lirePins()[cle]; }
 window.epinglerAnniv = function(id){
   const idn = cacheIdentitesKA.find(x => x.id === id);
   if(!idn || !idn.dateNaissance) return;
-  const cle = clePin(idn);
-  if(!cle) return;
+  const cle = clePin(idn); if(!cle) return;
   const pins = lirePins();
-  pins[cle] = {
-    kaId: idn.id,
-    nom: idn.nomComplet || `${idn.prefixe||''} ${idn.nom||''} ${idn.postnom||''} ${idn.prenom||''}`.trim(),
-    dateNaissance: idn.dateNaissance,
-    pinnedAt: new Date().toISOString()
-  };
-  ecrirePins(pins);
-  rendreAnniversaires();
-  renderAnnivPinned();
+  pins[cle] = { kaId: idn.id, nom: idn.nomComplet || `${idn.prefixe||''} ${idn.nom||''} ${idn.postnom||''} ${idn.prenom||''}`.trim(), dateNaissance: idn.dateNaissance, pinnedAt: new Date().toISOString() };
+  ecrirePins(pins); rendreAnniversaires(); renderAnnivPinned();
 };
 window.desepinglerAnniv = function(id){
-  const idn = cacheIdentitesKA.find(x => x.id === id);
-  if(!idn) return;
-  const cle = clePin(idn);
-  if(!cle) return;
-  const pins = lirePins();
-  delete pins[cle];
-  ecrirePins(pins);
-  rendreAnniversaires();
-  renderAnnivPinned();
+  const idn = cacheIdentitesKA.find(x => x.id === id); if(!idn) return;
+  const cle = clePin(idn); if(!cle) return;
+  const pins = lirePins(); delete pins[cle]; ecrirePins(pins);
+  rendreAnniversaires(); renderAnnivPinned();
 };
 window.desepinglerAnnivParCle = function(cle){
-  const pins = lirePins();
-  delete pins[cle];
-  ecrirePins(pins);
-  rendreAnniversaires();
-  renderAnnivPinned();
+  const pins = lirePins(); delete pins[cle]; ecrirePins(pins);
+  rendreAnniversaires(); renderAnnivPinned();
 };
 function renderAnnivPinned(){
   const pins = lirePins();
@@ -1193,22 +1152,13 @@ function renderAnnivPinned(){
     const p = pins[cle];
     const info = joursAvantAnniversaire(p.dateNaissance, aujourdhuiDate);
     if(!info) return;
-    if(info.diff >= 0 && info.diff <= 30){
-      actifs.push({ cle, ...p, diff: info.diff, age: info.age, next: info.next });
-    }
+    if(info.diff >= 0 && info.diff <= 30){ actifs.push({ cle, ...p, diff: info.diff, age: info.age, next: info.next }); }
   });
   actifs.sort((a,b) => a.diff - b.diff);
   const html = actifs.length ? actifs.map(a => {
     const quand = a.diff === 0 ? "Aujourd'hui" : (a.diff === 1 ? "Demain" : `Dans ${a.diff} jours`);
     const dateTxt = a.next.toLocaleDateString('fr-FR', { day:'numeric', month:'long' });
-    return `<div class="anniv-pin-bar">
-      <span class="apb-icon">📌</span>
-      <div class="apb-content">
-        <div class="apb-title">🎂 ${esc(a.nom)} — ${a.age} ans</div>
-        <div class="apb-text">${quand} · ${dateTxt}</div>
-      </div>
-      <button class="apb-btn" onclick="desepinglerAnnivParCle('${esc(a.cle)}')">Désépingler</button>
-    </div>`;
+    return `<div class="anniv-pin-bar"><span class="apb-icon">📌</span><div class="apb-content"><div class="apb-title">🎂 ${esc(a.nom)} — ${a.age} ans</div><div class="apb-text">${quand} · ${dateTxt}</div></div><button class="apb-btn" onclick="desepinglerAnnivParCle('${esc(a.cle)}')">Désépingler</button></div>`;
   }).join('') : '';
   const pub = document.getElementById('annivPinnedPublic');
   const dash = document.getElementById('annivPinnedDashboard');
@@ -1944,70 +1894,388 @@ function renderListeKASecretariat(){
   [1,2,3,4].forEach(v => {
     if(parVoyage[v].length === 0) return;
     html += `<div style="margin-bottom:22px">
-      <h3 style="font-size:1.05rem;margin-bottom:12px;color:var(--primary);border-bottom:2px solid var(--border);padding-bottom:8px">${CONFIG.VOYAGES[v]} <span style="background:var(--grad-gold);color:var(--primary);padding:2px 10px;border-radius:10px;font-size:.75rem;font-weight:800">${parVoyage[v].length}</span></h3>
-      ${parVoyage[v].map(k => `
-        <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:linear-gradient(135deg,#fdf6f7 0%,#fae8ea 100%);border-radius:8px;margin-bottom:8px;border-left:3px solid var(--primary-light);gap:10px;flex-wrap:wrap">
-          <span style="font-weight:600;color:var(--text)">${esc(k.nom)}</span>
-          <div class="rp-actions">
-            <button class="btn-edit" onclick="ouvrirModalModifKA('${k.id}')">✏️ Modifier</button>
-            <button class="btn-del" onclick="supprimerKA('${k.id}')">🗑 Supprimer</button>
-          </div>
+      <h3 style="font-size:1.05rem;margin-bottom:12px;color:var(--primary);border-bottom:2px solid var(--border);padding-bottom:8px">${CONFIG.VOYAGES[v]} <span style="background:var(--grad-gold);color:var(--primary);padding:2px 10px;border-radius:10px;font-size:.75rem;margin-left:8px">${parVoyage[v].length}</span></h3>`;
+    parVoyage[v].forEach(k => {
+      html += `<div class="ka-row">
+        <div class="ka-info"><span class="ka-nom">${esc(k.nom)}</span></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn-edit" onclick="ouvrirModalModifKA('${k.id}')">✏️ Modifier</button>
+          <button class="btn btn-danger btn-sm" onclick="supprimerKA('${k.id}')">Supprimer</button>
         </div>
-      `).join('')}
-    </div>`;
+      </div>`;
+    });
+    html += `</div>`;
   });
   container.innerHTML = html;
 }
 
+async function supprimerKA(id){
+  if(refuserSiArchivee()) return;
+  const code = prompt("Code de suppression requis :");
+  if(code === null) return;
+  if(code !== CONFIG.CODE_SUPPRESSION) return alert("Code incorrect. Utilisez 20K7.");
+  if(!confirm("Supprimer définitivement ce KA ?")) return;
+  await deleteDoc(cheminKAId(id));
+}
+
+function ouvrirModalModifKA(id){
+  const ka = cacheKAs.find(k => k.id === id);
+  if(!ka) return;
+  document.getElementById('modifKAId').value = id;
+  document.getElementById('modifKANom').value = ka.nom || '';
+  document.getElementById('modifKAVoyage').value = ka.voyage || '';
+  document.getElementById('modalModifKAMessage').className = 'message';
+  document.getElementById('modalModifKA').classList.add('show');
+  setTimeout(()=>document.getElementById('modifKANom').focus(), 100);
+}
+function fermerModalModifKA(){
+  document.getElementById('modalModifKA').classList.remove('show');
+}
+async function sauvegarderModifKA(){
+  const code = prompt("Code de modification requis :");
+  if(code === null) return;
+  if(code !== CONFIG.CODE_ANNULATION) return afficherMessage('modalModifKAMessage', "Code incorrect. Utilisez 2K27.", 'error');
+  const id = document.getElementById('modifKAId').value;
+  const nom = document.getElementById('modifKANom').value.trim().replace(/\s+/g,' ');
+  const voyage = Number(document.getElementById('modifKAVoyage').value);
+  if(!id) return;
+  if(!nom || nom.length < 2){
+    return afficherMessage('modalModifKAMessage', "Nom trop court.", 'error');
+  }
+  if(![1,2,3,4].includes(voyage)){
+    return afficherMessage('modalModifKAMessage', "Voyage invalide.", 'error');
+  }
+  if(cacheKAs.some(k => k.id !== id && norm(k.nom) === norm(nom))){
+    return afficherMessage('modalModifKAMessage', "Un autre KA porte déjà ce nom.", 'warning');
+  }
+  try {
+    await setDoc(cheminKAId(id), { nom, voyage }, { merge: true });
+    afficherMessage('modalModifKAMessage', "✓ Modifications enregistrées.", 'success');
+    setTimeout(()=>fermerModalModifKA(), 600);
+  } catch(e){
+    afficherMessage('modalModifKAMessage', "Erreur : " + e.message, 'error');
+  }
+}
+
+document.getElementById('formAjoutKA').addEventListener('submit', async e => {
+  e.preventDefault();
+  if(refuserSiArchivee()) return;
+  const nom = document.getElementById('newNom').value.trim().replace(/\s+/g,' ');
+  const voyage = Number(document.getElementById('newVoyage').value);
+  if(!nom || nom.length < 2) return afficherMessage('ajoutMessage',"Nom trop court.",'error');
+  if(![1,2,3,4].includes(voyage)) return afficherMessage('ajoutMessage',"Voyage invalide.",'error');
+  if(cacheKAs.some(k => norm(k.nom) === norm(nom))) return afficherMessage('ajoutMessage',"Ce KA existe déjà.",'error');
+  const id = 'ka_' + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+  await setDoc(cheminKAId(id), {nom, voyage, createdAt: new Date().toISOString()});
+  document.getElementById('newNom').value = '';
+  document.getElementById('newVoyage').value = '';
+  afficherMessage('ajoutMessage',"✓ KA ajouté avec succès.",'success');
+});
+
 function renderHistorique(){
   const container = document.getElementById('historique');
-  const dates = Object.keys(cachePresences).filter(d => !cacheDatesAnnulees[d]).sort().reverse();
-  if(dates.length === 0){
-    container.innerHTML = '<p class="muted center" style="padding:20px">Aucune séance validée pour cette année.</p>';
-    return;
-  }
-  container.innerHTML = dates.map(d => {
-    const p = cachePresences[d] || {};
-    const nbPresents = Object.values(p).filter(v => v === 'present').length;
-    const nbAbsents = Object.values(p).filter(v => v === 'absent').length;
-    const nbExcuses = Object.values(p).filter(v => v === 'excuse').length;
-    const total = nbPresents + nbAbsents + nbExcuses;
-    return `<div class="hist-item" data-date="${d}">
-      <div class="hist-date">📅 ${formatDateFr(d)} <span style="font-size:.75rem;color:var(--muted);font-weight:400">— ${nomJour(d)}</span></div>
-      <div class="hist-stats">
-        <span>✓ ${nbPresents} présents</span>
-        <span>✗ ${nbAbsents} absents</span>
-        <span>⊘ ${nbExcuses} abs. signalées</span>
-        <span>📊 ${total} KA</span>
-      </div>
+  const dims = Object.keys(cachePresences).filter(d => Object.keys(cachePresences[d]).length>0).sort().reverse();
+  if(dims.length === 0){ container.innerHTML='<p class="muted center" style="padding:20px">Aucune séance enregistrée pour cette année.</p>'; return; }
+  container.innerHTML = dims.map(d => {
+    const p = cachePresences[d];
+    let presents=0, absents=0, excuses=0;
+    Object.values(p).forEach(s => {
+      if(s==="present") presents++;
+      else if(s==="absent") absents++;
+      else if(s==="excuse") excuses++;
+    });
+    const vv = cacheVoyagesValides[d] || {};
+    const nbV = Object.keys(vv).filter(k => vv[k] === true).length;
+    return `<div class="hist-item" data-date="${d}"
+      onmousedown="debutLongPress('${d}')"
+      onmouseup="annulerLongPress()"
+      onmouseleave="annulerLongPress()"
+      ontouchstart="debutLongPress('${d}')"
+      ontouchend="annulerLongPress()"
+      ontouchcancel="annulerLongPress()"
+      oncontextmenu="return false;">
+      <div class="hist-date">${formatDateFr(d)} ${cacheDatesAnnulees[d]?'<span style="color:var(--danger)">[ANNULÉ]</span>':''} <span style="background:var(--primary);color:#fff;padding:2px 10px;border-radius:10px;font-size:.7rem;margin-left:8px">${nbV}/4 voyages validés</span></div>
+      <div class="hist-stats"><span style="color:var(--success)">✓ ${presents} présents</span><span style="color:var(--red-professional)">✗ ${absents} absents</span><span style="color:#f59e0b">⚠ ${excuses} signalés</span></div>
     </div>`;
   }).join('');
-  container.querySelectorAll('.hist-item').forEach(item => {
-    let timer = null;
-    const d = item.dataset.date;
-    const start = () => { timer = setTimeout(() => modifierSeance(d), 600); };
-    const cancel = () => { if(timer) clearTimeout(timer); };
-    item.addEventListener('mousedown', start);
-    item.addEventListener('touchstart', start, {passive:true});
-    item.addEventListener('mouseup', cancel);
-    item.addEventListener('mouseleave', cancel);
-    item.addEventListener('touchend', cancel);
+}
+
+/* === LONG PRESS — MODIFICATION D'UNE SÉANCE === */
+let longPressTimer = null;
+
+function debutLongPress(dateISO){
+  if(longPressTimer) clearTimeout(longPressTimer);
+  longPressTimer = setTimeout(() => {
+    longPressTimer = null;
+    ouvrirModalModifPresence(dateISO);
+  }, 800);
+}
+
+function annulerLongPress(){
+  if(longPressTimer){ clearTimeout(longPressTimer); longPressTimer = null; }
+}
+
+function ouvrirModalModifPresence(dateISO){
+  const code = prompt("Code de modification requis :");
+  if(code === null) return;
+  if(code !== CONFIG.CODE_BOSS) return alert("Code incorrect. Utilisez BOSS.");
+
+  const p = cachePresences[dateISO] || {};
+  const kas = cacheKAs;
+  if(kas.length === 0){
+    return alert("Aucun KA à modifier.");
+  }
+
+  let html = `<div class="form-group" style="margin-bottom:12px">
+    <input type="search" id="searchPresenceKA" placeholder="Rechercher un KA..." style="width:100%;padding:10px 14px;border:2px solid var(--border);border-radius:10px;font-family:inherit;font-size:.9rem" oninput="filtrerPresenceKA()">
+  </div>
+  <div id="presenceKAWrapper" style="max-height:420px;overflow-y:auto;padding-right:6px">`;
+  kas.forEach(ka => {
+    const val = p[ka.id] || "";
+    html += `<div class="presence-ka-row" data-nom="${esc(ka.nom.toLowerCase())}" style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);gap:10px">
+      <span style="font-weight:600;font-size:.85rem;flex:1">${esc(ka.nom)} <span style="color:var(--muted);font-weight:400;font-size:.72rem">(${CONFIG.VOYAGES[ka.voyage]})</span></span>
+      <select class="presence-select" data-ka="${ka.id}" style="padding:6px 10px;border:2px solid var(--border);border-radius:8px;font-family:inherit;font-size:.8rem;min-width:130px">
+        <option value="" ${!val?'selected':''}>— Non renseigné —</option>
+        <option value="present" ${val==='present'?'selected':''}>Présent</option>
+        <option value="absent" ${val==='absent'?'selected':''}>Absent</option>
+        <option value="excuse" ${val==='excuse'?'selected':''}>Abs. signalée</option>
+      </select>
+    </div>`;
+  });
+  html += `</div>`;
+
+  const ancien = document.getElementById('modalModifPresence');
+  if(ancien) ancien.remove();
+
+  const modal = document.createElement('div');
+  modal.className = 'modal-overlay show';
+  modal.id = 'modalModifPresence';
+  modal.innerHTML = `<div class="modal-box large">
+    <div class="modal-header">
+      <h3>✏️ Modifier la séance du ${formatDateFr(dateISO)}</h3>
+      <button class="modal-close" onclick="fermerModalModifPresence()">✕</button>
+    </div>
+    <div class="modal-body">
+      ${html}
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline btn-sm" onclick="fermerModalModifPresence()">Annuler</button>
+      <button class="btn btn-success btn-sm" onclick="sauvegarderModifPresence('${dateISO}')">✓ Enregistrer</button>
+    </div>
+  </div>`;
+  document.body.appendChild(modal);
+}
+
+function filtrerPresenceKA(){
+  const q = (document.getElementById('searchPresenceKA')?.value || '').toLowerCase();
+  document.querySelectorAll('#presenceKAWrapper .presence-ka-row').forEach(row => {
+    const nom = row.getAttribute('data-nom') || '';
+    row.style.display = nom.includes(q) ? 'flex' : 'none';
   });
 }
 
-function modifierSeance(date){
-  const code = prompt("Entrez le code de modification :");
-  if(code === null) return;
-  if(code !== CONFIG.CODE_SUPPRESSION && code !== CONFIG.CODE_BOSS){
-    return alert("Code incorrect. Utilisez 20K7 ou BOSS.");
-  }
-  if(!confirm("Supprimer cette séance ? (les présences de ce jour seront perdues)")) return;
-  deleteDoc(cheminPresenceId(date)).then(() => {
-    deleteDoc(cheminVoyageValideId(date)).then(() => {
-      alert("Séance supprimée.");
-      chargerDashboard();
-    });
+function fermerModalModifPresence(){
+  const m = document.getElementById('modalModifPresence');
+  if(m) m.remove();
+}
+
+async function sauvegarderModifPresence(dateISO){
+  const selects = document.querySelectorAll('.presence-select');
+  const nouvellePresence = {};
+  selects.forEach(sel => {
+    const kaId = sel.getAttribute('data-ka');
+    const val = sel.value;
+    if(val) nouvellePresence[kaId] = val;
   });
+  try {
+    await setDoc(cheminPresenceId(dateISO), nouvellePresence, { merge: true });
+    fermerModalModifPresence();
+    afficherMessage('validationMessage', "✓ Présences modifiées pour le " + formatDateFr(dateISO), 'success');
+  } catch(e){
+    alert("Erreur : " + e.message);
+  }
+}
+
+/* === ENCADREURS === */
+function renderEncadreurs(filtre=''){
+  const cont = document.getElementById('listeEncadreursParRole');
+  if(!cont) return;
+  const totalEl = document.getElementById('totalEncadreursLabel');
+  if(totalEl) totalEl.textContent = cacheEncadreurs.length;
+  const data = cacheEncadreurs.filter(e => (e.nom||'').toLowerCase().includes(filtre.toLowerCase()));
+  if(data.length === 0){
+    cont.innerHTML = '<p class="muted center" style="padding:20px">Aucun encadreur enregistré.</p>';
+    return;
+  }
+  const roles = [...ROLES_ENCADREURS, 'Rien'];
+  let html = '';
+  roles.forEach(role => {
+    const liste = data.filter(e => (e.role || 'Rien') === role);
+    if(role === 'Rien' && liste.length === 0) return;
+    html += `<div class="role-section" data-role="${esc(role)}">
+      <div class="role-section-header">
+        <h3>${esc(role)}</h3>
+        <span class="role-count">${liste.length}</span>
+      </div>
+      <div class="role-list">`;
+    if(liste.length === 0){
+      html += `<div class="role-empty">Aucun encadreur dans ce rôle.</div>`;
+    } else {
+      liste.forEach(e => {
+        html += `<div class="role-person">
+          <div class="rp-left">
+            <span class="rp-nom">${esc(e.nom)}</span>
+            <span class="rp-date">${e.createdAt ? new Date(e.createdAt).toLocaleDateString('fr-FR') : ''}</span>
+          </div>
+          <div class="rp-actions">
+            <button class="btn-edit" onclick="ouvrirModalModifEncadreur('${e.id}')">✏️ Modifier</button>
+            <button class="btn-del" onclick="supprimerEncadreur('${e.id}')">🗑 Supprimer</button>
+          </div>
+        </div>`;
+      });
+    }
+    html += `</div></div>`;
+  });
+  cont.innerHTML = html;
+}
+
+function ouvrirModalAjoutEncadreur(){
+  document.getElementById('modalNomEncadreur').value = '';
+  document.getElementById('modalRoleEncadreur').value = '';
+  document.getElementById('modalAjoutMessage').className = 'message';
+  document.getElementById('modalAjoutEncadreur').classList.add('show');
+  setTimeout(()=>document.getElementById('modalNomEncadreur').focus(), 100);
+}
+function fermerModalAjoutEncadreur(){
+  document.getElementById('modalAjoutEncadreur').classList.remove('show');
+}
+async function sauvegarderNouvelEncadreur(){
+  const nom = document.getElementById('modalNomEncadreur').value.trim().replace(/\s+/g,' ');
+  const role = document.getElementById('modalRoleEncadreur').value;
+  if(!nom || nom.length < 2){
+    return afficherMessage('modalAjoutMessage', "Nom trop court.", 'error');
+  }
+  if(!role){
+    return afficherMessage('modalAjoutMessage', "Veuillez choisir un rôle.", 'error');
+  }
+  if(cacheEncadreurs.some(x => norm(x.nom) === norm(nom) && (x.role||'') === role)){
+    return afficherMessage('modalAjoutMessage', "Cet encadreur existe déjà dans ce rôle.", 'warning');
+  }
+  try {
+    const id = 'enc_' + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+    await setDoc(cheminEncadreurId(id), { nom, role, createdAt: new Date().toISOString() });
+    afficherMessage('modalAjoutMessage', "✓ Encadreur ajouté.", 'success');
+    setTimeout(()=>fermerModalAjoutEncadreur(), 600);
+  } catch(e){
+    afficherMessage('modalAjoutMessage', "Erreur : " + e.message, 'error');
+  }
+}
+
+function ouvrirModalModifEncadreur(id){
+  const e = cacheEncadreurs.find(x => x.id === id);
+  if(!e) return;
+  document.getElementById('modifEncadreurId').value = id;
+  document.getElementById('modifNomEncadreur').value = e.nom || '';
+  document.getElementById('modifRoleEncadreur').value = e.role || '';
+  document.getElementById('modalModifMessage').className = 'message';
+  document.getElementById('modalModifEncadreur').classList.add('show');
+  setTimeout(()=>document.getElementById('modifNomEncadreur').focus(), 100);
+}
+function fermerModalModifEncadreur(){
+  document.getElementById('modalModifEncadreur').classList.remove('show');
+}
+async function sauvegarderModifEncadreur(){
+  const id = document.getElementById('modifEncadreurId').value;
+  const nom = document.getElementById('modifNomEncadreur').value.trim().replace(/\s+/g,' ');
+  const role = document.getElementById('modifRoleEncadreur').value;
+  if(!id) return;
+  if(!nom || nom.length < 2){
+    return afficherMessage('modalModifMessage', "Nom trop court.", 'error');
+  }
+  if(!role){
+    return afficherMessage('modalModifMessage', "Veuillez choisir un rôle.", 'error');
+  }
+  try {
+    await setDoc(cheminEncadreurId(id), { nom, role }, { merge: true });
+    afficherMessage('modalModifMessage', "✓ Modifications enregistrées.", 'success');
+    setTimeout(()=>fermerModalModifEncadreur(), 600);
+  } catch(e){
+    afficherMessage('modalModifMessage', "Erreur : " + e.message, 'error');
+  }
+}
+
+async function supprimerEncadreur(id){
+  const code = prompt("Code de suppression requis :");
+  if(code === null) return;
+  if(code !== CONFIG.CODE_SUPPRESSION) return alert("Code incorrect. Utilisez 20K7.");
+  if(!confirm("Supprimer définitivement cet encadreur ?")) return;
+  try {
+    await deleteDoc(cheminEncadreurId(id));
+  } catch(e){
+    alert("Erreur : " + e.message);
+  }
+}
+
+/* === ABSENCES SIGNALÉES === */
+function renderAbsencesParDate(){
+  const conteneur = document.getElementById('absencesParDate');
+  const nb = document.getElementById('nbSignalementsExternes');
+  if(!conteneur) return;
+  const parDate = {};
+  cacheSignalementsExternes.forEach(s => {
+    if(!parDate[s.date]) parDate[s.date] = [];
+    parDate[s.date].push(s);
+  });
+  const dates = Object.keys(parDate).sort().reverse();
+  if(nb) nb.textContent = cacheSignalementsExternes.length;
+  if(!dates.length){
+    conteneur.innerHTML = `<p class="muted center" style="padding:20px">Aucune absence signalée.</p>`;
+    return;
+  }
+  conteneur.innerHTML = dates.map(date => `
+    <div class="absence-date-card" onclick="this.classList.toggle('open')">
+      <div class="absence-date-header">
+        <div class="adh-left">
+          <span class="adh-icon">📅</span>
+          <span class="adh-date">${formatDateFr(date)}</span>
+          <span class="adh-count">${parDate[date].length}</span>
+        </div>
+        <span class="adh-arrow">▼</span>
+      </div>
+      <div class="absence-date-details">
+        ${parDate[date].map(s => `
+          <div class="absence-person-row">
+            <div>
+              <span class="apr-nom">${esc(s.nom||'')}</span>
+              <span class="apr-role">${esc(s.role||'')}</span>
+              ${s.motif ? `<span class="apr-motif">Motif : ${esc(s.motif)}</span>` : ''}
+            </div>
+            <span class="apr-type ${s.type||'absence'}">${s.type||'absence'}</span>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `).join('');
+}
+
+/* === ACTIVATION SIGNALEMENT === */
+function renderActivationUI(){
+  const box = document.getElementById('activationStatusBox');
+  const btnDesactiver = document.getElementById('btnDesactiverSignalement');
+  if(!box) return;
+  box.innerHTML = `<p class="muted">Utilisez les champs ci-dessous pour programmer la période de signalement.</p>`;
+  if(btnDesactiver) btnDesactiver.style.display = 'none';
+}
+
+async function activerSignalement(){
+  const debut = document.getElementById('activationDebut').value;
+  const fin = document.getElementById('activationFin').value;
+  if(!debut || !fin) return afficherMessage('activationMessage',"Dates obligatoires.",'error');
+  afficherMessage('activationMessage',"Fonction à implémenter côté Firestore.",'warning');
+}
+
+async function desactiverSignalement(){
+  afficherMessage('activationMessage',"Fonction à implémenter côté Firestore.",'warning');
 }
 
 /* === LISTENER IDENTITÉS KA === */
@@ -2197,7 +2465,7 @@ window.sauvegarderIdentite = async function(){
   }
 };
 window.supprimerIdentite = async function(id){
-  const code = prompt("Entrez le code de suppression :");
+  const code = prompt("Code de suppression requis :");
   if(code === null) return;
   if(code !== CONFIG.CODE_SUPPRESSION) return alert("Code incorrect. Utilisez 20K7.");
   if(!confirm("Supprimer cette identité ?")) return;
@@ -2543,201 +2811,8 @@ function genererRapportWord(){
   URL.revokeObjectURL(url);
 }
 
-/* === GESTION DES KA === */
-document.getElementById('formAjoutKA').addEventListener('submit', async e => {
-  e.preventDefault();
-  if(refuserSiArchivee()) return;
-  const nom = document.getElementById('newNom').value.trim();
-  const voyage = Number(document.getElementById('newVoyage').value);
-  if(!nom || !voyage) return afficherMessage('ajoutMessage',"Nom et voyage obligatoires.",'error');
-  try{
-    const id = 'ka_' + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
-    await setDoc(cheminKAId(id), {nom, voyage, creeLe:new Date().toISOString()});
-    document.getElementById('newNom').value = '';
-    document.getElementById('newVoyage').value = '';
-    afficherMessage('ajoutMessage',"✓ KA ajouté.",'success');
-  } catch(err){ afficherMessage('ajoutMessage',"Erreur : "+err.message,'error'); }
-});
-
-function ouvrirModalModifKA(id){
-  const ka = cacheKAs.find(k => k.id === id);
-  if(!ka) return;
-  document.getElementById('modifKAId').value = id;
-  document.getElementById('modifKANom').value = ka.nom;
-  document.getElementById('modifKAVoyage').value = ka.voyage;
-  document.getElementById('modalModifKA').classList.add('show');
-}
-function fermerModalModifKA(){ document.getElementById('modalModifKA').classList.remove('show'); }
-async function sauvegarderModifKA(){
-  if(refuserSiArchivee()) return;
-  const id = document.getElementById('modifKAId').value;
-  const nom = document.getElementById('modifKANom').value.trim();
-  const voyage = Number(document.getElementById('modifKAVoyage').value);
-  if(!id || !nom || !voyage) return afficherMessage('modalModifKAMessage',"Champs obligatoires.",'error');
-  try{
-    await setDoc(cheminKAId(id), {nom, voyage}, {merge:true});
-    fermerModalModifKA();
-    afficherMessage('ajoutMessage',"✓ KA modifié.",'success');
-  } catch(err){ afficherMessage('modalModifKAMessage',"Erreur : "+err.message,'error'); }
-}
-async function supprimerKA(id){
-  if(refuserSiArchivee()) return;
-  const code = prompt("Entrez le code de suppression :");
-  if(code === null) return;
-  if(code !== CONFIG.CODE_SUPPRESSION) return afficherMessage('ajoutMessage',"Code incorrect. Utilisez 20K7.",'error');
-  if(!confirm("Supprimer ce KA ?")) return;
-  try{
-    await deleteDoc(cheminKAId(id));
-    afficherMessage('ajoutMessage',"✓ KA supprimé.",'success');
-  } catch(err){ afficherMessage('ajoutMessage',"Erreur : "+err.message,'error'); }
-}
-
 function chargerKAOfficiels(){
   afficherMessage('chargementMessage', "Fonction à implémenter côté Firestore.", 'warning');
-}
-
-/* === ENCADREURS === */
-function renderEncadreurs(){
-  const conteneur = document.getElementById('listeEncadreursParRole');
-  if(!conteneur) return;
-  const total = document.getElementById('totalEncadreursLabel');
-  if(total) total.textContent = cacheEncadreurs.length;
-  const parRole = {};
-  ROLES_ENCADREURS.forEach(r => parRole[r] = []);
-  cacheEncadreurs.forEach(e => {
-    if(!parRole[e.role]) parRole[e.role] = [];
-    parRole[e.role].push(e);
-  });
-  const filtre = (document.getElementById('searchEncadreur')?.value || '').toLowerCase();
-  conteneur.innerHTML = ROLES_ENCADREURS.map(role => {
-    let liste = parRole[role] || [];
-    if(filtre) liste = liste.filter(e => (e.nom||'').toLowerCase().includes(filtre));
-    return `<div class="role-section" data-role="${role}">
-      <div class="role-section-header">
-        <h3>${role}</h3>
-        <span class="role-count">${liste.length}</span>
-      </div>
-      <div class="role-list">
-        ${liste.length ? liste.map(e => `
-          <div class="role-person">
-            <div class="rp-left">
-              <span class="rp-nom">${esc(e.nom)}</span>
-              <span class="rp-date">Ajouté le ${e.creeLe ? new Date(e.creeLe).toLocaleDateString('fr-FR') : '—'}</span>
-            </div>
-            <div class="rp-actions">
-              <button class="btn-edit" onclick="ouvrirModalModifEncadreur('${e.id}')">✏️</button>
-              <button class="btn-del" onclick="supprimerEncadreur('${e.id}')">🗑</button>
-            </div>
-          </div>`).join('') : `<div class="role-empty">Aucun encadreur dans ce rôle.</div>`}
-      </div>
-    </div>`;
-  }).join('');
-}
-
-function ouvrirModalAjoutEncadreur(){
-  document.getElementById('modalNomEncadreur').value = '';
-  document.getElementById('modalRoleEncadreur').value = '';
-  document.getElementById('modalAjoutEncadreur').classList.add('show');
-}
-function fermerModalAjoutEncadreur(){ document.getElementById('modalAjoutEncadreur').classList.remove('show'); }
-async function sauvegarderNouvelEncadreur(){
-  const nom = document.getElementById('modalNomEncadreur').value.trim();
-  const role = document.getElementById('modalRoleEncadreur').value;
-  if(!nom || !role) return afficherMessage('modalAjoutMessage',"Nom et rôle obligatoires.",'error');
-  try{
-    const id = 'enc_' + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
-    await setDoc(cheminEncadreurId(id), {nom, role, creeLe:new Date().toISOString()});
-    fermerModalAjoutEncadreur();
-    afficherMessage('modalAjoutMessage',"✓ Encadreur ajouté.",'success');
-  } catch(err){ afficherMessage('modalAjoutMessage',"Erreur : "+err.message,'error'); }
-}
-function ouvrirModalModifEncadreur(id){
-  const e = cacheEncadreurs.find(x => x.id === id);
-  if(!e) return;
-  document.getElementById('modifEncadreurId').value = id;
-  document.getElementById('modifNomEncadreur').value = e.nom;
-  document.getElementById('modifRoleEncadreur').value = e.role;
-  document.getElementById('modalModifEncadreur').classList.add('show');
-}
-function fermerModalModifEncadreur(){ document.getElementById('modalModifEncadreur').classList.remove('show'); }
-async function sauvegarderModifEncadreur(){
-  const id = document.getElementById('modifEncadreurId').value;
-  const nom = document.getElementById('modifNomEncadreur').value.trim();
-  const role = document.getElementById('modifRoleEncadreur').value;
-  if(!id || !nom || !role) return afficherMessage('modalModifMessage',"Champs obligatoires.",'error');
-  try{
-    await setDoc(cheminEncadreurId(id), {nom, role}, {merge:true});
-    fermerModalModifEncadreur();
-  } catch(err){ afficherMessage('modalModifMessage',"Erreur : "+err.message,'error'); }
-}
-async function supprimerEncadreur(id){
-  const code = prompt("Entrez le code de suppression :");
-  if(code === null) return;
-  if(code !== CONFIG.CODE_SUPPRESSION) return alert("Code incorrect. Utilisez 20K7.");
-  if(!confirm("Supprimer cet encadreur ?")) return;
-  try{ await deleteDoc(cheminEncadreurId(id)); } catch(err){ alert("Erreur : "+err.message); }
-}
-
-/* === ABSENCES SIGNALÉES === */
-function renderAbsencesParDate(){
-  const conteneur = document.getElementById('absencesParDate');
-  const nb = document.getElementById('nbSignalementsExternes');
-  if(!conteneur) return;
-  const parDate = {};
-  cacheSignalementsExternes.forEach(s => {
-    if(!parDate[s.date]) parDate[s.date] = [];
-    parDate[s.date].push(s);
-  });
-  const dates = Object.keys(parDate).sort().reverse();
-  if(nb) nb.textContent = cacheSignalementsExternes.length;
-  if(!dates.length){
-    conteneur.innerHTML = `<p class="muted center" style="padding:20px">Aucune absence signalée.</p>`;
-    return;
-  }
-  conteneur.innerHTML = dates.map(date => `
-    <div class="absence-date-card" onclick="this.classList.toggle('open')">
-      <div class="absence-date-header">
-        <div class="adh-left">
-          <span class="adh-icon">📅</span>
-          <span class="adh-date">${formatDateFr(date)}</span>
-          <span class="adh-count">${parDate[date].length}</span>
-        </div>
-        <span class="adh-arrow">▼</span>
-      </div>
-      <div class="absence-date-details">
-        ${parDate[date].map(s => `
-          <div class="absence-person-row">
-            <div>
-              <span class="apr-nom">${esc(s.nom||'')}</span>
-              <span class="apr-role">${esc(s.role||'')}</span>
-              ${s.motif ? `<span class="apr-motif">Motif : ${esc(s.motif)}</span>` : ''}
-            </div>
-            <span class="apr-type ${s.type||'absence'}">${s.type||'absence'}</span>
-          </div>
-        `).join('')}
-      </div>
-    </div>
-  `).join('');
-}
-
-/* === ACTIVATION SIGNALEMENT === */
-function renderActivationUI(){
-  const box = document.getElementById('activationStatusBox');
-  const btnDesactiver = document.getElementById('btnDesactiverSignalement');
-  if(!box) return;
-  box.innerHTML = `<p class="muted">Utilisez les champs ci-dessous pour programmer la période de signalement.</p>`;
-  if(btnDesactiver) btnDesactiver.style.display = 'none';
-}
-
-async function activerSignalement(){
-  const debut = document.getElementById('activationDebut').value;
-  const fin = document.getElementById('activationFin').value;
-  if(!debut || !fin) return afficherMessage('activationMessage',"Dates obligatoires.",'error');
-  afficherMessage('activationMessage',"Fonction à implémenter côté Firestore.",'warning');
-}
-
-async function desactiverSignalement(){
-  afficherMessage('activationMessage',"Fonction à implémenter côté Firestore.",'warning');
 }
 
 /* === ONGLETS & INTERACTIONS === */
@@ -2838,7 +2913,7 @@ document.getElementById('chart4Next')?.addEventListener('click', () => {
 });
 
 document.getElementById('searchKA')?.addEventListener('input', e => renderClassement(e.target.value));
-document.getElementById('searchEncadreur')?.addEventListener('input', renderEncadreurs);
+document.getElementById('searchEncadreur')?.addEventListener('input', e => renderEncadreurs(e.target.value));
 document.getElementById('searchIdentite')?.addEventListener('input', renderIdentitesKA);
 
 document.getElementById('formAjoutAnnee').addEventListener('submit', async e => {
@@ -2901,6 +2976,11 @@ window.exportJSON = exportJSON;
 window.genererRapportWord = genererRapportWord;
 window.activerSignalement = activerSignalement;
 window.desactiverSignalement = desactiverSignalement;
+window.debutLongPress = debutLongPress;
+window.annulerLongPress = annulerLongPress;
+window.fermerModalModifPresence = fermerModalModifPresence;
+window.filtrerPresenceKA = filtrerPresenceKA;
+window.sauvegarderModifPresence = sauvegarderModifPresence;
 
 init();
 </script>
