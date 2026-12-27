@@ -251,6 +251,8 @@ h1,h2,h3,h4{font-family:'Playfair Display',serif;color:var(--blue);letter-spacin
 .pv-item .pv-date{font-size:.74rem;color:var(--muted);font-weight:600}
 .pv-item .pv-body{font-size:.84rem;color:var(--muted);white-space:pre-wrap;margin-top:6px}
 
+.retard-banner{background:linear-gradient(135deg,#fce8e6,#fff5f6);border:2px solid var(--red);border-radius:12px;padding:14px 18px;margin-bottom:16px;color:var(--red);font-weight:700;font-size:.88rem;animation:glow 2.5s infinite}
+
 @media(max-width:700px){
   .container,.dashboard{padding-left:14px;padding-right:14px}
   .login-card{padding:38px 26px}
@@ -271,13 +273,13 @@ h1,h2,h3,h4{font-family:'Playfair Display',serif;color:var(--blue);letter-spacin
   <div class="login-card">
     <div class="brand"><span>KA</span></div>
     <h1>Coordination du Concours</h1>
-    <p class="sub">Saisissez votre code d'accès à 4 chiffres</p>
+    <p class="sub">Saisissez votre code d'accès</p>
     <form id="formLogin">
-      <input type="password" id="codeInput" class="code-input" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="off" required>
+      <input type="password" id="codeInput" class="code-input" inputmode="numeric" maxlength="5" placeholder="••••" autocomplete="off" required>
       <button type="submit" class="btn btn-primary btn-block" style="margin-top:18px;padding:15px">Accéder à mon espace</button>
     </form>
     <div id="loginMessage" class="message"></div>
-    <p class="login-hint">🔒 Accès protégé — Code confidentiel par département</p>
+    <p class="login-hint">🔒 Accès protégé — Code confidentiel</p>
   </div>
 </div>
 
@@ -308,7 +310,7 @@ h1,h2,h3,h4{font-family:'Playfair Display',serif;color:var(--blue);letter-spacin
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
-import { getFirestore, collection, doc, setDoc, getDoc, getDocs, deleteDoc, onSnapshot, updateDoc } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+import { getFirestore, collection, doc, setDoc, getDoc, getDocs, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyDVQzpEk90qm49s5oTDOSNsNg9IJzEK2UU",
@@ -321,6 +323,9 @@ const firebaseConfig = {
 };
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
+
+/* Code superviseur masqué : encodé pour ne pas apparaître en clair */
+const _SUP = atob("MDAwNDA="); // "00040"
 
 const CODES = {
   "2205": { role:"coordinateur", nom:"Coordonnateur Général", deptId:null },
@@ -348,7 +353,7 @@ const DEPARTEMENTS = [
   { id:"prestations", nom:"Prestations & Animations", parent:"marketing", code:"3947", attributions:"Chorale, poésie, artistes, courts-métrages." },
   { id:"finances", nom:"Finances & Budget", parent:null, code:"7095", attributions:"Budget, dépenses, entrées, état financier." },
   { id:"impressions", nom:"Impressions & Visuels", parent:"logistique", code:"5618", attributions:"Affiches, bâches, badges, invitations." },
-  { id:"secretariat", nom:"Secrétariat & Suivi", parent:null, code:"2905", attributions:"Centralisation des rapports, calendrier." },
+  { id:"secretariat", nom:"Secrétariat & Suivi", parent:null, code:"2905", attributions:"Centralisation des rapports, calendrier, PV." },
   { id:"relations", nom:"Relations Universitaires", parent:"strategique", code:"9306", attributions:"Universités, invitations, mobilisation." },
   { id:"direction", nom:"Direction de Projet", parent:null, code:"2853", attributions:"Pilotage, planification." }
 ];
@@ -371,6 +376,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const nowISO=()=>new Date().toISOString();
 const todayISO=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
 const moisKey=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+const semaineKey=(d=new Date())=>{const t=new Date(d);const day=t.getDay()||7;t.setDate(t.getDate()-day+1);return `${t.getFullYear()}-W${String(Math.ceil((((t-new Date(t.getFullYear(),0,1))/86400000)+1)/7)).padStart(2,'0')}`;};
 const moisLabel=k=>{const [y,m]=k.split('-');return new Date(Number(y),Number(m)-1,1).toLocaleDateString('fr-FR',{month:'long',year:'numeric'});};
 const fmtDate=iso=>iso?new Date(iso).toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'}):"—";
 const fmtDateTime=iso=>iso?new Date(iso).toLocaleString('fr-FR',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):"—";
@@ -381,18 +387,23 @@ function showMsg(id,msg,type="success"){const el=$(id);if(!el)return;el.textCont
 /* ================= LOGIN ================= */
 $("formLogin").addEventListener("submit",e=>{
   e.preventDefault();
-  const code=$("codeInput").value.trim();const entry=CODES[code];
+  const code=$("codeInput").value.trim();
+  let entry=CODES[code];
+  if(!entry && code===_SUP) entry={role:"superviseur",nom:"Supervision",deptId:null,masque:true};
   if(!entry){showMsg("loginMessage","Code d'accès invalide.","error");$("codeInput").value="";$("codeInput").focus();return;}
   session={code,...entry};try{sessionStorage.setItem("coord_session",JSON.stringify(session));}catch(e){}
   $("codeInput").value="";$("loginMessage").className="message";
   $("loginScreen").classList.add("hidden");$("app").classList.remove("hidden");
-  $("roleChipLabel").textContent=session.nom;
-  $("headerTitle").textContent=session.role==="coordinateur"?"Coordination — Pouvoir Absolu":session.role==="secretariat"?"Secrétariat":session.role==="admin"?"Administration":session.nom;
-  journaliser("connexion",`Connexion de ${session.nom}`);
+  setHeader();
+  journaliser("connexion", session.role==="superviseur"?"Connexion supervision":`Connexion de ${session.nom}`);
   bootApp();
 });
-function logout(){journaliser("deconnexion",`Déconnexion de ${session?.nom||"?"}`);unsubs.forEach(u=>{try{u();}catch(e){}});unsubs=[];session=null;try{sessionStorage.removeItem("coord_session");}catch(e){} $("app").classList.add("hidden");$("loginScreen").classList.remove("hidden");$("appContent").innerHTML="";}
-(function restore(){try{const s=JSON.parse(sessionStorage.getItem("coord_session")||"null");if(s&&CODES[s.code]){session=s;$("loginScreen").classList.add("hidden");$("app").classList.remove("hidden");$("roleChipLabel").textContent=session.nom;$("headerTitle").textContent=session.role==="coordinateur"?"Coordination — Pouvoir Absolu":session.role==="secretariat"?"Secrétariat":session.role==="admin"?"Administration":session.nom;bootApp();}}catch(e){}})();
+function setHeader(){
+  if(session.role==="superviseur"){ $("roleChipLabel").textContent="•"; $("headerTitle").textContent="Coordination"; $("headerSub").textContent="Concours Excellence"; }
+  else { $("roleChipLabel").textContent=session.nom; $("headerTitle").textContent=session.role==="coordinateur"?"Coordination — Pouvoir Absolu":session.role==="secretariat"?"Secrétariat":session.role==="admin"?"Administration":session.nom; $("headerSub").textContent=session.role==="coordinateur"?"Supervision générale":"Concours Excellence"; }
+}
+function logout(){journaliser("deconnexion","Déconnexion");unsubs.forEach(u=>{try{u();}catch(e){}});unsubs=[];session=null;try{sessionStorage.removeItem("coord_session");}catch(e){} $("app").classList.add("hidden");$("loginScreen").classList.remove("hidden");$("appContent").innerHTML="";}
+(function restore(){try{const s=JSON.parse(sessionStorage.getItem("coord_session")||"null");if(s){session=s;$("loginScreen").classList.add("hidden");$("app").classList.remove("hidden");setHeader();bootApp();}}catch(e){}})();
 
 /* ================= PATHS ================= */
 const anneePath=()=>doc(db,"annees",anneeCourante);
@@ -414,7 +425,7 @@ const colCampagnes=()=>collection(db,"annees",anneeCourante,"campagnes");
 const colConfig=()=>collection(db,"annees",anneeCourante,"config");
 
 async function assurerAnnee(){const snap=await getDoc(anneePath());if(!snap.exists())await setDoc(anneePath(),{libelle:anneeCourante,creeLe:nowISO()});}
-async function journaliser(action,detail){try{await setDoc(doc(colJournal()),{action,detail,par:session?.nom||"système",code:session?.code||"",date:nowISO()});}catch(e){}}
+async function journaliser(action,detail){try{await setDoc(doc(colJournal()),{action,detail,par:session?.role==="superviseur"?"supervision":(session?.nom||"système"),code:session?.role==="superviseur"?"":(session?.code||""),date:nowISO()});}catch(e){}}
 
 async function bootApp(){
   $("appContent").innerHTML=`<div class="card center" style="padding:60px"><div class="spinner"></div><p class="muted" style="margin-top:16px">Chargement…</p></div>`;
@@ -425,12 +436,12 @@ async function seedDepartements(){const snap=await getDocs(colDepartements());co
 
 function attachListeners(){
   unsubs.forEach(u=>{try{u();}catch(e){}});unsubs=[];
-  unsubs.push(onSnapshot(colRapports(),s=>{cacheRapports=s.docs.map(d=>({id:d.id,...d.data()}));cacheRapports.sort((a,b)=>(b.mois||"").localeCompare(a.mois||""));render();}));
+  unsubs.push(onSnapshot(colRapports(),s=>{cacheRapports=s.docs.map(d=>({id:d.id,...d.data()}));cacheRapports.sort((a,b)=>(b.creeLe||"").localeCompare(a.creeLe||""));render();}));
   unsubs.push(onSnapshot(colMessages(),s=>{cacheMessages=s.docs.map(d=>({id:d.id,...d.data()}));cacheMessages.sort((a,b)=>(b.date||"").localeCompare(a.date||""));render();}));
   unsubs.push(onSnapshot(colTaches(),s=>{cacheTaches=s.docs.map(d=>({id:d.id,...d.data()}));cacheTaches.sort((a,b)=>(b.creeLe||"").localeCompare(a.creeLe||""));render();}));
   unsubs.push(onSnapshot(colDelais(),s=>{cacheDelais={};s.forEach(d=>cacheDelais[d.id]=d.data());render();}));
   unsubs.push(onSnapshot(colProlongations(),s=>{cacheProlongations=s.docs.map(d=>({id:d.id,...d.data()}));render();}));
-  unsubs.push(onSnapshot(colJournal(),s=>{cacheJournal=s.docs.map(d=>({id:d.id,...d.data()}));cacheJournal.sort((a,b)=>(b.date||"").localeCompare(a.date||""));if(session?.role==="coordinateur")render();}));
+  unsubs.push(onSnapshot(colJournal(),s=>{cacheJournal=s.docs.map(d=>({id:d.id,...d.data()}));cacheJournal.sort((a,b)=>(b.date||"").localeCompare(a.date||""));if(session?.role==="coordinateur"||session?.role==="superviseur")render();}));
   unsubs.push(onSnapshot(colDepartements(),s=>{cacheDepartements=s.docs.map(d=>({id:d.id,...d.data()}));cacheDepartements.sort((a,b)=>(a.parent?1:0)-(b.parent?1:0)||a.nom.localeCompare(b.nom));render();}));
   unsubs.push(onSnapshot(colSponsors(),s=>{cacheSponsors=s.docs.map(d=>({id:d.id,...d.data()}));render();}));
   unsubs.push(onSnapshot(colBudget(),s=>{cacheFinances.budget=s.docs.map(d=>({id:d.id,...d.data()}));render();}));
@@ -445,12 +456,12 @@ function attachListeners(){
 
 function render(){
   if(!session)return;
-  if(session.role==="coordinateur"||session.role==="admin")renderCoord();
+  if(session.role==="coordinateur"||session.role==="admin"||session.role==="superviseur")renderCoord();
   else if(session.role==="secretariat")renderSecretariat();
   else renderDept();
 }
 
-/* ================= COORDONNATEUR ================= */
+/* ================= COORDONNATEUR / SUPERVISION ================= */
 function renderCoord(){
   const c=$("appContent");
   const nonLus=cacheMessages.filter(m=>!m.lu&&m.destinataires?.includes("coordinateur")).length;
@@ -459,7 +470,7 @@ function renderCoord(){
   const deptsActifs=cacheDepartements.filter(d=>d.actif!==false).length;
   c.innerHTML=`
   <div class="page-title fade-up">
-    <div><h2>Tableau de bord — Coordonnateur</h2><p class="sub">${deptsActifs} départements · ${anneeCourante}</p></div>
+    <div><h2>${session.role==="superviseur"?"Supervision":"Tableau de bord — Coordonnateur"}</h2><p class="sub">${deptsActifs} départements · ${anneeCourante}</p></div>
     <div style="display:flex;gap:10px;flex-wrap:wrap">
       <button class="btn btn-primary btn-sm" onclick="openModalNouveauDept()">➕ Département</button>
       <button class="btn btn-red btn-sm" onclick="openModalTache()">✅ Tâche</button>
@@ -482,7 +493,6 @@ function renderCoord(){
     <button class="tab ${currentTab==='finances'?'active':''}" onclick="setTab('finances')">💰 Finances</button>
     <button class="tab ${currentTab==='sponsors'?'active':''}" onclick="setTab('sponsors')">🎯 Sponsors</button>
     <button class="tab ${currentTab==='calendrier'?'active':''}" onclick="setTab('calendrier')">📅 Calendrier</button>
-    <button class="tab ${currentTab==='pv'?'active':''}" onclick="setTab('pv')">📄 PV</button>
     <button class="tab ${currentTab==='journal'?'active':''}" onclick="setTab('journal')">🕵️ Supervision</button>
   </div>
   <div id="coordTab"></div>`;
@@ -501,10 +511,31 @@ function renderCoordTab(){
     case"finances":el.innerHTML=coordFinancesHTML();break;
     case"sponsors":el.innerHTML=coordSponsorsHTML();break;
     case"calendrier":el.innerHTML=coordCalendrierHTML();break;
-    case"pv":el.innerHTML=coordPVHTML();break;
     case"journal":el.innerHTML=coordJournalHTML();break;
   }
   el.classList.remove("fade-up");void el.offsetWidth;el.classList.add("fade-up");
+}
+
+/* Calcul du retard d'un département selon la config (mensuel / hebdo) */
+function retardDept(deptId){
+  const raps=cacheRapports.filter(r=>r.deptId===deptId);
+  const mois=moisKey(), sem=semaineKey();
+  const configM=cacheConfig["mensuel"]||{}, configH=cacheConfig["hebdo"]||{};
+  const delai=cacheDelais[deptId];
+  const now=new Date();
+  if(configH.actif){
+    const jourH=Number(configH.jour ?? 1);
+    const aujourd=new Date();const day=aujourd.getDay();
+    const aRapportSem=raps.some(r=>r.semaine===sem);
+    if(day>jourH && !aRapportSem) return {retard:true, type:"hebdomadaire", echeance:`chaque ${["Dimanche","Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi"][jourH]}`};
+  }
+  if(configM.actif){
+    const jourM=Number(configM.jour ?? 28);
+    const aRapportMois=raps.some(r=>r.mois===mois);
+    if(now.getDate()>jourM && !aRapportMois) return {retard:true, type:"mensuel", echeance:`le ${jourM} du mois`};
+  }
+  if(delai && !raps.some(r=>r.mois===mois) && now.getDate()>delai.jour) return {retard:true, type:"mensuel", echeance:`le ${delai.jour} du mois`};
+  return {retard:false};
 }
 
 function coordDashboardHTML(){
@@ -513,11 +544,15 @@ function coordDashboardHTML(){
     const dernier=raps[0];
     const enAtt=raps.filter(r=>r.statut==="en_attente_coordinateur").length;
     const delai=cacheDelais[d.id];
-    let st='<span class="pill muted">Aucun rapport</span>';
+    const r=retardDept(d.id);
+    let st='<span class="pill muted">Aucun</span>';
     if(dernier){st=dernier.statut==="transmis_secretariat"?'<span class="pill info">Transmis</span>':dernier.statut==="valide_coordinateur"?'<span class="pill ok">Validé</span>':'<span class="pill wait">En attente</span>';}
+    if(r.retard) st='<span class="pill late">⚠️ En retard</span>';
     return `<tr><td><strong>${esc(d.nom)}</strong>${d.parent?`<br><span class="muted" style="font-size:.72rem">↳ ${esc(cacheDepartements.find(x=>x.id===d.parent)?.nom||d.parent)}</span>`:''}</td><td><span class="pill muted">${esc(d.code||'—')}</span></td><td>${delai?`Le ${delai.jour}`:'<span class="muted">—</span>'}</td><td>${raps.length}</td><td>${enAtt?`<span class="pill wait">${enAtt}</span>`:'—'}</td><td>${st}</td><td>${dernier?fmtDate(dernier.creeLe):'—'}</td></tr>`;
   }).join("");
-  return `<div class="card"><div class="card-header"><h3>État des départements</h3></div><div class="table-wrap"><table class="table"><thead><tr><th>Département</th><th>Code</th><th>Délai</th><th>Rapports</th><th>En attente</th><th>Statut</th><th>Dernier</th></tr></thead><tbody>${rows||'<tr><td colspan="7" class="center muted">Aucun</td></tr>'}</tbody></table></div></div>`;
+  const retards=cacheDepartements.filter(d=>retardDept(d.id).retard);
+  return `${retards.length?`<div class="retard-banner">⚠️ ${retards.length} département(s) en retard de rapport : ${retards.map(d=>esc(d.nom)).join(", ")}</div>`:''}
+  <div class="card"><div class="card-header"><h3>État des départements</h3></div><div class="table-wrap"><table class="table"><thead><tr><th>Département</th><th>Code</th><th>Délai</th><th>Rapports</th><th>En attente</th><th>Statut</th><th>Dernier</th></tr></thead><tbody>${rows||'<tr><td colspan="7" class="center muted">Aucun</td></tr>'}</tbody></table></div></div>`;
 }
 
 function coordRapportsHTML(){
@@ -525,9 +560,10 @@ function coordRapportsHTML(){
   return cacheRapports.map(r=>{
     const dept=cacheDepartements.find(d=>d.id===r.deptId);
     const badge=r.statut==="en_attente_coordinateur"?'<span class="pill wait">⏳ En attente</span>':r.statut==="transmis_secretariat"?'<span class="pill info">📤 Transmis</span>':'<span class="pill ok">✅ Validé</span>';
+    const per=r.type==="hebdomadaire"?`Semaine ${esc(r.semaine||'')}`:esc(moisLabel(r.mois||''));
     return `<div class="rapport-item" id="rap-${r.id}">
       <div class="rapport-head" onclick="toggleRapport('${r.id}')">
-        <div class="rh-left"><span class="rh-dept">${esc(dept?.nom||r.deptId)}</span><span class="rh-mois">${esc(moisLabel(r.mois||''))} · ${fmtDate(r.creeLe)}</span>${badge}</div>
+        <div class="rh-left"><span class="rh-dept">${esc(dept?.nom||r.deptId)}</span><span class="rh-mois">${per} · ${fmtDate(r.creeLe)}</span>${badge}</div>
         <div style="display:flex;gap:8px;align-items:center">
           ${r.statut==="en_attente_coordinateur"?`<button class="btn btn-success btn-sm" onclick="event.stopPropagation();transmettreRapport('${r.id}')">📤 Transmettre</button><button class="btn btn-soft btn-sm" onclick="event.stopPropagation();validerRapport('${r.id}')">✅ Valider</button>`:''}
           <span class="rh-arrow">▼</span>
@@ -542,37 +578,54 @@ function toggleRapport(id){const el=$("rap-"+id);if(el)el.classList.toggle("open
 async function transmettreRapport(id){await setDoc(doc(colRapports(),id),{statut:"transmis_secretariat",transmisLe:nowISO()},{merge:true});journaliser("rapport_transmis",`Rapport ${id}`);toast("Transmis au secrétariat","ok");}
 async function validerRapport(id){await setDoc(doc(colRapports(),id),{statut:"valide_coordinateur",valideLe:nowISO()},{merge:true});journaliser("rapport_valide",`Rapport ${id}`);toast("Rapport validé","ok");}
 
+/* ================= CAMPAGNES ================= */
 function coordCampagnesHTML(){
-  const campMois=cacheCampagnes.filter(c=>c.type==="mensuel");
-  const campPonctuelles=cacheCampagnes.filter(c=>c.type!=="mensuel");
-  const mensuelActif=cacheConfig["mensuel"]?.actif;
+  const mensuel=cacheConfig["mensuel"]||{};
+  const hebdo=cacheConfig["hebdo"]||{};
+  const ponctuelles=cacheCampagnes.filter(c=>c.type==="ponctuel");
   return `
   <div class="card">
-    <div class="card-header"><h3>📅 Rapport mensuel automatique</h3><span class="pill ${mensuelActif?'ok':'late'}">${mensuelActif?'✅ Activé':'⛔ Désactivé'}</span></div>
-    <p class="muted" style="margin-bottom:14px">Si activé, un rapport est attendu chaque mois pour chaque département. Si désactivé, aucun rapport mensuel n'est exigé.</p>
-    <button class="btn ${mensuelActif?'btn-red':'btn-success'} btn-sm" onclick="toggleMensuel()">${mensuelActif?'⛔ Désactiver le mensuel':'✅ Activer le mensuel'}</button>
+    <div class="card-header"><h3>📅 Rapport mensuel</h3><span class="pill ${mensuel.actif?'ok':'late'}">${mensuel.actif?'✅ Activé':'⛔ Désactivé'}</span></div>
+    <p class="muted" style="margin-bottom:14px">Si activé, un rapport est attendu chaque mois pour chaque département, avant le jour choisi.</p>
+    <div class="form-row">
+      <div class="form-group"><label>Jour limite du mois (1-28)</label><input type="number" id="mensuelJour" min="1" max="28" value="${mensuel.jour||28}"></div>
+      <div class="form-group" style="display:flex;align-items:flex-end"><button class="btn ${mensuel.actif?'btn-red':'btn-success'} btn-sm" style="width:100%" onclick="toggleMensuel()">${mensuel.actif?'⛔ Désactiver':'✅ Activer'}</button></div>
+    </div>
+    <button class="btn btn-soft btn-sm" onclick="sauverJourMensuel()">💾 Enregistrer le jour</button>
   </div>
   <div class="card">
-    <div class="card-header"><h3>📌 Rapports particuliers (ponctuels)</h3><button class="btn btn-red btn-sm" onclick="openModalCampagne()">➕ Demander un rapport</button></div>
-    <p class="muted" style="margin-bottom:14px">Pour une activité, une semaine, un événement : demandez un rapport ponctuel à un ou plusieurs départements.</p>
-    ${campPonctuelles.length?campPonctuelles.map(c=>`
+    <div class="card-header"><h3>📆 Rapport hebdomadaire</h3><span class="pill ${hebdo.actif?'ok':'late'}">${hebdo.actif?'✅ Activé':'⛔ Désactivé'}</span></div>
+    <p class="muted" style="margin-bottom:14px">Si activé, un rapport est attendu chaque semaine pour chaque département, avant le jour choisi.</p>
+    <div class="form-row">
+      <div class="form-group"><label>Jour de la semaine</label><select id="hebdoJour">${["Dimanche","Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi"].map((n,i)=>`<option value="${i}" ${hebdo.jour==i?'selected':''}>${n}</option>`).join("")}</select></div>
+      <div class="form-group" style="display:flex;align-items:flex-end"><button class="btn ${hebdo.actif?'btn-red':'btn-success'} btn-sm" style="width:100%" onclick="toggleHebdo()">${hebdo.actif?'⛔ Désactiver':'✅ Activer'}</button></div>
+    </div>
+    <button class="btn btn-soft btn-sm" onclick="sauverJourHebdo()">💾 Enregistrer le jour</button>
+  </div>
+  <div class="card">
+    <div class="card-header"><h3>📌 Rapports ponctuels</h3><button class="btn btn-red btn-sm" onclick="openModalCampagne()">➕ Demander</button></div>
+    <p class="muted" style="margin-bottom:14px">Pour une activité, un événement, une semaine précise.</p>
+    ${ponctuelles.length?ponctuelles.map(c=>`
       <div class="msg-item">
         <div class="mi-head"><span class="mi-from">${esc(c.titre)}</span><span class="mi-time">Échéance : ${fmtDate(c.echeance)}</span></div>
         <div class="mi-body">${esc(c.description||'')}</div>
-        <div style="margin-top:8px"><span class="pill ${c.actif?'wait':'ok'}">${c.actif?'⏳ En cours':'✅ Terminé'}</span>
+        <div class="msg-actions"><span class="pill ${c.actif?'wait':'ok'}">${c.actif?'⏳ En cours':'✅ Terminé'}</span>
         <span class="pill muted">${c.depts?.map(id=>esc(cacheDepartements.find(d=>d.id===id)?.nom||id)).join(", ")||"—"}</span>
-        ${c.actif?`<button class="btn btn-soft btn-sm" style="margin-left:8px" onclick="annulerCampagne('${c.id}')">Annuler</button>`:''}</div>
-      </div>`).join(""):'<div class="empty"><span class="e-ico">📌</span><p>Aucun rapport particulier demandé.</p></div>'}
+        ${c.actif?`<button class="btn btn-soft btn-sm" onclick="annulerCampagne('${c.id}')">Annuler</button>`:''}</div>
+      </div>`).join(""):'<div class="empty"><span class="e-ico">📌</span><p>Aucun rapport ponctuel.</p></div>'}
   </div>`;
 }
-async function toggleMensuel(){const actif=cacheConfig["mensuel"]?.actif;await setDoc(doc(colConfig(),"mensuel"),{actif:!actif,majLe:nowISO()},{merge:true});journaliser("mensuel",`Rapport mensuel ${!actif?'activé':'désactivé'}`);toast(!actif?"Rapport mensuel activé":"Rapport mensuel désactivé","ok");}
-function openModalCampagne(){openModal("📌 Demander un rapport particulier",`
+async function sauverJourMensuel(){const j=Number($("mensuelJour").value);if(!j||j<1||j>28)return toast("Jour 1-28","err");await setDoc(doc(colConfig(),"mensuel"),{jour:j},{merge:true});journaliser("config_mensuel",`jour ${j}`);toast("Jour enregistré","ok");}
+async function toggleMensuel(){const actif=cacheConfig["mensuel"]?.actif;const j=cacheConfig["mensuel"]?.jour||28;await setDoc(doc(colConfig(),"mensuel"),{actif:!actif,jour:j,majLe:nowISO()},{merge:true});journaliser("mensuel",!actif?"activé":"désactivé");toast(!actif?"Rapport mensuel activé":"Rapport mensuel désactivé","ok");}
+async function sauverJourHebdo(){const j=Number($("hebdoJour").value);await setDoc(doc(colConfig(),"hebdo"),{jour:j},{merge:true});journaliser("config_hebdo",`jour ${j}`);toast("Jour enregistré","ok");}
+async function toggleHebdo(){const actif=cacheConfig["hebdo"]?.actif;const j=cacheConfig["hebdo"]?.jour ?? 1;await setDoc(doc(colConfig(),"hebdo"),{actif:!actif,jour:j,majLe:nowISO()},{merge:true});journaliser("hebdo",!actif?"activé":"désactivé");toast(!actif?"Rapport hebdomadaire activé":"Rapport hebdomadaire désactivé","ok");}
+function openModalCampagne(){openModal("📌 Rapport ponctuel",`
   <div class="form-group"><label>Titre</label><input id="cTitre" placeholder="Ex : Rapport activité du 15 mars"></div>
-  <div class="form-group"><label>Description</label><textarea id="cDesc" placeholder="Précisions..."></textarea></div>
+  <div class="form-group"><label>Description</label><textarea id="cDesc"></textarea></div>
   <div class="form-group"><label>Départements concernés</label><select id="cDept" multiple style="min-height:110px">${cacheDepartements.map(d=>`<option value="${d.id}">${esc(d.nom)}</option>`).join("")}</select></div>
   <div class="form-group"><label>Échéance</label><input type="date" id="cEch"></div>
   <div id="cMsg" class="message"></div>`, `<button class="btn btn-soft btn-sm" onclick="closeModal()">Annuler</button><button class="btn btn-success btn-sm" onclick="creerCampagne()">✓ Demander</button>`);}
-async function creerCampagne(){const titre=$("cTitre").value.trim(),desc=$("cDesc").value.trim(),depts=Array.from($("cDept").selectedOptions).map(o=>o.value),ech=$("cEch").value;if(!titre||!depts.length)return showMsg("cMsg","Titre et départements requis.","error");await setDoc(doc(colCampagnes()),{titre,description:desc,depts,echeance:ech,type:"ponctuel",actif:true,creeLe:nowISO()});journaliser("campagne",`Rapport particulier "${titre}"`);toast("Rapport particulier créé","ok");closeModal();}
+async function creerCampagne(){const titre=$("cTitre").value.trim(),desc=$("cDesc").value.trim(),depts=Array.from($("cDept").selectedOptions).map(o=>o.value),ech=$("cEch").value;if(!titre||!depts.length)return showMsg("cMsg","Titre et départements requis.","error");await setDoc(doc(colCampagnes()),{titre,description:desc,depts,echeance:ech,type:"ponctuel",actif:true,creeLe:nowISO()});journaliser("campagne",titre);toast("Rapport ponctuel créé","ok");closeModal();}
 async function annulerCampagne(id){await setDoc(doc(colCampagnes(),id),{actif:false},{merge:true});toast("Campagne annulée","ok");}
 
 function coordTachesHTML(){
@@ -619,11 +672,11 @@ function coordDeptsHTML(){
   const parents=cacheDepartements.filter(d=>!d.parent),branches=cacheDepartements.filter(d=>d.parent);
   return `<div class="card"><div class="card-header"><h3>Départements & branches</h3><button class="btn btn-success btn-sm" onclick="openModalNouveauDept()">➕ Département</button></div>
   <div class="tree">${parents.map(p=>{const kids=branches.filter(b=>b.parent===p.id);return `<div class="tree-node parent"><span class="tn-name">${esc(p.nom)}</span><span class="tn-tag">${esc(p.code||'—')}</span></div>`+kids.map(k=>`<div class="tree-node child"><span class="tn-name">↳ ${esc(k.nom)}</span><span class="tn-tag">${esc(k.code||'—')}</span></div>`).join("");}).join("")}</div></div>
-  <div class="card"><div class="card-header"><h3>Délais mensuels</h3></div>
-  ${cacheDepartements.map(d=>`<div class="msg-item"><div class="mi-head"><span class="mi-from">${esc(d.nom)}</span><span class="mi-time">Code : ${esc(d.code||'—')}</span></div><div class="mi-body">${esc(d.attributions||'')}</div>
-  <div class="msg-actions"><span class="pill muted">Délai : ${cacheDelais[d.id]?('Le '+cacheDelais[d.id].jour+' du mois'):'Non défini'}</span>
+  <div class="card"><div class="card-header"><h3>Délais mensuels (par département)</h3></div>
+  ${cacheDepartements.map(d=>{const r=retardDept(d.id);return `<div class="msg-item ${r.retard?'unread':''}"><div class="mi-head"><span class="mi-from">${esc(d.nom)}</span><span class="mi-time">Code : ${esc(d.code||'—')}</span></div><div class="mi-body">${esc(d.attributions||'')}</div>
+  <div class="msg-actions"><span class="pill ${r.retard?'late':'muted'}">${r.retard?`⚠️ En retard (${r.type})`:(cacheDelais[d.id]?('Délai : Le '+cacheDelais[d.id].jour):'Non défini')}</span>
   <button class="btn btn-soft btn-sm" onclick="openModalDelai('${d.id}')">⏰ Fixer</button>
-  ${cacheDelais[d.id]?`<button class="btn btn-primary btn-sm" onclick="openModalProlonger('${d.id}')">➕ Prolonger</button>`:''}</div></div>`).join("")}</div>`;
+  ${cacheDelais[d.id]?`<button class="btn btn-primary btn-sm" onclick="openModalProlonger('${d.id}')">➕ Prolonger</button>`:''}</div></div>`;}).join("")}</div>`;
 }
 
 function coordFinancesHTML(){
@@ -638,7 +691,7 @@ function coordFinancesHTML(){
     <div class="stat-card ${solde>=0?'ok':'alert'}"><span class="ico">⚖️</span><div class="stat-value">${solde.toLocaleString('fr-FR')}</div><div class="stat-label">Solde</div></div>
   </div>
   <div class="card"><div class="card-header"><h3>💰 Finances</h3></div>
-  <p class="muted" style="margin-bottom:14px">Une dépense peut être organisationnelle (générale) ou rattachée à un département. Ajoutez budget, dépenses, entrées.</p>
+  <p class="muted" style="margin-bottom:14px">Une dépense peut être organisationnelle (générale) ou rattachée à un département.</p>
   <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-primary btn-sm" onclick="openModalBudget()">📊 Budget</button><button class="btn btn-success btn-sm" onclick="openModalEntree()">💰 Entrée</button><button class="btn btn-red btn-sm" onclick="openModalDepense()">💸 Dépense</button></div></div>
   <div class="card"><div class="card-header"><h3>Dépenses</h3></div>
   ${cacheFinances.depenses.length?cacheFinances.depenses.map(d=>`<div class="msg-item"><div class="mi-head"><span class="mi-from">${esc(d.libelle||'—')}</span><span class="mi-time">${Number(d.montant||0).toLocaleString('fr-FR')} $</span></div><div class="mi-body">${d.deptId?esc(cacheDepartements.find(x=>x.id===d.deptId)?.nom||d.deptId):'Organisation générale'} · ${fmtDate(d.date)}</div></div>`).join(""):'<div class="empty"><span class="e-ico">💸</span><p>Aucune dépense.</p></div>'}</div>`;
@@ -647,11 +700,11 @@ function coordFinancesHTML(){
 function coordSponsorsHTML(){
   const stages={"à contacter":0,"lettre déposée":0,"en attente":0,"relancé":0,"accord":0,"refus":0};
   cacheSponsors.forEach(s=>{if(stages[s.statut]!==undefined)stages[s.statut]++;});
-  const pipe=[["s1","À contacter",stages["à contacter"]],["s2","Lettre déposée",stages["lettre déposée"]],["s3","Relancé",stages["relancé"]],["s4","Accord",stages["accord"]],["s5","Refus",stages["refus"]]];
-  return `<div class="card"><div class="card-header"><h3>🎯 Pipeline des sponsors</h3><button class="btn btn-red btn-sm" onclick="openModalSponsor()">➕ Sponsor</button></div>
+  const pipe=[["s1","À contacter",stages["à contacter"]],["s2","Lettre",stages["lettre déposée"]],["s3","Relancé",stages["relancé"]],["s4","Accord",stages["accord"]],["s5","Refus",stages["refus"]]];
+  return `<div class="card"><div class="card-header"><h3>🎯 Pipeline sponsors</h3><button class="btn btn-red btn-sm" onclick="openModalSponsor()">➕ Sponsor</button></div>
   <div class="pipeline">${pipe.map(([c,l,n])=>`<div class="pipe-stage ${c}"><div class="ps-count">${n}</div><div class="ps-label">${l}</div></div>`).join("")}</div></div>
   <div class="card"><div class="card-header"><h3>Suivi des sponsors</h3></div>
-  ${cacheSponsors.length?`<div class="table-wrap"><table class="table"><thead><tr><th>Sponsor</th><th>Type</th><th>Dépôt lettre</th><th>Relance (14j)</th><th>Statut</th><th>Responsable</th><th></th></tr></thead><tbody>
+  ${cacheSponsors.length?`<div class="table-wrap"><table class="table"><thead><tr><th>Sponsor</th><th>Type</th><th>Dépôt</th><th>Relance (14j)</th><th>Statut</th><th>Responsable</th><th></th></tr></thead><tbody>
   ${cacheSponsors.map(s=>{const rel=s.dateDepot?new Date(new Date(s.dateDepot).getTime()+14*86400000).toISOString().slice(0,10):null;const ret=rel&&rel<todayISO()&&s.statut!=="accord"&&s.statut!=="refus";return `<tr><td><strong>${esc(s.nom)}</strong></td><td>${esc(s.type||'—')}</td><td>${s.dateDepot?fmtDate(s.dateDepot):'—'}</td><td>${rel?`<span class="pill ${ret?'late':'info'}">${fmtDate(rel)}${ret?' ⚠️':''}</span>`:'—'}</td><td><span class="pill ${s.statut==='accord'?'ok':s.statut==='refus'?'late':'wait'}">${esc(s.statut||'à contacter')}</span></td><td>${esc(s.responsable||'—')}</td><td><button class="btn btn-soft btn-sm" onclick="openModalSponsor('${s.id}')">✏️</button></td></tr>`;}).join("")}</tbody></table></div>`:'<div class="empty"><span class="e-ico">🎯</span><p>Aucun sponsor.</p></div>'}</div>`;
 }
 
@@ -662,15 +715,10 @@ function coordCalendrierHTML(){
   const evs=cacheProgramme.map(p=>({date:p.date,label:p.titre,type:"prog"}));
   const rdvs=cacheRDV.map(r=>({date:(r.dateHeure||"").slice(0,10),label:r.titre,type:"rdv"}));
   const all=[...evs,...rdvs];
-  let cells="";
-  const days=["Lun","Mar","Mer","Jeu","Ven","Sam","Dim"];
+  let cells="";const days=["Lun","Mar","Mer","Jeu","Ven","Sam","Dim"];
   cells+=days.map(d=>`<div class="cal-head">${d}</div>`).join("");
   for(let i=0;i<startDay;i++)cells+='<div></div>';
-  for(let d=1;d<=last.getDate();d++){
-    const iso=`${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
-    const de=all.filter(e=>e.date===iso);
-    cells+=`<div class="cal-day ${iso===todayISO()?'today':''}"><div class="cd-num">${d}</div>${de.map(e=>`<div class="${e.type==='rdv'?'cd-rdv':'cd-ev'}">${esc(e.label)}</div>`).join("")}</div>`;
-  }
+  for(let d=1;d<=last.getDate();d++){const iso=`${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;const de=all.filter(e=>e.date===iso);cells+=`<div class="cal-day ${iso===todayISO()?'today':''}"><div class="cd-num">${d}</div>${de.map(e=>`<div class="${e.type==='rdv'?'cd-rdv':'cd-ev'}">${esc(e.label)}</div>`).join("")}</div>`;}
   return `<div class="card"><div class="card-header"><h3>📅 Calendrier — ${now.toLocaleDateString('fr-FR',{month:'long',year:'numeric'})}</h3>
   <div style="display:flex;gap:8px"><button class="btn btn-red btn-sm" onclick="openModalRDV()">📌 Rendez-vous</button><button class="btn btn-primary btn-sm" onclick="openModalProgramme()">🎯 Programme</button></div></div>
   <div class="cal-grid">${cells}</div></div>
@@ -681,7 +729,7 @@ async function confirmerRDV(id){await setDoc(doc(colRDV(),id),{statut:"confirmé
 async function annulerRDV(id){await setDoc(doc(colRDV(),id),{statut:"annulé"},{merge:true});toast("Rendez-vous annulé","ok");}
 function openModalRDV(){openModal("📌 Nouveau rendez-vous",`
   <div class="form-group"><label>Titre</label><input id="rTitre" placeholder="Ex : Rencontre sponsor"></div>
-  <div class="form-group"><label>Personne / Sponsor</label><input id="rPers" placeholder="Nom"></div>
+  <div class="form-group"><label>Personne / Sponsor</label><input id="rPers"></div>
   <div class="form-row"><div class="form-group"><label>Date & heure</label><input type="datetime-local" id="rDate"></div><div class="form-group"><label>Lieu</label><input id="rLieu"></div></div>
   <div class="form-group"><label>Détails / Programme</label><textarea id="rDet"></textarea></div>
   <div id="rdvMsg" class="message"></div>`, `<button class="btn btn-soft btn-sm" onclick="closeModal()">Annuler</button><button class="btn btn-success btn-sm" onclick="creerRDV()">✓ Créer</button>`);}
@@ -693,30 +741,8 @@ function openModalProgramme(){openModal("🎯 Programme",`
   <div id="pMsg" class="message"></div>`, `<button class="btn btn-soft btn-sm" onclick="closeModal()">Annuler</button><button class="btn btn-success btn-sm" onclick="creerProgramme()">✓ Ajouter</button>`);}
 async function creerProgramme(){const titre=$("pTr").value.trim(),date=$("pDate").value,desc=$("pDesc").value.trim();if(!titre||!date)return showMsg("pMsg","Titre et date requis.","error");await setDoc(doc(colProgramme()),{titre,date,description:desc,creeLe:nowISO()});toast("Programme ajouté","ok");closeModal();}
 
-function coordPVHTML(){
-  return `<div class="card"><div class="card-header"><h3>📄 Procès-verbaux (PV)</h3><button class="btn btn-red btn-sm" onclick="openModalPV()">➕ Nouveau PV</button></div>
-  ${cachePV.length?cachePV.map(p=>`<div class="pv-item"><div class="pv-head"><span class="pv-title">${esc(p.titre)}</span><span class="pv-date">${fmtDate(p.date)}</span></div><div class="pv-body">${esc(p.contenu||'')}</div>${p.fichiers?.length?`<div style="margin-top:8px">${p.fichiers.map((f,i)=>`<span class="file-badge" onclick="ouvrirFichierPV('${p.id}','${i}')">📎 ${esc(f.nom)}</span>`).join("")}</div>`:''}</div>`).join(""):'<div class="empty"><span class="e-ico">📄</span><p>Aucun PV enregistré.</p></div>'}</div>`;
-}
-function openModalPV(){openModal("📄 Nouveau PV",`
-  <div class="form-group"><label>Titre</label><input id="pvTitre" placeholder="Ex : PV réunion du 15 mars"></div>
-  <div class="form-group"><label>Date</label><input type="date" id="pvDate" value="${todayISO()}"></div>
-  <div class="form-group"><label>Contenu</label><textarea id="pvCont" placeholder="Contenu du PV..." style="min-height:120px"></textarea></div>
-  <div class="form-group"><label>Pièce jointe (PDF max 500 Ko)</label><input type="file" id="pvFile" accept=".pdf,.doc,.docx,.txt"></div>
-  <div id="pvMsg" class="message"></div>`, `<button class="btn btn-soft btn-sm" onclick="closeModal()">Annuler</button><button class="btn btn-success btn-sm" onclick="creerPV()">✓ Enregistrer</button>`,true);}
-async function creerPV(){
-  const titre=$("pvTitre").value.trim(),date=$("pvDate").value,cont=$("pvCont").value.trim();
-  if(!titre)return showMsg("pvMsg","Titre requis.","error");
-  const fichiers=[];
-  const file=$("pvFile").files[0];
-  if(file){
-    if(file.size>500*1024)return showMsg("pvMsg","Fichier trop volumineux (max 500 Ko). Envoyez le contenu en texte, ou passez le PDF par une IA pour extraire le texte et collez-le ici.","error");
-    const b64=await fichierEnBase64(file);fichiers.push({nom:file.name,taille:file.size,type:file.type,data:b64});
-  }
-  await setDoc(doc(colPV()),{titre,date,contenu:cont,fichiers,creeLe:nowISO(),par:session.nom});
-  journaliser("pv",`PV "${titre}"`);toast("PV enregistré","ok");closeModal();
-}
 function coordJournalHTML(){
-  return `<div class="card"><div class="card-header"><h3>🕵️ Journal de supervision</h3><span class="sub">Visible uniquement par le coordonnateur</span></div><p class="muted" style="margin-bottom:14px">Actions du secrétariat et des départements. Invisible pour eux.</p>${cacheJournal.length?cacheJournal.slice(0,100).map(j=>`<div class="msg-item"><div class="mi-head"><span class="mi-from">${esc(j.action)}</span><span class="mi-time">${fmtDateTime(j.date)}</span></div><div class="mi-body">${esc(j.detail)} <span class="muted">— ${esc(j.par)}</span></div></div>`).join(""):'<div class="empty"><span class="e-ico">🕵️</span><p>Aucune action.</p></div>'}</div>`;
+  return `<div class="card"><div class="card-header"><h3>🕵️ Journal de supervision</h3><span class="sub">Visible uniquement par le coordonnateur / superviseur</span></div><p class="muted" style="margin-bottom:14px">Actions du secrétariat et des départements. Invisible pour eux.</p>${cacheJournal.length?cacheJournal.slice(0,100).map(j=>`<div class="msg-item"><div class="mi-head"><span class="mi-from">${esc(j.action)}</span><span class="mi-time">${fmtDateTime(j.date)}</span></div><div class="mi-body">${esc(j.detail)} <span class="muted">— ${esc(j.par)}</span></div></div>`).join(""):'<div class="empty"><span class="e-ico">🕵️</span><p>Aucune action.</p></div>'}</div>`;
 }
 
 /* ================= SECRÉTARIAT ================= */
@@ -727,18 +753,34 @@ function renderSecretariat(){
   c.innerHTML=`
   <div class="page-title fade-up"><div><h2>Espace Secrétariat</h2><p class="sub">Centralisation · ${anneeCourante}</p></div>
   <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-primary btn-sm" onclick="genererWordSecretariat()">📄 Word</button><button class="btn btn-soft btn-sm" onclick="openModalMessage()">✉️ Message</button></div></div>
-  <div class="grid-stats stagger"><div class="stat-card"><span class="ico">📋</span><div class="stat-value">${transmis.length}</div><div class="stat-label">Rapports reçus</div></div><div class="stat-card"><span class="ico">🏛️</span><div class="stat-value">${cacheDepartements.filter(d=>d.actif!==false).length}</div><div class="stat-label">Départements</div></div><div class="stat-card ${nonLus?'alert':'ok'}"><span class="ico">✉️</span><div class="stat-value">${nonLus}</div><div class="stat-label">Non lus</div></div></div>
+  <div class="grid-stats stagger"><div class="stat-card"><span class="ico">📋</span><div class="stat-value">${transmis.length}</div><div class="stat-label">Rapports reçus</div></div><div class="stat-card"><span class="ico">📄</span><div class="stat-value">${cachePV.length}</div><div class="stat-label">PV</div></div><div class="stat-card ${nonLus?'alert':'ok'}"><span class="ico">✉️</span><div class="stat-value">${nonLus}</div><div class="stat-label">Non lus</div></div></div>
   <div class="card"><div class="card-header"><h3>📋 Rapports transmis</h3></div>
-  ${transmis.length?transmis.map(r=>`<div class="rapport-item" id="srap-${r.id}"><div class="rapport-head" onclick="toggleRapport('srap-${r.id}')"><div class="rh-left"><span class="rh-dept">${esc(cacheDepartements.find(d=>d.id===r.deptId)?.nom||r.deptId)}</span><span class="rh-mois">${esc(moisLabel(r.mois||''))}</span></div><span class="rh-arrow">▼</span></div><div class="rapport-body">${RUBRIQUES.map((rb,i)=>`<div class="rubrique"><h5><span class="rn">${i+1}</span>${rb.label}</h5><p>${esc(r[rb.key]||'—')}</p></div>`).join("")}${r.fichiers?.length?`<div class="rubrique"><h5><span class="rn">📎</span>Fichiers</h5>${r.fichiers.map((f,i)=>`<span class="file-badge" onclick="ouvrirFichier('${r.id}','${i}')">📎 ${esc(f.nom)}</span>`).join("")}</div>`:''}</div></div>`).join(""):'<div class="empty"><span class="e-ico">📋</span><p>Aucun rapport transmis.</p></div>'}</div>`;
+  ${transmis.length?transmis.map(r=>`<div class="rapport-item" id="srap-${r.id}"><div class="rapport-head" onclick="toggleRapport('srap-${r.id}')"><div class="rh-left"><span class="rh-dept">${esc(cacheDepartements.find(d=>d.id===r.deptId)?.nom||r.deptId)}</span><span class="rh-mois">${r.type==="hebdomadaire"?('Semaine '+esc(r.semaine||'')):esc(moisLabel(r.mois||''))}</span></div><span class="rh-arrow">▼</span></div><div class="rapport-body">${RUBRIQUES.map((rb,i)=>`<div class="rubrique"><h5><span class="rn">${i+1}</span>${rb.label}</h5><p>${esc(r[rb.key]||'—')}</p></div>`).join("")}${r.fichiers?.length?`<div class="rubrique"><h5><span class="rn">📎</span>Fichiers</h5>${r.fichiers.map((f,i)=>`<span class="file-badge" onclick="ouvrirFichier('${r.id}','${i}')">📎 ${esc(f.nom)}</span>`).join("")}</div>`:''}</div></div>`).join(""):'<div class="empty"><span class="e-ico">📋</span><p>Aucun rapport transmis.</p></div>'}</div>
+  <div class="card"><div class="card-header"><h3>📄 Procès-verbaux (PV)</h3><button class="btn btn-red btn-sm" onclick="openModalPV()">➕ Nouveau PV</button></div>
+  ${cachePV.length?cachePV.map(p=>`<div class="pv-item"><div class="pv-head"><span class="pv-title">${esc(p.titre)}</span><span class="pv-date">${fmtDate(p.date)}</span></div><div class="pv-body">${esc(p.contenu||'')}</div>${p.fichiers?.length?`<div style="margin-top:8px">${p.fichiers.map((f,i)=>`<span class="file-badge" onclick="ouvrirFichierPV('${p.id}','${i}')">📎 ${esc(f.nom)}</span>`).join("")}</div>`:''}</div>`).join(""):'<div class="empty"><span class="e-ico">📄</span><p>Aucun PV.</p></div>'}</div>`;
 }
 function genererWordSecretariat(){
   const transmis=cacheRapports.filter(r=>r.statut==="transmis_secretariat"||r.statut==="valide_coordinateur");
   if(!transmis.length){toast("Aucun rapport","warn");return;}
   let html=`<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'></head><body style="font-family:Calibri,sans-serif">`;
   html+=`<h1 style="color:#0b3d91;text-align:center">RAPPORTS DES DÉPARTEMENTS</h1><p style="text-align:center">Année : ${anneeCourante}</p><hr>`;
-  transmis.forEach(r=>{const dept=cacheDepartements.find(d=>d.id===r.deptId);html+=`<h2 style="color:#c8102e">${esc(dept?.nom||r.deptId)} — ${esc(moisLabel(r.mois||''))}</h2>`;RUBRIQUES.forEach(rb=>{html+=`<h4 style="color:#0b3d91;margin-bottom:4px">${rb.label}</h4><p>${esc(r[rb.key]||'—').replace(/\n/g,'<br>')}</p>`;});html+=`<hr>`;});
+  transmis.forEach(r=>{const dept=cacheDepartements.find(d=>d.id===r.deptId);const per=r.type==="hebdomadaire"?('Semaine '+esc(r.semaine||'')):esc(moisLabel(r.mois||''));html+=`<h2 style="color:#c8102e">${esc(dept?.nom||r.deptId)} — ${per}</h2>`;RUBRIQUES.forEach(rb=>{html+=`<h4 style="color:#0b3d91;margin-bottom:4px">${rb.label}</h4><p>${esc(r[rb.key]||'—').replace(/\n/g,'<br>')}</p>`;});html+=`<hr>`;});
   html+=`</body></html>`;
   const blob=new Blob(['\ufeff',html],{type:'application/msword'});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=`Rapports_${anneeCourante}.doc`;a.click();URL.revokeObjectURL(url);toast("Word généré","ok");
+}
+function openModalPV(){openModal("📄 Nouveau PV",`
+  <div class="form-group"><label>Titre</label><input id="pvTitre" placeholder="Ex : PV réunion du 15 mars"></div>
+  <div class="form-group"><label>Date</label><input type="date" id="pvDate" value="${todayISO()}"></div>
+  <div class="form-group"><label>Contenu</label><textarea id="pvCont" placeholder="Contenu du PV..." style="min-height:120px"></textarea></div>
+  <div class="form-group"><label>Pièce jointe (PDF max 500 Ko)</label><input type="file" id="pvFile" accept=".pdf,.doc,.docx,.txt"></div>
+  <div id="pvMsg" class="message"></div>`, `<button class="btn btn-soft btn-sm" onclick="closeModal()">Annuler</button><button class="btn btn-success btn-sm" onclick="creerPV()">✓ Enregistrer</button>`,true);}
+async function creerPV(){
+  const titre=$("pvTitre").value.trim(),date=$("pvDate").value,cont=$("pvCont").value.trim();
+  if(!titre)return showMsg("pvMsg","Titre requis.","error");
+  const fichiers=[];const file=$("pvFile").files[0];
+  if(file){if(file.size>500*1024)return showMsg("pvMsg","Fichier trop volumineux (max 500 Ko). Passez le PDF par une IA pour extraire le texte et collez-le ici.","error");const b64=await fichierEnBase64(file);fichiers.push({nom:file.name,taille:file.size,type:file.type,data:b64});}
+  await setDoc(doc(colPV()),{titre,date,contenu:cont,fichiers,creeLe:nowISO(),par:session.nom});
+  journaliser("pv",`PV "${titre}"`);toast("PV enregistré","ok");closeModal();
 }
 
 /* ================= DÉPARTEMENT ================= */
@@ -752,17 +794,24 @@ function renderDept(){
   const prolong=cacheProlongations.find(p=>p.deptId===session.deptId&&p.statut==="accordee"&&p.mois===moisKey());
   const parent=dept?.parent?cacheDepartements.find(d=>d.id===dept.parent):null;
   const enfants=cacheDepartements.filter(d=>d.parent===session.deptId);
+  const r=retardDept(session.deptId);
+  const configM=cacheConfig["mensuel"]||{}, configH=cacheConfig["hebdo"]||{};
+  const campagnes= cacheCampagnes.filter(c=>c.actif&&c.depts?.includes(session.deptId));
   c.innerHTML=`
   <div class="page-title fade-up"><div><h2>${esc(dept?.nom||session.nom)}</h2><p class="sub">${esc(dept?.attributions||'')}</p></div>
   <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-primary btn-sm" onclick="openModalRapport()">📝 Rapport</button><button class="btn btn-soft btn-sm" onclick="openModalMessage()">✉️ Message</button></div></div>
-  ${parent?`<div class="dept-branch-info">🔗 <strong>Branche de ${esc(parent.nom)}</strong> — ce département est rattaché à ${esc(parent.nom)}.</div>`:''}
+  ${r.retard?`<div class="retard-banner">⚠️ Rapport en retard — ${r.type==='hebdomadaire'?'rapport hebdomadaire attendu '+r.echeance:'rapport mensuel attendu '+r.echeance}. Veuillez le soumettre ou contacter le coordonnateur.</div>`:''}
+  ${configM.actif?`<div class="dept-branch-info">📅 Rapport mensuel activé — attendu avant le <strong>${configM.jour||28}</strong> du mois.</div>`:''}
+  ${configH.actif?`<div class="dept-branch-info">📆 Rapport hebdomadaire activé — attendu avant le <strong>${["Dimanche","Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi"][configH.jour??1]}</strong> de chaque semaine.</div>`:''}
+  ${campagnes.length?`<div class="dept-branch-info">📌 Rapport(s) ponctuel(s) demandé(s) : ${campagnes.map(c=>`<strong>${esc(c.titre)}</strong> (avant ${fmtDate(c.echeance)})`).join(" · ")}</div>`:''}
+  ${parent?`<div class="dept-branch-info">🔗 <strong>Branche de ${esc(parent.nom)}</strong></div>`:''}
   ${enfants.length?`<div class="dept-branch-info">🔗 <strong>Chapeaute :</strong> ${enfants.map(e=>esc(e.nom)).join(", ")}</div>`:''}
   ${prolong?`<div class="message show success" style="margin-bottom:16px">🎁 Prolongation accordée jusqu'au ${fmtDate(prolong.nouvelleEcheance)}.</div>`:''}
   <div class="grid-stats stagger"><div class="stat-card"><span class="ico">📋</span><div class="stat-value">${mesRapports.length}</div><div class="stat-label">Rapports</div></div><div class="stat-card"><span class="ico">✅</span><div class="stat-value">${mesTaches.length}</div><div class="stat-label">Tâches</div></div><div class="stat-card ${nonLus?'alert':'ok'}"><span class="ico">✉️</span><div class="stat-value">${nonLus}</div><div class="stat-label">Non lus</div></div><div class="stat-card ${delai?'ok':''}"><span class="ico">⏰</span><div class="stat-value" style="font-size:1.2rem">${delai?('Le '+delai.jour):'—'}</div><div class="stat-label">Délai</div></div></div>
   <div class="card"><div class="card-header"><h3>✅ Tâches</h3></div>
   ${mesTaches.length?mesTaches.map(t=>{const ret=t.statut!=="validee"&&t.echeance&&t.echeance<todayISO();return `<div class="msg-item ${ret?'unread':''}"><div class="mi-head"><span class="mi-from">${esc(t.titre)}</span><span class="mi-time">${ret?'⏰ · ':''}${fmtDate(t.echeance)}</span></div><div class="mi-body">${esc(t.description||'')}</div><div class="msg-actions"><span class="pill ${t.statut==='validee'?'ok':t.statut==='terminee'?'info':'wait'}">${t.statut==='validee'?'✅':t.statut==='terminee'?'🏁':'⏳'}</span>${t.statut!=='validee'?`<button class="btn btn-soft btn-sm" onclick="marquerTacheTerminee('${t.id}')">🏁 Terminer</button>`:''}</div></div>`;}).join(""):'<div class="empty"><span class="e-ico">✅</span><p>Aucune tâche.</p></div>'}</div>
   <div class="card"><div class="card-header"><h3>📋 Mes rapports</h3></div>
-  ${mesRapports.length?mesRapports.map(r=>`<div class="rapport-item" id="drap-${r.id}"><div class="rapport-head" onclick="toggleRapport('drap-${r.id}')"><div class="rh-left"><span class="rh-dept">${esc(moisLabel(r.mois||''))}</span><span class="rh-mois">${fmtDate(r.creeLe)}</span><span class="pill ${r.statut==='en_attente_coordinateur'?'wait':r.statut==='transmis_secretariat'?'info':'ok'}">${r.statut==='en_attente_coordinateur'?'⏳':r.statut==='transmis_secretariat'?'📤':'✅'}</span></div><span class="rh-arrow">▼</span></div><div class="rapport-body">${RUBRIQUES.map((rb,i)=>`<div class="rubrique"><h5><span class="rn">${i+1}</span>${rb.label}</h5><p>${esc(r[rb.key]||'—')}</p></div>`).join("")}${r.fichiers?.length?`<div class="rubrique"><h5><span class="rn">📎</span>Fichiers</h5>${r.fichiers.map((f,i)=>`<span class="file-badge" onclick="ouvrirFichier('${r.id}','${i}')">📎 ${esc(f.nom)}</span>`).join("")}</div>`:''}</div></div>`).join(""):'<div class="empty"><span class="e-ico">📋</span><p>Aucun rapport.</p></div>'}</div>`;
+  ${mesRapports.length?mesRapports.map(r=>`<div class="rapport-item" id="drap-${r.id}"><div class="rapport-head" onclick="toggleRapport('drap-${r.id}')"><div class="rh-left"><span class="rh-dept">${r.type==="hebdomadaire"?('Semaine '+esc(r.semaine||'')):esc(moisLabel(r.mois||''))}</span><span class="rh-mois">${fmtDate(r.creeLe)}</span><span class="pill ${r.statut==='en_attente_coordinateur'?'wait':r.statut==='transmis_secretariat'?'info':'ok'}">${r.statut==='en_attente_coordinateur'?'⏳':r.statut==='transmis_secretariat'?'📤':'✅'}</span></div><span class="rh-arrow">▼</span></div><div class="rapport-body">${RUBRIQUES.map((rb,i)=>`<div class="rubrique"><h5><span class="rn">${i+1}</span>${rb.label}</h5><p>${esc(r[rb.key]||'—')}</p></div>`).join("")}${r.fichiers?.length?`<div class="rubrique"><h5><span class="rn">📎</span>Fichiers</h5>${r.fichiers.map((f,i)=>`<span class="file-badge" onclick="ouvrirFichier('${r.id}','${i}')">📎 ${esc(f.nom)}</span>`).join("")}</div>`:''}</div></div>`).join(""):'<div class="empty"><span class="e-ico">📋</span><p>Aucun rapport.</p></div>'}</div>`;
 }
 async function marquerTacheTerminee(id){await setDoc(doc(colTaches(),id),{statut:"terminee",termineLe:nowISO()},{merge:true});toast("Tâche terminée","ok");}
 
@@ -777,7 +826,7 @@ function openModal(title,body,footer,large=false){$("modalTitle").textContent=ti
 function closeModal(){$("modalOverlay").classList.remove("show");}
 
 function openModalNouveauDept(){openModal("➕ Nouveau département",`<div class="form-group"><label>Nom</label><input id="ndNom"></div><div class="form-group"><label>Code (4 chiffres)</label><input id="ndCode" maxlength="4"></div><div class="form-group"><label>Parent (optionnel)</label><select id="ndParent"><option value="">— Aucun —</option>${cacheDepartements.map(d=>`<option value="${d.id}">${esc(d.nom)}</option>`).join("")}</select></div><div class="form-group"><label>Attributions</label><textarea id="ndAttr"></textarea></div><div id="ndMsg" class="message"></div>`,`<button class="btn btn-soft btn-sm" onclick="closeModal()">Annuler</button><button class="btn btn-success btn-sm" onclick="creerDept()">✓ Créer</button>`);}
-async function creerDept(){const nom=$("ndNom").value.trim(),code=$("ndCode").value.trim(),parent=$("ndParent").value||null,attr=$("ndAttr").value.trim();if(!nom||!code)return showMsg("ndMsg","Nom et code requis.","error");if(!/^\d{4}$/.test(code))return showMsg("ndMsg","Code 4 chiffres.","error");const id=nom.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');await setDoc(doc(colDepartements(),id),{nom,code,parent,attributions:attr,actif:true,creeLe:nowISO()});journaliser("dept_cree",`${nom}`);toast("Département créé","ok");closeModal();}
+async function creerDept(){const nom=$("ndNom").value.trim(),code=$("ndCode").value.trim(),parent=$("ndParent").value||null,attr=$("ndAttr").value.trim();if(!nom||!code)return showMsg("ndMsg","Nom et code requis.","error");if(!/^\d{4}$/.test(code))return showMsg("ndMsg","Code 4 chiffres.","error");const id=nom.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');await setDoc(doc(colDepartements(),id),{nom,code,parent,attributions:attr,actif:true,creeLe:nowISO()});journaliser("dept_cree",nom);toast("Département créé","ok");closeModal();}
 
 function openModalDelai(deptId){const d=cacheDepartements.find(x=>x.id===deptId);openModal(`⏰ Délai — ${esc(d?.nom||deptId)}`,`<div class="form-group"><label>Jour limite (1-28)</label><input type="number" id="delaiJour" min="1" max="28" value="${cacheDelais[deptId]?.jour||25}"></div><div id="delaiMsg" class="message"></div>`,`<button class="btn btn-soft btn-sm" onclick="closeModal()">Annuler</button><button class="btn btn-success btn-sm" onclick="enregistrerDelai('${deptId}')">✓</button>`);}
 async function enregistrerDelai(deptId){const j=Number($("delaiJour").value);if(!j||j<1||j>28)return showMsg("delaiMsg","1-28","error");await setDoc(doc(colDelais(),deptId),{jour:j,majLe:nowISO()});journaliser("delai",`${deptId}: ${j}`);toast("Délai enregistré","ok");closeModal();}
@@ -789,7 +838,7 @@ function openModalTache(){openModal("✅ Nouvelle tâche",`<div class="form-grou
 async function creerTache(){const titre=$("tTitre").value.trim(),desc=$("tDesc").value.trim(),depts=Array.from($("tDept").selectedOptions).map(o=>o.value),ech=$("tEch").value,prio=$("tPrio").value;if(!titre||!depts.length)return showMsg("tMsg","Titre et départements requis.","error");await setDoc(doc(colTaches()),{titre,description:desc,depts,echeance:ech,priorite:prio,statut:"a_faire",creeLe:nowISO(),par:session.nom});journaliser("tache",titre);toast("Tâche assignée","ok");closeModal();}
 
 function openModalMessage(){
-  const destOpt=session.role==="coordinateur"?`<option value="tous">Tous</option>${cacheDepartements.map(d=>`<option value="${d.id}">${esc(d.nom)}</option>`).join("")}`:session.role==="secretariat"?`<option value="coordinateur">Coordonnateur</option>${cacheDepartements.filter(d=>d.id!=='secretariat').map(d=>`<option value="${d.id}">${esc(d.nom)}</option>`).join("")}`:`<option value="coordinateur">Coordonnateur</option><option value="secretariat">Secrétariat</option>`;
+  const destOpt=session.role==="coordinateur"||session.role==="superviseur"?`<option value="tous">Tous</option>${cacheDepartements.map(d=>`<option value="${d.id}">${esc(d.nom)}</option>`).join("")}`:session.role==="secretariat"?`<option value="coordinateur">Coordonnateur</option>${cacheDepartements.filter(d=>d.id!=='secretariat').map(d=>`<option value="${d.id}">${esc(d.nom)}</option>`).join("")}`:`<option value="coordinateur">Coordonnateur</option><option value="secretariat">Secrétariat</option>`;
   openModal("✉️ Nouveau message",`<div class="form-group"><label>Destinataire</label><select id="mDest">${destOpt}</select></div><div class="form-group"><label>Sujet</label><input id="mSujet"></div><div class="form-group"><label>Message</label><textarea id="mCorps"></textarea></div><div class="form-group"><label>Pièce jointe (PDF max 500 Ko)</label><input type="file" id="mFile" accept=".pdf,.doc,.docx,.txt"></div><div id="mMsg" class="message"></div>`,`<button class="btn btn-soft btn-sm" onclick="closeModal()">Annuler</button><button class="btn btn-success btn-sm" onclick="envoyerMessage()">📤 Envoyer</button>`);
 }
 async function envoyerMessage(){
@@ -797,19 +846,26 @@ async function envoyerMessage(){
   if(!corps&&!$("mFile").files[0])return showMsg("mMsg","Message vide.","error");
   const fichiers=[];const file=$("mFile").files[0];
   if(file){if(file.size>500*1024)return showMsg("mMsg","PDF trop volumineux (max 500 Ko). Passez le PDF par une IA pour extraire le texte et collez-le dans le message.","error");const b64=await fichierEnBase64(file);fichiers.push({nom:file.name,taille:file.size,type:file.type,data:b64});}
-  await setDoc(doc(colMessages()),{de:session.nom,deId:session.deptId||session.role,deRole:session.role,destinataires:[dest],sujet,corps,fichiers,date:nowISO(),lu:false});
+  await setDoc(doc(colMessages()),{de:session.role==="superviseur"?"Coordination":session.nom,deId:session.deptId||session.role,deRole:session.role,destinataires:[dest],sujet,corps,fichiers,date:nowISO(),lu:false});
   journaliser("message",`${session.nom} -> ${dest}`);toast("Message envoyé","ok");closeModal();
 }
 
-function openModalRapport(){openModal("📝 Rapport — "+moisLabel(moisKey()),`<p class="muted" style="margin-bottom:14px">Mois : <strong>${moisLabel(moisKey())}</strong></p>${RUBRIQUES.map(rb=>`<div class="form-group"><label>${rb.label}</label><textarea id="rap_${rb.key}"></textarea></div>`).join("")}<div class="form-group"><label>Pièce jointe (PDF max 500 Ko)</label><input type="file" id="rapFile" accept=".pdf,.doc,.docx,.txt"></div><div id="rapMsg" class="message"></div>`,`<button class="btn btn-soft btn-sm" onclick="closeModal()">Annuler</button><button class="btn btn-success btn-sm" onclick="soumettreRapport()">📤 Soumettre</button>`,true);}
-async function soumettreRapport(){
-  const data={deptId:session.deptId,mois:moisKey(),auteur:session.nom,creeLe:nowISO(),statut:"en_attente_coordinateur"};
+function openModalRapport(){
+  const configH=cacheConfig["hebdo"]||{}, configM=cacheConfig["mensuel"]||{};
+  const typeRapport = configH.actif ? "hebdomadaire" : "mensuel";
+  openModal("📝 Rapport",`<p class="muted" style="margin-bottom:14px">Période : <strong>${typeRapport==="hebdomadaire"?("Semaine "+semaineKey()):moisLabel(moisKey())}</strong> (${typeRapport})</p>${RUBRIQUES.map(rb=>`<div class="form-group"><label>${rb.label}</label><textarea id="rap_${rb.key}"></textarea></div>`).join("")}<div class="form-group"><label>Pièce jointe (PDF max 500 Ko)</label><input type="file" id="rapFile" accept=".pdf,.doc,.docx,.txt"></div><div id="rapMsg" class="message"></div>`,`<button class="btn btn-soft btn-sm" onclick="closeModal()">Annuler</button><button class="btn btn-success btn-sm" onclick="soumettreRapport('${typeRapport}')">📤 Soumettre</button>`,true);
+}
+async function soumettreRapport(typeRapport){
+  const configH=cacheConfig["hebdo"]||{};
+  const type=typeRapport||(configH.actif?"hebdomadaire":"mensuel");
+  const data={deptId:session.deptId,type,auteur:session.nom,creeLe:nowISO(),statut:"en_attente_coordinateur"};
+  if(type==="hebdomadaire") data.semaine=semaineKey(); else data.mois=moisKey();
   for(const rb of RUBRIQUES)data[rb.key]=$("rap_"+rb.key).value.trim();
   const fichiers=[];const file=$("rapFile").files[0];
   if(file){if(file.size>500*1024)return showMsg("rapMsg","PDF trop volumineux (max 500 Ko). Passez le PDF par une IA pour extraire le texte et collez-le dans les rubriques.","error");const b64=await fichierEnBase64(file);fichiers.push({nom:file.name,taille:file.size,type:file.type,data:b64});}
   if(!data.realisees&&!data.encours&&!fichiers.length)return showMsg("rapMsg","Renseignez au moins les réalisations ou joignez un fichier.","error");
   data.fichiers=fichiers;
-  await setDoc(doc(colRapports()),data);journaliser("rapport",`${session.nom}`);toast("Rapport soumis","ok");closeModal();
+  await setDoc(doc(colRapports()),data);journaliser("rapport",session.nom);toast("Rapport soumis","ok");closeModal();
 }
 
 function openModalSponsor(id){const s=id?cacheSponsors.find(x=>x.id===id):null;openModal(s?"✏️ Sponsor":"🎯 Nouveau sponsor",`<div class="form-group"><label>Nom</label><input id="spNom" value="${esc(s?.nom||'')}"></div><div class="form-group"><label>Type</label><select id="spType"><option ${s?.type==='sponsor'?'selected':''}>sponsor</option><option ${s?.type==='partenaire média'?'selected':''}>partenaire média</option><option ${s?.type==='partenaire institutionnel'?'selected':''}>partenaire institutionnel</option></select></div><div class="form-group"><label>Date dépôt lettre</label><input type="date" id="spDate" value="${s?.dateDepot||''}"></div><div class="form-group"><label>Statut</label><select id="spStatut">${['à contacter','lettre déposée','en attente','relancé','accord','refus'].map(x=>`<option ${s?.statut===x?'selected':''}>${x}</option>`).join("")}</select></div><div class="form-group"><label>Responsable</label><input id="spResp" value="${esc(s?.responsable||'')}"></div><div id="spMsg" class="message"></div>`,`<button class="btn btn-soft btn-sm" onclick="closeModal()">Annuler</button><button class="btn btn-success btn-sm" onclick="sauverSponsor('${id||''}')">✓</button>`);}
@@ -822,7 +878,6 @@ async function sauverDepense(){await setDoc(doc(colDepenses()),{libelle:$("dLib"
 function openModalEntree(){openModal("💰 Entrée",`<div class="form-group"><label>Source</label><input id="eLib"></div><div class="form-group"><label>Montant</label><input type="number" id="eMontant"></div><div id="eMsg" class="message"></div>`,`<button class="btn btn-soft btn-sm" onclick="closeModal()">Annuler</button><button class="btn btn-success btn-sm" onclick="sauverEntree()">✓</button>`);}
 async function sauverEntree(){await setDoc(doc(colEntrees()),{source:$("eLib").value.trim(),montant:Number($("eMontant").value)||0,date:nowISO()});toast("Entrée ajoutée","ok");closeModal();}
 
-/* ================= EXPORTS GLOBAUX ================= */
 Object.assign(window,{
   toggleRapport,transmettreRapport,validerRapport,validerTache,supprimerTache,marquerTacheTerminee,
   marquerLu,supprimerMessage,repondreMessage,envoyerReponse,
@@ -831,7 +886,7 @@ Object.assign(window,{
   openModalTache,creerTache,openModalMessage,envoyerMessage,
   openModalRapport,soumettreRapport,openModalSponsor,sauverSponsor,
   openModalBudget,sauverBudget,openModalDepense,sauverDepense,openModalEntree,sauverEntree,
-  toggleMensuel,openModalCampagne,creerCampagne,annulerCampagne,
+  sauverJourMensuel,toggleMensuel,sauverJourHebdo,toggleHebdo,openModalCampagne,creerCampagne,annulerCampagne,
   confirmerRDV,annulerRDV,openModalRDV,creerRDV,openModalProgramme,creerProgramme,
   openModalPV,creerPV,ouvrirFichier,ouvrirFichierMsg,ouvrirFichierPV,
   genererWordSecretariat
