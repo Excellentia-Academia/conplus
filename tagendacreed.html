@@ -3,415 +3,566 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Agenda de Credo</title>
+<title>Agenda de Credo · 2050</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root{
-    --bg:#f5f6fb;
-    --bg-grad:
-      radial-gradient(1200px 700px at 8% -5%, #e0e7ff 0%, transparent 55%),
-      radial-gradient(1000px 600px at 100% 0%, #fae8ff 0%, transparent 50%),
-      radial-gradient(900px 500px at 50% 110%, #dbeafe 0%, transparent 60%),
-      #f5f6fb;
-    --card:#ffffff;
-    --card-2:#fbfcff;
-    --glass:rgba(255,255,255,.72);
-    --text:#0b1220;
-    --text-2:#475569;
-    --muted:#64748b;
-    --border:#e5e9f2;
-    --border-2:#eef2f9;
-    --accent:#6366f1;
-    --accent-2:#8b5cf6;
+    --bg:#03040a;
+    --bg-2:#080a14;
+    --text:#f4f6ff;
+    --text-2:#b8c0e0;
+    --muted:#6b7299;
+    --border:rgba(255,255,255,.08);
+    --border-2:rgba(255,255,255,.04);
+    --glass:rgba(16,20,36,.6);
+    --glass-2:rgba(26,32,56,.45);
+    --accent:#a855f7;
+    --accent-2:#06b6d4;
     --accent-3:#ec4899;
-    --accent-soft:#eef2ff;
-    --high:#ef4444;
+    --accent-glow:rgba(168,85,247,.5);
+    --high:#f43f5e;
     --med:#f59e0b;
     --low:#10b981;
-    --event:#0ea5e9;
-    --event-soft:#e0f2fe;
-    --shadow-xs:0 1px 2px rgba(11,18,32,.05);
-    --shadow-sm:0 2px 8px rgba(11,18,32,.06);
-    --shadow:0 10px 30px rgba(11,18,32,.08);
-    --shadow-lg:0 24px 60px rgba(11,18,32,.16);
-    --shadow-accent:0 18px 40px rgba(99,102,241,.35);
-    --radius:18px;
-    --radius-sm:12px;
-  }
-  [data-theme="dark"]{
-    --bg-grad:
-      radial-gradient(1200px 700px at 8% -5%, #1e1b4b 0%, transparent 55%),
-      radial-gradient(1000px 600px at 100% 0%, #3b0764 0%, transparent 50%),
-      radial-gradient(900px 500px at 50% 110%, #0c2a3a 0%, transparent 60%),
-      #0a0c13;
-    --card:#11141c;
-    --card-2:#151926;
-    --glass:rgba(17,20,28,.7);
-    --text:#e8ebf3;
-    --text-2:#b6bccb;
-    --muted:#8b93a7;
-    --border:#232838;
-    --border-2:#1b2030;
-    --accent:#818cf8;
-    --accent-2:#a78bfa;
-    --accent-3:#f472b6;
-    --accent-soft:#1e1b4b;
-    --event:#38bdf8;
-    --event-soft:#0c2a3a;
-    --shadow-xs:0 1px 2px rgba(0,0,0,.4);
-    --shadow-sm:0 2px 8px rgba(0,0,0,.45);
-    --shadow:0 10px 30px rgba(0,0,0,.55);
-    --shadow-lg:0 24px 60px rgba(0,0,0,.65);
-    --shadow-accent:0 18px 40px rgba(129,140,248,.35);
+    --event:#06b6d4;
+    --event-glow:rgba(6,182,212,.45);
+    --shadow-sm:0 2px 8px rgba(0,0,0,.4);
+    --shadow:0 12px 32px rgba(0,0,0,.55);
+    --shadow-lg:0 32px 80px rgba(0,0,0,.75);
+    --radius:20px;
   }
   *{box-sizing:border-box;margin:0;padding:0}
   html,body{height:100%}
   body{
-    font-family:'Inter',system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-    background:var(--bg-grad);
-    background-attachment:fixed;
+    font-family:'Inter',system-ui,-apple-system,sans-serif;
+    background:var(--bg);
     color:var(--text);
     min-height:100vh;
     -webkit-font-smoothing:antialiased;
-    transition:background .3s,color .3s;
+    overflow-x:hidden;
+    position:relative;
   }
+  body::before{
+    content:"";
+    position:fixed; inset:-50%;
+    background:
+      radial-gradient(circle at 20% 30%, rgba(168,85,247,.3), transparent 40%),
+      radial-gradient(circle at 80% 70%, rgba(6,182,212,.25), transparent 45%),
+      radial-gradient(circle at 50% 50%, rgba(236,72,153,.18), transparent 50%);
+    animation:bgMove 30s ease-in-out infinite;
+    z-index:-2;
+    filter:blur(70px);
+  }
+  body::after{
+    content:"";
+    position:fixed; inset:0;
+    background:
+      radial-gradient(circle at 50% 0%, rgba(168,85,247,.1), transparent 60%),
+      linear-gradient(180deg, transparent 0%, rgba(3,4,10,.7) 100%);
+    z-index:-1;
+    pointer-events:none;
+  }
+  @keyframes bgMove{
+    0%,100%{transform:rotate(0deg) scale(1)}
+    50%{transform:rotate(180deg) scale(1.15)}
+  }
+  @keyframes fadeUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+  @keyframes pulseGlow{0%,100%{box-shadow:0 0 20px var(--accent-glow)}50%{box-shadow:0 0 40px var(--accent-glow), 0 0 60px var(--accent-glow)}}
+  @keyframes shimmer{0%{background-position:-200% 0}100%{background-position:200% 0}}
+  @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+  @keyframes gridPulse{0%,100%{opacity:.3}50%{opacity:.5}}
 
-  /* ===== HEADER ===== */
+  /* HEADER FUTURISTE */
   header{
     position:sticky; top:0; z-index:50;
-    backdrop-filter:blur(20px) saturate(160%);
-    -webkit-backdrop-filter:blur(20px) saturate(160%);
-    background:var(--glass);
+    backdrop-filter:blur(28px) saturate(200%);
+    -webkit-backdrop-filter:blur(28px) saturate(200%);
+    background:rgba(8,10,20,.7);
     border-bottom:1px solid var(--border);
-    padding:16px 24px;
-    display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap;
+    padding:18px 30px;
+    display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;
+    animation:fadeIn .6s ease;
   }
-  .brand{display:flex; align-items:center; gap:12px}
+  .brand{display:flex; align-items:center; gap:14px}
   .brand-logo{
-    width:42px;height:42px;border-radius:12px;
-    background:linear-gradient(135deg,var(--accent),var(--accent-2) 55%,var(--accent-3));
-    display:grid;place-items:center;color:#fff;font-weight:900;font-size:20px;
-    box-shadow:var(--shadow-accent);
+    width:48px;height:48px;border-radius:14px;
+    background:linear-gradient(135deg,var(--accent) 0%,var(--accent-3) 50%,var(--accent-2) 100%);
+    display:grid;place-items:center;color:#fff;font-weight:900;font-size:22px;
+    font-family:'Space Grotesk',sans-serif;
+    box-shadow:0 0 28px var(--accent-glow), inset 0 0 20px rgba(255,255,255,.25);
+    animation:pulseGlow 3s ease-in-out infinite;
+    position:relative;
   }
-  .brand h1{font-size:1.08rem; font-weight:800; letter-spacing:-.015em}
-  .brand small{display:block; font-size:.72rem; color:var(--muted); font-weight:500}
-  .nav{display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+  .brand-logo::after{
+    content:""; position:absolute; inset:2px; border-radius:12px;
+    border:1px solid rgba(255,255,255,.25);
+    pointer-events:none;
+  }
+  .brand h1{
+    font-family:'Space Grotesk',sans-serif;
+    font-size:1.2rem; font-weight:800; letter-spacing:-.02em;
+    background:linear-gradient(135deg,#fff 0%,#c4b5fd 50%,#67e8f9 100%);
+    -webkit-background-clip:text; background-clip:text;
+    -webkit-text-fill-color:transparent;
+  }
+  .brand small{display:block; font-size:.72rem; color:var(--muted); font-weight:600; margin-top:2px; letter-spacing:.05em}
+  .nav{display:flex; align-items:center; gap:10px; flex-wrap:wrap}
   .week-label{
-    font-weight:700; font-size:.92rem; min-width:210px; text-align:center;
-    padding:8px 14px; border-radius:12px;
-    background:var(--card-2); border:1px solid var(--border);
-    box-shadow:var(--shadow-xs);
+    font-weight:700; font-size:.9rem; min-width:230px; text-align:center;
+    padding:11px 18px; border-radius:14px;
+    background:var(--glass); border:1px solid var(--border);
+    backdrop-filter:blur(14px);
+    font-family:'Space Grotesk',sans-serif;
+    box-shadow:var(--shadow-sm), inset 0 1px 0 rgba(255,255,255,.06);
+    color:var(--text);
   }
   button{
-    cursor:pointer; border:1px solid var(--border); background:var(--card);
-    color:var(--text); padding:10px 16px; border-radius:12px;
+    cursor:pointer; border:1px solid var(--border); background:var(--glass);
+    color:var(--text); padding:11px 18px; border-radius:12px;
     font-size:.88rem; font-weight:600; font-family:inherit;
-    transition:all .2s cubic-bezier(.2,.9,.3,1.2);
-    display:inline-flex; align-items:center; gap:6px;
-    box-shadow:var(--shadow-xs);
+    transition:all .25s cubic-bezier(.2,.9,.3,1.2);
+    display:inline-flex; align-items:center; gap:8px;
+    backdrop-filter:blur(14px);
+    box-shadow:var(--shadow-sm);
   }
-  button:hover{transform:translateY(-1px); box-shadow:var(--shadow-sm); border-color:var(--accent); color:var(--accent)}
+  button:hover{
+    transform:translateY(-2px);
+    border-color:var(--accent);
+    box-shadow:0 8px 24px var(--accent-glow);
+    color:#fff;
+    background:var(--glass-2);
+  }
   button:active{transform:translateY(0)}
   button.primary{
-    background:linear-gradient(135deg,var(--accent),var(--accent-2));
+    background:linear-gradient(135deg,var(--accent),var(--accent-3));
     color:#fff; border-color:transparent;
-    box-shadow:var(--shadow-accent);
+    box-shadow:0 8px 24px var(--accent-glow);
   }
-  button.primary:hover{filter:brightness(1.08); color:#fff}
-  button.event{background:linear-gradient(135deg,#0ea5e9,#38bdf8); color:#fff; border-color:transparent; box-shadow:0 12px 28px rgba(14,165,233,.35)}
-  button.event:hover{filter:brightness(1.08); color:#fff}
-  button.icon{padding:10px 12px}
-  main{padding:28px; max-width:1480px; margin:0 auto}
+  button.primary:hover{filter:brightness(1.15); box-shadow:0 12px 32px var(--accent-glow)}
+  button.event{
+    background:linear-gradient(135deg,var(--accent-2),#0891b2);
+    color:#fff; border-color:transparent;
+    box-shadow:0 8px 24px var(--event-glow);
+  }
+  button.event:hover{filter:brightness(1.15); box-shadow:0 12px 32px var(--event-glow)}
+  button.icon{padding:11px 13px}
+  main{padding:34px 30px; max-width:1600px; margin:0 auto; position:relative}
 
-  /* ===== TOOLBAR ===== */
+  /* HERO */
+  .hero{
+    position:relative;
+    background:linear-gradient(135deg, rgba(168,85,247,.22) 0%, rgba(6,182,212,.18) 50%, rgba(236,72,153,.22) 100%);
+    border:1px solid rgba(255,255,255,.14);
+    border-radius:26px;
+    padding:38px 42px;
+    margin-bottom:26px;
+    backdrop-filter:blur(24px);
+    box-shadow:0 28px 72px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.12);
+    animation:fadeUp .6s ease;
+    overflow:hidden;
+  }
+  .hero::before{
+    content:""; position:absolute; top:-50%; right:-20%; width:460px; height:460px;
+    background:radial-gradient(circle, var(--accent-glow), transparent 70%);
+    filter:blur(70px); pointer-events:none;
+  }
+  .hero::after{
+    content:""; position:absolute; bottom:-50%; left:-10%; width:380px; height:380px;
+    background:radial-gradient(circle, var(--event-glow), transparent 70%);
+    filter:blur(70px); pointer-events:none;
+  }
+  .hero-header{display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; position:relative}
+  .hero-day-name{
+    font-family:'Space Grotesk',sans-serif;
+    font-size:2.8rem; font-weight:800; letter-spacing:-.03em;
+    background:linear-gradient(135deg,#fff 0%,#a5b4fc 50%,#67e8f9 100%);
+    -webkit-background-clip:text; background-clip:text;
+    -webkit-text-fill-color:transparent;
+    line-height:1;
+  }
+  .hero-date{
+    font-size:1rem; color:var(--text-2); font-weight:600;
+    padding:10px 18px; border-radius:12px;
+    background:rgba(255,255,255,.08); border:1px solid var(--border);
+    backdrop-filter:blur(12px);
+  }
+  .hero-content{margin-top:22px; position:relative; display:flex; flex-direction:column; gap:12px}
+
+  /* OBJECTIF */
+  .goal-card{
+    position:relative; overflow:hidden;
+    background:linear-gradient(135deg, var(--accent) 0%, var(--accent-3) 50%, var(--accent-2) 100%);
+    color:#fff; border-radius:24px;
+    padding:30px 32px; margin-bottom:26px;
+    box-shadow:0 28px 72px rgba(168,85,247,.4), inset 0 1px 0 rgba(255,255,255,.25);
+    display:flex; flex-direction:column; gap:16px;
+    animation:fadeUp .7s ease;
+  }
+  .goal-card::before{
+    content:""; position:absolute; inset:0;
+    background:linear-gradient(120deg, transparent 0%, rgba(255,255,255,.18) 50%, transparent 100%);
+    background-size:200% 100%; animation:shimmer 8s infinite linear;
+    pointer-events:none;
+  }
+  .goal-header{display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; position:relative}
+  .goal-title{
+    font-family:'Space Grotesk',sans-serif;
+    font-size:.78rem; font-weight:800; letter-spacing:.15em; text-transform:uppercase; opacity:.95;
+    display:flex; align-items:center; gap:8px;
+  }
+  .goal-body{font-size:1.3rem; font-weight:800; line-height:1.35; position:relative; text-shadow:0 2px 10px rgba(0,0,0,.2)}
+  .goal-period{font-size:.78rem; opacity:.9; font-weight:700; letter-spacing:.05em}
+  .goal-msg{
+    background:rgba(0,0,0,.3);
+    border:1px solid rgba(255,255,255,.22);
+    border-radius:16px; padding:20px 22px;
+    font-size:.96rem; line-height:1.6; font-weight:500;
+    display:flex; flex-direction:column; gap:10px;
+    position:relative; backdrop-filter:blur(10px);
+  }
+  .goal-msg .day{
+    font-family:'Space Grotesk',sans-serif;
+    font-size:.72rem; font-weight:800; letter-spacing:.15em; text-transform:uppercase; opacity:.9;
+  }
+  .goal-msg.locked{filter:blur(10px); user-select:none}
+  .goal-unlock{display:flex; gap:10px; align-items:center; margin-top:4px; position:relative; flex-wrap:wrap}
+  .goal-unlock input{
+    padding:12px 16px; border-radius:12px; border:1px solid rgba(255,255,255,.25);
+    background:rgba(0,0,0,.35); color:#fff; font-size:1rem;
+    font-family:inherit; font-weight:800; width:140px; text-align:center;
+    letter-spacing:.25em;
+  }
+  .goal-unlock input::placeholder{color:rgba(255,255,255,.5)}
+  .goal-unlock input:focus{outline:none; border-color:#fff; background:rgba(0,0,0,.5); box-shadow:0 0 0 4px rgba(255,255,255,.18)}
+  .goal-unlock button{
+    background:rgba(255,255,255,.28); color:#fff; border:1px solid rgba(255,255,255,.35);
+    padding:12px 20px; font-size:.88rem; font-weight:700; box-shadow:none;
+  }
+  .goal-unlock button:hover{background:rgba(255,255,255,.45); color:#fff}
+  .goal-unlock .err{font-size:.82rem; color:#fecaca; font-weight:700}
+
+  /* TOOLBAR */
   .toolbar{
-    display:flex; gap:10px; flex-wrap:wrap; margin-bottom:22px;
+    display:flex; gap:12px; flex-wrap:wrap; margin-bottom:26px;
     align-items:center;
-    background:var(--card); border:1px solid var(--border);
-    padding:14px; border-radius:var(--radius); box-shadow:var(--shadow-sm);
+    background:var(--glass); border:1px solid var(--border);
+    padding:16px; border-radius:var(--radius);
+    backdrop-filter:blur(22px);
+    box-shadow:var(--shadow);
+    animation:fadeUp .8s ease;
   }
   .toolbar input[type="search"], .toolbar select{
-    padding:10px 14px; border-radius:12px; border:1px solid var(--border);
-    background:var(--card-2); color:var(--text); font-size:.88rem;
+    padding:11px 16px; border-radius:12px; border:1px solid var(--border);
+    background:rgba(0,0,0,.4); color:var(--text); font-size:.88rem;
     font-family:inherit; font-weight:500;
     transition:all .2s;
+    backdrop-filter:blur(14px);
   }
   .toolbar input[type="search"]{min-width:240px}
   .toolbar input:focus, .toolbar select:focus{
     outline:none; border-color:var(--accent);
-    box-shadow:0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent);
+    box-shadow:0 0 0 4px var(--accent-glow);
   }
 
-  /* ===== GOAL CARD ===== */
-  .goal-card{
-    position:relative; overflow:hidden;
-    background:linear-gradient(135deg,var(--accent) 0%,var(--accent-2) 55%,var(--accent-3) 110%);
-    color:#fff; border-radius:var(--radius);
-    padding:24px 26px; margin-bottom:22px;
-    box-shadow:var(--shadow-accent);
-    display:flex; flex-direction:column; gap:14px;
-  }
-  .goal-card::before{
-    content:""; position:absolute; inset:-40% -10% auto auto; width:340px; height:340px;
-    background:radial-gradient(circle,rgba(255,255,255,.22),transparent 60%);
-    pointer-events:none;
-  }
-  .goal-header{display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; position:relative}
-  .goal-title{font-size:.78rem; font-weight:900; letter-spacing:.1em; text-transform:uppercase; opacity:.9}
-  .goal-body{font-size:1.12rem; font-weight:800; line-height:1.4; position:relative}
-  .goal-period{font-size:.78rem; opacity:.85; font-weight:700}
-  .goal-msg{
-    background:rgba(255,255,255,.18);
-    border:1px solid rgba(255,255,255,.22);
-    border-radius:14px; padding:16px 18px;
-    font-size:.92rem; line-height:1.55; font-weight:600;
-    display:flex; flex-direction:column; gap:8px;
-    position:relative; backdrop-filter:blur(6px);
-  }
-  .goal-msg .day{font-size:.72rem; font-weight:900; letter-spacing:.1em; text-transform:uppercase; opacity:.9}
-  .goal-msg.locked{filter:blur(5px); user-select:none}
-  .goal-unlock{display:flex; gap:10px; align-items:center; margin-top:4px; position:relative}
-  .goal-unlock input{
-    padding:10px 14px; border-radius:10px; border:none;
-    background:rgba(255,255,255,.25); color:#fff; font-size:.92rem;
-    font-family:inherit; font-weight:700; width:120px; text-align:center;
-    letter-spacing:.2em;
-  }
-  .goal-unlock input::placeholder{color:rgba(255,255,255,.6)}
-  .goal-unlock input:focus{outline:none; background:rgba(255,255,255,.35)}
-  .goal-unlock button{
-    background:rgba(255,255,255,.25); color:#fff; border:none;
-    padding:10px 16px; font-size:.84rem; box-shadow:none;
-  }
-  .goal-unlock button:hover{background:rgba(255,255,255,.4); color:#fff}
-  .goal-unlock .err{font-size:.78rem; color:#fecaca; font-weight:700}
-
-  /* ===== UPCOMING ===== */
+  /* UPCOMING */
   .upcoming{
-    background:var(--card); border:1px solid var(--border);
-    border-radius:var(--radius); padding:18px 20px; margin-bottom:22px;
-    box-shadow:var(--shadow-sm);
+    background:var(--glass); border:1px solid var(--border);
+    border-radius:var(--radius); padding:24px 26px; margin-bottom:26px;
+    box-shadow:var(--shadow);
+    backdrop-filter:blur(22px);
+    animation:fadeUp .9s ease;
   }
-  .upcoming h2{font-size:.92rem; font-weight:800; margin-bottom:14px; display:flex; align-items:center; gap:8px}
+  .upcoming h2{
+    font-family:'Space Grotesk',sans-serif;
+    font-size:.95rem; font-weight:800; margin-bottom:16px;
+    display:flex; align-items:center; gap:10px;
+    color:var(--text);
+  }
   .upcoming-list{display:flex; flex-direction:column; gap:10px}
   .upcoming-item{
-    display:flex; gap:14px; align-items:center; font-size:.88rem;
-    padding:12px 14px; border-radius:12px;
-    background:var(--event-soft);
+    display:flex; gap:14px; align-items:center; font-size:.9rem;
+    padding:14px 16px; border-radius:14px;
+    background:linear-gradient(135deg, rgba(6,182,212,.18), rgba(6,182,212,.05));
     border-left:4px solid var(--event);
-    transition:transform .2s;
+    transition:transform .25s, box-shadow .25s;
+    box-shadow:0 4px 12px rgba(0,0,0,.35);
   }
-  .upcoming-item:hover{transform:translateX(4px)}
-  .upcoming-item .when{font-weight:800; min-width:140px; color:var(--event)}
+  .upcoming-item:hover{transform:translateX(6px); box-shadow:0 8px 24px var(--event-glow)}
+  .upcoming-item .when{font-weight:800; min-width:160px; color:var(--event); font-family:'Space Grotesk',sans-serif}
   .upcoming-item .what{flex:1; font-weight:600}
   .upcoming-item .where{display:block; color:var(--muted); font-size:.78rem; font-weight:500; margin-top:3px}
-  .upcoming-empty{color:var(--muted); font-size:.84rem; font-style:italic; padding:6px 0}
+  .upcoming-empty{color:var(--muted); font-size:.86rem; font-style:italic; padding:8px 0}
 
-  /* ===== PROGRESS ===== */
+  /* PROGRESS */
   .progress-wrap{
-    background:var(--card); border:1px solid var(--border);
-    border-radius:var(--radius); padding:16px 18px; margin-bottom:22px;
-    box-shadow:var(--shadow-sm);
+    background:var(--glass); border:1px solid var(--border);
+    border-radius:var(--radius); padding:22px 24px; margin-bottom:26px;
+    box-shadow:var(--shadow);
+    backdrop-filter:blur(22px);
+    animation:fadeUp 1s ease;
   }
-  .progress-top{display:flex; justify-content:space-between; align-items:baseline; margin-bottom:10px}
-  .progress-title{font-size:.84rem; font-weight:800; color:var(--text-2)}
-  .progress-text{font-size:.82rem; color:var(--muted); font-weight:500}
-  .progress-bar{height:12px; background:var(--border-2); border-radius:99px; overflow:hidden}
+  .progress-top{display:flex; justify-content:space-between; align-items:baseline; margin-bottom:12px}
+  .progress-title{font-family:'Space Grotesk',sans-serif; font-size:.88rem; font-weight:800; color:var(--text-2); letter-spacing:.03em}
+  .progress-text{font-size:.84rem; color:var(--muted); font-weight:600}
+  .progress-bar{height:14px; background:rgba(0,0,0,.5); border-radius:99px; overflow:hidden; border:1px solid var(--border); position:relative}
   .progress-fill{
     height:100%;
-    background:linear-gradient(90deg,var(--accent),var(--accent-2),var(--accent-3));
-    transition:width .5s cubic-bezier(.2,.9,.3,1.2);
+    background:linear-gradient(90deg,var(--accent) 0%,var(--accent-3) 50%,var(--accent-2) 100%);
+    transition:width .6s cubic-bezier(.2,.9,.3,1.2);
     border-radius:99px;
+    position:relative;
+    box-shadow:0 0 20px var(--accent-glow);
+  }
+  .progress-fill::after{
+    content:""; position:absolute; inset:0;
+    background:linear-gradient(90deg, transparent, rgba(255,255,255,.35), transparent);
+    background-size:200% 100%; animation:shimmer 2s infinite;
   }
 
-  /* ===== WEEK GRID ===== */
-  .week-grid{display:grid; grid-template-columns:repeat(7,1fr); gap:14px}
+  /* WEEK GRID */
+  .week-grid{display:grid; grid-template-columns:repeat(7,1fr); gap:16px}
   .day{
-    background:var(--card); border:1px solid var(--border);
-    border-radius:var(--radius); padding:14px;
-    min-height:250px; box-shadow:var(--shadow-sm);
+    background:var(--glass); border:1px solid var(--border);
+    border-radius:var(--radius); padding:16px;
+    min-height:300px; box-shadow:var(--shadow-sm);
     display:flex; flex-direction:column; gap:12px;
-    transition:box-shadow .25s, transform .25s, border-color .25s;
+    backdrop-filter:blur(18px);
+    transition:all .35s cubic-bezier(.2,.9,.3,1.2);
+    animation:fadeUp .5s ease backwards;
   }
-  .day:hover{box-shadow:var(--shadow); transform:translateY(-2px)}
+  .day:nth-child(1){animation-delay:.05s}
+  .day:nth-child(2){animation-delay:.1s}
+  .day:nth-child(3){animation-delay:.15s}
+  .day:nth-child(4){animation-delay:.2s}
+  .day:nth-child(5){animation-delay:.25s}
+  .day:nth-child(6){animation-delay:.3s}
+  .day:nth-child(7){animation-delay:.35s}
+  .day:hover{transform:translateY(-5px); box-shadow:var(--shadow); border-color:rgba(255,255,255,.18)}
   .day.today{
     border-color:var(--accent);
-    box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent), var(--shadow);
+    background:linear-gradient(135deg, rgba(168,85,247,.22), rgba(168,85,247,.06));
+    box-shadow:0 0 0 2px var(--accent), 0 20px 48px var(--accent-glow);
   }
-  .day-header{display:flex; justify-content:space-between; align-items:baseline; padding-bottom:10px; border-bottom:1px solid var(--border-2)}
-  .day-name{font-weight:900; font-size:.84rem; text-transform:uppercase; letter-spacing:.06em; color:var(--text-2)}
-  .day.today .day-name{color:var(--accent)}
+  .day-header{display:flex; justify-content:space-between; align-items:baseline; padding-bottom:12px; border-bottom:1px solid var(--border-2)}
+  .day-name{
+    font-family:'Space Grotesk',sans-serif;
+    font-weight:800; font-size:.82rem; text-transform:uppercase; letter-spacing:.08em; color:var(--text-2);
+  }
+  .day.today .day-name{color:var(--accent); text-shadow:0 0 14px var(--accent-glow)}
   .day-date{font-size:.78rem; color:var(--muted); font-weight:700}
-  .tasks{display:flex; flex-direction:column; gap:9px; flex:1}
+  .tasks{display:flex; flex-direction:column; gap:10px; flex:1}
 
-  /* ===== TASK CARDS ===== */
+  /* TASK */
   .task{
     border-left:4px solid var(--accent);
-    background:var(--card-2);
-    border-radius:12px; padding:11px 12px;
-    font-size:.85rem;
-    display:flex; flex-direction:column; gap:6px;
+    background:rgba(0,0,0,.4);
+    border-radius:12px; padding:12px 14px;
+    font-size:.86rem;
+    display:flex; flex-direction:column; gap:7px;
     cursor:pointer;
-    transition:transform .15s, box-shadow .2s;
-    box-shadow:var(--shadow-xs);
+    transition:transform .2s, box-shadow .25s, background .2s;
+    box-shadow:0 2px 8px rgba(0,0,0,.35);
+    backdrop-filter:blur(10px);
   }
-  .task:hover{transform:translateY(-1px); box-shadow:var(--shadow-sm)}
-  .task.done{opacity:.55; text-decoration:line-through}
-  .task.late{border-left-color:var(--high)}
+  .task:hover{transform:translateY(-2px); box-shadow:0 8px 24px rgba(0,0,0,.45); background:rgba(0,0,0,.55)}
+  .task.done{opacity:.5; text-decoration:line-through}
+  .task.late{border-left-color:var(--high); box-shadow:0 0 14px rgba(244,63,94,.35)}
   .task.p-high{border-left-color:var(--high)}
   .task.p-med{border-left-color:var(--med)}
   .task.p-low{border-left-color:var(--low)}
-  .task.event-item{border-left-color:var(--event); background:var(--event-soft)}
-  .task-title{font-weight:700; word-break:break-word; line-height:1.4}
-  .task-meta{font-size:.74rem; color:var(--muted); display:flex; gap:8px; flex-wrap:wrap; font-weight:500}
+  .task.event-item{
+    border-left-color:var(--event);
+    background:linear-gradient(135deg, rgba(6,182,212,.22), rgba(6,182,212,.08));
+    box-shadow:0 0 14px var(--event-glow);
+  }
+  .task-title{font-weight:700; word-break:break-word; line-height:1.45}
+  .task-meta{font-size:.74rem; color:var(--text-2); display:flex; gap:8px; flex-wrap:wrap; font-weight:500}
   .task-actions{display:flex; gap:5px; margin-top:2px}
-  .task-actions button{padding:4px 8px; font-size:.72rem; border-radius:8px; box-shadow:none}
-  .empty{color:var(--muted); font-size:.82rem; font-style:italic; text-align:center; padding:14px 0}
+  .task-actions button{padding:4px 8px; font-size:.7rem; border-radius:8px; box-shadow:none; background:rgba(255,255,255,.08); border-color:var(--border)}
+  .empty{color:var(--muted); font-size:.82rem; font-style:italic; text-align:center; padding:18px 0}
   .add-row{display:flex; gap:6px; margin-top:auto}
   .add-btn{
-    flex:1; padding:8px; border-radius:10px; border:1px dashed var(--border);
+    flex:1; padding:9px; border-radius:10px; border:1px dashed var(--border);
     background:transparent; color:var(--muted); font-size:.78rem; font-weight:700;
     box-shadow:none;
+    transition:all .25s;
   }
-  .add-btn:hover{background:var(--accent); color:#fff; border-color:var(--accent); border-style:solid}
-  .add-btn.event-add:hover{background:var(--event); border-color:var(--event)}
+  .add-btn:hover{background:var(--accent); color:#fff; border-color:var(--accent); border-style:solid; box-shadow:0 4px 14px var(--accent-glow); transform:translateY(-1px)}
+  .add-btn.event-add:hover{background:var(--event); border-color:var(--event); box-shadow:0 4px 14px var(--event-glow)}
 
-  /* ===== MODAL ===== */
+  /* MODAL */
   .modal-overlay{
     position:fixed; inset:0; z-index:100;
-    background:rgba(11,18,32,.6);
-    backdrop-filter:blur(8px);
+    background:rgba(0,0,0,.8);
+    backdrop-filter:blur(14px);
     display:none; align-items:center; justify-content:center; padding:16px;
-    animation:fadeIn .2s ease;
+    animation:fadeIn .25s ease;
   }
   .modal-overlay.open{display:flex}
-  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
   .modal{
-    background:var(--card); border-radius:22px; padding:26px;
-    width:100%; max-width:480px;
-    box-shadow:var(--shadow-lg);
+    background:linear-gradient(135deg, rgba(16,20,36,.97), rgba(26,32,56,.97));
+    border:1px solid rgba(255,255,255,.14);
+    border-radius:26px; padding:30px;
+    width:100%; max-width:510px;
+    box-shadow:var(--shadow-lg), inset 0 1px 0 rgba(255,255,255,.12);
     max-height:92vh; overflow-y:auto;
-    animation:slideUp .25s cubic-bezier(.2,.9,.3,1.2);
+    animation:fadeUp .3s cubic-bezier(.2,.9,.3,1.2);
+    backdrop-filter:blur(28px);
   }
-  @keyframes slideUp{from{opacity:0; transform:translateY(14px) scale(.97)}to{opacity:1; transform:none}}
-  .modal h2{margin-bottom:18px; font-size:1.12rem; font-weight:800}
+  .modal h2{
+    font-family:'Space Grotesk',sans-serif;
+    margin-bottom:22px; font-size:1.2rem; font-weight:800;
+    background:linear-gradient(135deg,#fff 0%,#a5b4fc 100%);
+    -webkit-background-clip:text; background-clip:text;
+    -webkit-text-fill-color:transparent;
+  }
   .form-group{margin-bottom:14px; display:flex; flex-direction:column; gap:6px}
-  .form-group label{font-size:.78rem; color:var(--text-2); font-weight:800; letter-spacing:.02em}
+  .form-group label{font-size:.78rem; color:var(--text-2); font-weight:700; letter-spacing:.03em; text-transform:uppercase}
   .form-group input, .form-group select, .form-group textarea{
-    padding:11px 14px; border-radius:12px; border:1px solid var(--border);
-    background:var(--card-2); color:var(--text); font-size:.9rem;
+    padding:12px 14px; border-radius:12px; border:1px solid var(--border);
+    background:rgba(0,0,0,.4); color:var(--text); font-size:.92rem;
     font-family:inherit; font-weight:500;
     transition:all .2s;
   }
   .form-group input:focus, .form-group select:focus, .form-group textarea:focus{
     outline:none; border-color:var(--accent);
-    box-shadow:0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent);
+    box-shadow:0 0 0 4px var(--accent-glow);
+    background:rgba(0,0,0,.55);
   }
   .form-row{display:grid; grid-template-columns:1fr 1fr; gap:12px}
-  .modal-actions{display:flex; gap:10px; justify-content:flex-end; margin-top:22px}
+  .modal-actions{display:flex; gap:10px; justify-content:flex-end; margin-top:24px}
 
-  /* ===== TRASH ===== */
+  /* TRASH */
   .trash{
-    margin-top:32px; padding:18px 20px;
-    background:var(--card); border:1px solid var(--border);
-    border-radius:var(--radius); box-shadow:var(--shadow-sm);
+    margin-top:38px; padding:24px 26px;
+    background:var(--glass); border:1px solid var(--border);
+    border-radius:var(--radius); box-shadow:var(--shadow);
+    backdrop-filter:blur(22px);
+    animation:fadeUp 1.1s ease;
   }
-  .trash h3{font-size:.92rem; margin-bottom:12px; font-weight:800}
-  .trash-item{display:flex; justify-content:space-between; align-items:center; padding:9px 0; border-bottom:1px solid var(--border-2); font-size:.86rem}
+  .trash h3{font-family:'Space Grotesk',sans-serif; font-size:.92rem; margin-bottom:14px; font-weight:800}
+  .trash-item{display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid var(--border-2); font-size:.86rem}
   .trash-item:last-child{border-bottom:none}
 
-  /* ===== NOTIF BANNER ===== */
+  /* NOTIF BANNER */
   .notif-banner{
     background:linear-gradient(90deg,#f59e0b,#f97316);
-    color:#fff; padding:14px 18px; border-radius:14px; font-size:.86rem; font-weight:700;
-    margin-bottom:20px; display:flex; gap:14px; align-items:center;
+    color:#fff; padding:16px 20px; border-radius:16px; font-size:.88rem; font-weight:700;
+    margin-bottom:26px; display:flex; gap:16px; align-items:center;
     justify-content:space-between; flex-wrap:wrap;
-    box-shadow:0 12px 28px rgba(249,115,22,.35);
+    box-shadow:0 12px 32px rgba(249,115,22,.45);
+    animation:fadeUp .5s ease;
   }
-  .notif-banner button{background:#0b1220; color:#fff; border-color:#0b1220; box-shadow:none}
-  .notif-banner button:hover{background:#111827; color:#fff}
+  .notif-banner button{background:#000; color:#fff; border-color:#000; box-shadow:none}
+  .notif-banner button:hover{background:#111; color:#fff}
 
-  /* ===== SYNC BADGE ===== */
+  /* SYNC BADGE */
   .sync-badge{
-    display:inline-flex; align-items:center; gap:7px;
-    padding:7px 12px; border-radius:99px; font-size:.75rem; font-weight:800;
-    background:var(--card-2); border:1px solid var(--border);
+    display:inline-flex; align-items:center; gap:8px;
+    padding:8px 14px; border-radius:99px; font-size:.76rem; font-weight:800;
+    background:var(--glass); border:1px solid var(--border);
+    backdrop-filter:blur(14px);
   }
-  .sync-dot{width:9px;height:9px;border-radius:50%;background:var(--muted)}
-  .sync-badge.ok .sync-dot{background:var(--low); box-shadow:0 0 0 4px color-mix(in srgb, var(--low) 25%, transparent)}
-  .sync-badge.local .sync-dot{background:var(--med)}
-  .sync-badge.err .sync-dot{background:var(--high)}
-  .sync-badge.syncing .sync-dot{background:var(--accent); animation:pulse 1s infinite}
+  .sync-dot{width:10px; height:10px; border-radius:50%; background:var(--muted)}
+  .sync-badge.ok .sync-dot{background:var(--low); box-shadow:0 0 14px var(--low)}
+  .sync-badge.local .sync-dot{background:var(--med); box-shadow:0 0 14px var(--med)}
+  .sync-badge.err .sync-dot{background:var(--high); box-shadow:0 0 14px var(--high)}
+  .sync-badge.syncing .sync-dot{background:var(--accent); animation:pulse 1s infinite; box-shadow:0 0 14px var(--accent)}
   @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
 
-  /* ===== PIN GATE ===== */
+  /* PIN GATE */
   .pin-gate{
     position:fixed; inset:0; z-index:999;
-    background:var(--bg-grad);
+    background:var(--bg);
     display:none; align-items:center; justify-content:center; padding:16px;
+  }
+  .pin-gate::before{
+    content:""; position:absolute; inset:0;
+    background:
+      radial-gradient(circle at 30% 40%, rgba(168,85,247,.35), transparent 50%),
+      radial-gradient(circle at 70% 60%, rgba(6,182,212,.28), transparent 50%);
+    filter:blur(80px);
+    animation:bgMove 20s ease-in-out infinite;
   }
   .pin-gate.open{display:flex}
   .pin-card{
-    background:var(--card); border:1px solid var(--border);
-    border-radius:24px; padding:36px 30px;
-    max-width:400px; width:100%; text-align:center;
-    box-shadow:var(--shadow-lg);
-    animation:slideUp .3s cubic-bezier(.2,.9,.3,1.2);
+    position:relative;
+    background:linear-gradient(135deg, rgba(16,20,36,.97), rgba(26,32,56,.97));
+    border:1px solid rgba(255,255,255,.16);
+    border-radius:30px; padding:44px 36px;
+    max-width:440px; width:100%; text-align:center;
+    box-shadow:var(--shadow-lg), inset 0 1px 0 rgba(255,255,255,.12);
+    animation:fadeUp .35s cubic-bezier(.2,.9,.3,1.2);
+    backdrop-filter:blur(28px);
   }
-  .pin-card .brand-logo{width:64px;height:64px;border-radius:18px;margin:0 auto 18px;font-size:30px}
-  .pin-card h2{font-size:1.18rem; margin-bottom:8px; font-weight:800}
-  .pin-card p{font-size:.86rem; color:var(--muted); margin-bottom:22px; line-height:1.5}
+  .pin-card .brand-logo{width:80px;height:80px;border-radius:22px;margin:0 auto 22px;font-size:36px}
+  .pin-card h2{
+    font-family:'Space Grotesk',sans-serif;
+    font-size:1.4rem; margin-bottom:10px; font-weight:800;
+    background:linear-gradient(135deg,#fff 0%,#a5b4fc 100%);
+    -webkit-background-clip:text; background-clip:text;
+    -webkit-text-fill-color:transparent;
+  }
+  .pin-card p{font-size:.92rem; color:var(--text-2); margin-bottom:26px; line-height:1.55}
   .pin-input{
-    width:100%; padding:16px 18px; border-radius:14px;
-    border:1px solid var(--border); background:var(--card-2);
-    color:var(--text); font-size:1.5rem; text-align:center;
+    width:100%; padding:18px 20px; border-radius:16px;
+    border:1px solid var(--border); background:rgba(0,0,0,.45);
+    color:var(--text); font-size:1.6rem; text-align:center;
     letter-spacing:.5em; font-weight:800; font-family:inherit;
     margin-bottom:16px;
   }
-  .pin-input:focus{outline:none; border-color:var(--accent);
-    box-shadow:0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent);}
-  .pin-error{color:var(--high); font-size:.84rem; font-weight:700; margin-bottom:10px; min-height:18px}
-  .pin-hint{font-size:.76rem; color:var(--muted); margin-top:16px; line-height:1.5}
+  .pin-input:focus{outline:none; border-color:var(--accent); box-shadow:0 0 0 4px var(--accent-glow); background:rgba(0,0,0,.6)}
+  .pin-error{color:var(--high); font-size:.86rem; font-weight:700; margin-bottom:10px; min-height:20px}
+  .pin-hint{font-size:.78rem; color:var(--muted); margin-top:18px; line-height:1.55}
 
-  /* ===== ALL EVENTS MODAL ===== */
-  .all-events-list{display:flex; flex-direction:column; gap:10px; max-height:60vh; overflow-y:auto; margin-top:14px}
+  /* ALL EVENTS */
+  .all-events-list{display:flex; flex-direction:column; gap:12px; max-height:60vh; overflow-y:auto; margin-top:16px}
   .all-event{
     display:flex; gap:14px; align-items:center;
-    padding:14px 16px; border-radius:14px;
-    background:var(--event-soft); border-left:4px solid var(--event);
-    font-size:.88rem; transition:transform .2s;
+    padding:16px 18px; border-radius:16px;
+    background:linear-gradient(135deg, rgba(6,182,212,.18), rgba(6,182,212,.05));
+    border-left:4px solid var(--event);
+    font-size:.9rem; transition:transform .25s, box-shadow .25s;
   }
-  .all-event:hover{transform:translateX(4px)}
+  .all-event:hover{transform:translateX(6px); box-shadow:0 8px 24px var(--event-glow)}
   .all-event.past{opacity:.55}
-  .all-event .when{font-weight:800; min-width:170px; color:var(--event); display:flex; flex-direction:column; gap:3px}
-  .all-event .when small{font-size:.74rem; color:var(--muted); font-weight:600}
+  .all-event .when{font-weight:800; min-width:190px; color:var(--event); display:flex; flex-direction:column; gap:4px; font-family:'Space Grotesk',sans-serif}
+  .all-event .when small{font-size:.76rem; color:var(--muted); font-weight:600}
   .all-event .what{flex:1; word-break:break-word}
-  .all-event .what strong{font-weight:800; display:block; margin-bottom:3px}
+  .all-event .what strong{font-weight:800; display:block; margin-bottom:4px}
   .all-event .what .meta{font-size:.78rem; color:var(--muted); font-weight:500}
   .all-event .actions{display:flex; gap:6px}
-  .all-event .actions button{padding:5px 10px; font-size:.74rem; box-shadow:none}
-  .all-events-filters{display:flex; gap:10px; margin-bottom:10px; flex-wrap:wrap}
+  .all-event .actions button{padding:6px 12px; font-size:.78rem; box-shadow:none}
+  .all-events-filters{display:flex; gap:10px; margin-bottom:12px; flex-wrap:wrap}
   .all-events-filters select, .all-events-filters input{
-    padding:10px 12px; border-radius:10px; border:1px solid var(--border);
-    background:var(--card-2); color:var(--text); font-size:.86rem; font-family:inherit;
+    padding:11px 14px; border-radius:12px; border:1px solid var(--border);
+    background:rgba(0,0,0,.4); color:var(--text); font-size:.88rem; font-family:inherit;
   }
 
-  /* ===== RESPONSIVE ===== */
-  @media(max-width:960px){
-    main{padding:16px}
+  /* RESPONSIVE */
+  @media(max-width:1200px){
+    .week-grid{grid-template-columns:repeat(4,1fr)}
+  }
+  @media(max-width:900px){
+    main{padding:20px}
     .week-grid{grid-template-columns:1fr}
     .day{min-height:auto}
-    .day-header{position:sticky; top:74px; background:var(--card); z-index:1}
-    .week-label{min-width:170px; font-size:.86rem}
+    .day-header{position:sticky; top:80px; background:rgba(16,20,36,.95); z-index:1; padding-top:8px; margin:-8px -8px 0; padding-left:8px; padding-right:8px; border-radius:8px}
+    .week-label{min-width:180px; font-size:.86rem}
     .toolbar input[type="search"]{min-width:0; flex:1}
+    .hero-day-name{font-size:2rem}
+    .hero{padding:26px}
+    .goal-card{padding:24px}
+    header{padding:14px 18px}
+    .brand h1{font-size:1rem}
   }
   @media print{
     header, .toolbar, .add-btn, .task-actions, .trash, .progress-text,
-    .upcoming, .notif-banner, .sync-badge, .goal-card{display:none!important}
+    .upcoming, .notif-banner, .sync-badge, .goal-card, .hero{display:none!important}
     .week-grid{grid-template-columns:repeat(7,1fr)}
-    .day{break-inside:avoid; box-shadow:none}
+    .day{break-inside:avoid; box-shadow:none; background:#fff; color:#000}
     body{background:#fff; color:#000}
   }
 </style>
@@ -422,7 +573,7 @@
     <div class="brand-logo">C</div>
     <div>
       <h1>Agenda de Credo</h1>
-      <small>Pro · synchronisé Firebase</small>
+      <small>PRO · V2050 · SYNCHRONISÉ FIREBASE</small>
     </div>
   </div>
   <div class="nav">
@@ -433,7 +584,6 @@
     <span class="week-label" id="weekLabel">—</span>
     <button class="icon" id="nextWeek" title="Semaine suivante">→</button>
     <button id="todayBtn">Aujourd'hui</button>
-    <button class="icon" id="themeBtn" title="Thème">🌙</button>
     <button class="icon" id="notifBtn" title="Activer les notifications">🔔</button>
     <button class="icon" id="pinBtn" title="Code d'accès">🔐</button>
   </div>
@@ -443,6 +593,14 @@
   <div id="notifBanner" class="notif-banner" style="display:none">
     <span>🔔 Active les notifications pour recevoir les rappels et le message du matin à 07h00.</span>
     <button id="notifEnableBtn">Activer</button>
+  </div>
+
+  <div class="hero" id="heroDay">
+    <div class="hero-header">
+      <div class="hero-day-name" id="heroDayName">—</div>
+      <div class="hero-date" id="heroDate">—</div>
+    </div>
+    <div class="hero-content" id="heroContent"></div>
   </div>
 
   <div class="goal-card" id="goalCard">
@@ -651,7 +809,7 @@
 </div>
 
 <div class="modal-overlay" id="allEventsModal">
-  <div class="modal" style="max-width:760px">
+  <div class="modal" style="max-width:780px">
     <h2>📋 Tous les rendez-vous & réunions</h2>
     <div class="all-events-filters">
       <input type="search" id="allEventsSearch" placeholder="🔍 Rechercher…">
@@ -693,8 +851,8 @@ let unsubSnapshot = null;
 let syncing = false;
 
 /* ===== ÉTAT ===== */
-const LOCAL_KEY = 'agenda_credo_v2';
-let state = { tasks: [], events: [], trash: [], theme: 'light' };
+const LOCAL_KEY = 'agenda_credo_v4';
+let state = { tasks: [], events: [], trash: [], theme: 'dark' };
 let currentWeekStart = getWeekStart(new Date());
 let lastKnownDay = toISO(new Date());
 const firedReminders = new Set();
@@ -706,11 +864,9 @@ function pad(n){ return n<10?'0'+n:''+n; }
 function toISO(d){ return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
 function fromISO(s){ const [y,m,d]=s.split('-').map(Number); return new Date(y,m-1,d); }
 function getWeekStart(date){
-  const d = new Date(date);
-  const day = d.getDay();
+  const d = new Date(date); const day = d.getDay();
   const diff = (day === 0 ? -6 : 1 - day);
-  d.setDate(d.getDate() + diff);
-  d.setHours(0,0,0,0);
+  d.setDate(d.getDate() + diff); d.setHours(0,0,0,0);
   return d;
 }
 function addDays(d,n){ const x=new Date(d); x.setDate(x.getDate()+n); return x; }
@@ -726,88 +882,74 @@ const CAT_LABELS = {perso:'Perso',travail:'Travail',sante:'Santé',etudes:'Étud
 const TYPE_LABELS = {rdv:'RDV',reunion:'Réunion',appel:'Appel',autre:'Autre'};
 
 /* ===== MESSAGES ===== */
-/* 52 semaines x 7 jours — format compact pour ne pas couper */
 const WEEKLY_MESSAGES = [
   [{p:"Le monde s'en fout que tu doutes. Il attend juste que tu agisses.",e:"Personne ne va venir te rassurer. Le monde ne t'attend pas. Le doute est ton problème, pas le sien.",ex:"Tu veux lancer un business. Tu doutes. Pendant ce temps, quelqu'un d'autre l'a lancé et gagne de l'argent.",v:"Le monde ne t'aime pas. Il ne te déteste pas. Il t'ignore. Arrête d'attendre sa permission."},{p:"Tu doutes parce que tu veux bien faire. Avance quand même."},{p:"Le doute est un signal, pas un mur."},{p:"Personne n'est sûr avant de commencer."},{p:"Si tu attends d'être sûr, tu attendras toute ta vie."},{p:"Le doute te fait croire que tu n'es pas prêt. C'est faux."},{p:"Un pas dans le doute vaut mieux que mille dans l'attente."}],
-  [{p:"La discipline, c'est tenir parole envers toi-même.",e:"Quand tu te promets quelque chose et que tu ne le fais pas, tu t'apprends à ne pas te faire confiance.",ex:"Tu dis « je vais me lever à 5h ». Tu ne le fais pas. Tu te dis « demain ». Au bout d'un mois, tu ne crois plus en ta parole.",v:"Personne ne te respectera si tu ne te respectes pas. Le monde écrase ceux qui ne tiennent pas parole."},{p:"Tu n'as pas besoin de motivation. Tu as besoin de routine."},{p:"Ce que tu fais chaque jour compte plus que ce que tu fais parfois."},{p:"La discipline n'est pas une punition. C'est un respect."},{p:"Fais-le même quand tu n'en as pas envie."},{p:"Un petit effort répété bat un grand effort oublié."},{p:"Sois quelqu'un sur qui tu peux compter."}],
-  [{p:"Personne ne te regarde autant que tu le crois.",e:"Tu crois que tout le monde t'observe. En réalité, chacun est obsédé par sa propre vie.",ex:"Tu portes une chemise que tu trouves moche. Tu crois que tout le monde la remarque. Le soir, personne ne t'en parle.",v:"Les gens ne pensent pas à toi. Ils pensent à eux. Tu n'es qu'un figurant dans leur histoire."},{p:"Ce que les autres pensent de toi ne définit pas ce que tu es."},{p:"Vis pour toi. Les autres ne vivent pas ta vie."},{p:"Le regard des autres est une prison que tu construis."},{p:"Tu n'es pas responsable de leurs pensées."},{p:"Les gens oublient vite."},{p:"Sois libre du regard."}],
-  [{p:"Tu deviens sûr en agissant. Pas l'inverse.",e:"La confiance vient des preuves que tu te donnes. Sans action, tu n'as aucune preuve.",ex:"Tu veux parler en public. Tu lis des livres. Tu ne parles jamais. Un jour tu parles à 3 personnes. Tu trembles. Tu le fais. Un mois après, tu n'as plus peur.",v:"La confiance ne se donne pas. Elle se prend. En agissant, pas en attendant."},{p:"La confiance ne se trouve pas. Elle se construit."},{p:"Chaque petite victoire te rend plus fort."},{p:"Fais confiance à celui qui essaie, pas à celui qui parle."},{p:"Tu es plus capable que tu ne le crois."},{p:"La confiance vient de la preuve."},{p:"Crois en toi, même quand personne ne le fait."}],
-  [{p:"Tu n'es pas imparfait. Tu es en construction.",e:"L'imperfection n'est pas un défaut. C'est un état temporaire. Tu es en train de devenir.",ex:"Tu te trouves nul. Tu te compares à des gens qui ont 10 ans d'avance. Eux aussi étaient nuls il y a 10 ans.",v:"Tu n'es pas nul. Tu es juste au début. Arrête de te comparer à ceux qui ont fini."},{p:"Accepte qui tu es pour devenir qui tu veux être."},{p:"Tu n'as pas à être parfait pour être valable."},{p:"Tes failles font partie de toi."},{p:"Sois gentil avec toi-même."},{p:"Accepte ton passé. Il ne te définit pas."},{p:"Tu es en mouvement. C'est déjà énorme."}],
-  [{p:"Tu n'as pas besoin d'être approuvé pour être valable.",e:"Ta valeur ne dépend pas du regard des autres. Elle est en toi.",ex:"Tu postes une photo. Tu as 5 likes. Tu te sens nul. Ta valeur n'est pas dans ces 5 likes.",v:"Le monde ne te doit rien. Ni likes, ni compliments. Tu es seul avec toi-même."},{p:"Ne vis pas pour le « like »."},{p:"Ce que tu fais de bien n'a pas besoin de témoin."},{p:"Cherche ta validation en toi."},{p:"Tu n'es pas obligé de plaire à tout le monde."},{p:"Fais-le pour toi, pas pour l'image."},{p:"Ta valeur ne dépend pas de leur avis."}],
-  [{p:"Échouer, c'est apprendre. Ne pas essayer, c'est déjà échouer.",e:"L'échec n'est pas une fin. C'est une leçon. Si tu n'essaies pas, tu restes dans l'ignorance.",ex:"Tu veux créer une app. Tu as peur d'échouer. Un an après, quelqu'un d'autre l'a créée. Tu te dis « j'aurais dû ».",v:"Le monde récompense ceux qui essaient. Si tu n'essaies pas, tu es déjà mort."},{p:"Chaque échec te rapproche de la bonne voie."},{p:"Tu n'as pas peur d'échouer. Tu as peur de recommencer."},{p:"Le succès est fait d'échecs qui ont continué."},{p:"Essaie. Tu ne perds rien à essayer."},{p:"Un échec n'est pas une fin. C'est un chemin."},{p:"Ceux qui réussissent ont échoué plus que les autres."}],
-  [{p:"L'inconnu fait peur. C'est normal. Avance quand même.",e:"Tout ce que tu connais a été inconnu un jour. Si tu ne vas pas vers l'inconnu, tu ne grandis pas.",ex:"Tu veux changer de ville. Tu as peur. Tu restes. 5 ans après, tu es encore là. L'inconnu t'a volé 5 ans.",v:"Le monde ne t'attend pas. L'inconnu n'est pas un danger. C'est une porte. Ouvre-la ou crève."},{p:"Tout ce que tu connais a été inconnu un jour."},{p:"La peur de l'inconnu cache une opportunité."},{p:"Tu ne peux pas découvrir de nouvelles terres sans perdre la rive."},{p:"Fais le premier pas."},{p:"L'inconnu n'est pas un danger. C'est une porte."},{p:"Ose. Tu es plus courageux que tu ne le crois."}],
-  [{p:"Dire non ne te rend pas mauvais. Ça te rend honnête.",e:"Dire non, c'est te respecter. Tu ne peux pas être tout pour tout le monde.",ex:"Un ami te demande de l'aide. Tu n'as pas le temps. Tu dis oui. Tu le fais mal. Il est déçu. Si tu avais dit non, il aurait compris.",v:"Le monde ne te remerciera pas de te sacrifier. Il te prendra tout."},{p:"Tu n'es pas responsable de leurs attentes."},{p:"Faire plaisir à tout le monde, c'est se trahir."},{p:"Tu peux être gentil sans être esclave."},{p:"Décevoir quelqu'un, ce n'est pas la fin du monde."},{p:"Pose tes limites."},{p:"Sois loyal envers toi d'abord."}],
-  [{p:"Le tremblement part quand la voix s'habitue. Parle encore.",e:"Le tremblement n'est pas une faiblesse. Plus tu parles, plus ton corps s'habitue.",ex:"Tu dois faire une présentation. Tu trembles. Tu parles. À la fin, tu trembles moins. Un jour, tu ne trembles plus.",v:"Personne ne te sauvera de ta peur. Tu dois la traverser. Le monde t'écrasera pendant que tu trembles."},{p:"Ton corps a peur. Toi, tu avances."},{p:"Le trac est le signe que tu te soucies."},{p:"Parle fort, même si tu trembles."},{p:"Chaque prise de parole te rend plus fort."},{p:"La peur du public se soigne par le public."},{p:"Ta voix compte. Fais-la entendre."}],
-  [{p:"Le jugement des autres ne définit pas ta valeur.",e:"Les gens jugent selon leurs limites, pas selon la réalité.",ex:"Tu lances un business. Les gens disent « ça ne marchera pas ». Ils n'ont jamais rien lancé. Tu continues. Ça marche. Ils disent « on savait ».",v:"Le monde est plein de gens qui te jugent sans rien savoir. Ignore-les. Ils ne valent rien."},{p:"Les gens jugent selon leurs limites."},{p:"Tu ne peux pas plaire à tout le monde."},{p:"Sois toi. Les bonnes personnes resteront."},{p:"Le jugement est un miroir de celui qui juge."},{p:"Vis sans te justifier."},{p:"Ta paix vaut plus que leur approbation."}],
-  [{p:"Ton passé t'a blessé. Il ne te définit pas.",e:"Tu n'es pas responsable de ce qu'on t'a fait. Tu es responsable de ce que tu fais maintenant.",ex:"On t'a exploité petit. Tu portes ça. Tu crois que tu ne mérites pas mieux. C'est faux. Ce qu'on t'a fait ne dit rien sur ta valeur.",v:"Le monde ne t'a pas épargné. Mais tu peux décider de ne pas être une victime."},{p:"Ce qu'on t'a fait ne t'empêche pas de devenir qui tu veux."},{p:"Tu es responsable de ce que tu fais maintenant."},{p:"Pardonne-toi de ne pas avoir su avant."},{p:"Ta douleur peut devenir ta force."},{p:"Le passé est une leçon, pas une condamnation."},{p:"Tu peux recommencer. À tout moment."}],
-  [{p:"Ta décision vaut autant que celle des autres.",e:"Les autres n'ont pas plus raison que toi. Ils ont juste plus de confiance.",ex:"Tu dois choisir entre deux jobs. Tu demandes l'avis de tout le monde. Personne n'est d'accord. Tu es perdu.",v:"Si tu ne décides pas, quelqu'un décidera à ta place. Et tu vivras avec ça."},{p:"Décide. Le doute tue plus que l'erreur."},{p:"Une mauvaise décision se corrige."},{p:"Fais confiance à ton jugement."},{p:"Tu as le droit de te tromper."},{p:"Choisis. Puis assume."},{p:"Ta voix compte dans tes propres choix."}],
-  [{p:"Lis. Chaque page te rend plus fort.",e:"La connaissance est une arme. Elle te protège. Elle te rend libre.",ex:"Tu discutes avec quelqu'un. Il cite des livres. Tu ne sais pas quoi dire. Si tu avais lu, tu aurais pu répondre.",v:"Le monde appartient à ceux qui savent. Les ignorants sont des esclaves. Lis, ou reste esclave."},{p:"Celui qui apprend toute sa vie ne vieillit jamais."},{p:"Tu n'as pas besoin d'être expert pour commencer."},{p:"La connaissance est une arme silencieuse."},{p:"Apprends ce que tu ignores."},{p:"Un esprit curieux ne s'ennuie jamais."},{p:"Cultive-toi. C'est un investissement à vie."}],
-  [{p:"Soigne ton image. Elle parle avant toi.",e:"Les gens te jugent en 3 secondes. Ton apparence, ta posture, ton style. Si tu veux qu'on t'écoute, commence par être écoutable.",ex:"Tu vas à un entretien. Tu es habillé n'importe comment. Le recruteur te classe « pas sérieux ». Tu n'as même pas parlé.",v:"Le monde est superficiel. Il te juge sur ton apparence avant tes idées. Soigne ton image, ou sois ignoré."},{p:"Bien s'habiller, c'est se respecter."},{p:"Investis en toi. Ça se voit."},{p:"L'allure accompagne le fond."},{p:"Prends soin de toi. Tu le mérites."},{p:"Ton style raconte ton histoire."},{p:"Sois fier de ton apparence."}],
-  [{p:"Entoure-toi de gens qui te tirent vers le haut.",e:"Tu es la moyenne des 5 personnes que tu fréquentes le plus.",ex:"Tu passes du temps avec des gens qui ne font rien. Tu ne fais rien. Tu passes du temps avec des gens qui construisent. Tu commences à construire.",v:"Le monde ne t'aidera pas si tu n'es pas utile. Donne avant de recevoir. Sinon, tu es seul."},{p:"Ton réseau, c'est ta richesse."},{p:"Les bonnes relations ouvrent des portes."},{p:"Sois utile aux autres. Ça revient."},{p:"Donne avant de recevoir."},{p:"Les gens se souviennent de ce que tu apportes."},{p:"Construis des ponts, pas des murs."}],
-  [{p:"Négocie sans peur. Tu as le droit de demander.",e:"Négocier, c'est parler. Le pire qui peut arriver, c'est « non ».",ex:"Tu veux une augmentation. Tu n'oses pas. Tu ne demandes pas. Tu n'as pas d'augmentation. Si tu avais demandé, peut-être que tu l'aurais eue.",v:"Le monde ne te donnera rien si tu ne demandes pas. Demande. Ou crève pauvre."},{p:"Convaincre, c'est écouter d'abord."},{p:"Sois ferme sur le fond, souple sur la forme."},{p:"La diplomatie est une force."},{p:"Apprends à dire les choses sans blesser."},{p:"Demande ce que tu veux. Le pire, c'est non."},{p:"Le silence aussi est une réponse."}],
-  [{p:"Tu veux réussir ? Commence petit. Mais commence.",e:"Le business ne se construit pas avec des rêves. Il se construit avec des actions.",ex:"Tu veux créer une entreprise. Tu passes 6 mois à réfléchir. Tu n'as rien. Tu commences par vendre un service simple. Tu gagnes 50€. Tu recommences.",v:"Le monde ne récompense pas les rêveurs. Il récompense ceux qui vendent. Si tu ne vends rien, tu n'es rien."},{p:"Un business se construit par l'action."},{p:"Vends ce que tu sais faire."},{p:"Le risque fait partie du jeu."},{p:"Investis en toi, c'est le meilleur placement."},{p:"L'argent suit la valeur. Crée de la valeur."},{p:"Pense grand. Agis petit. Recommence."}],
-  [{p:"Tu es plus loin que tu ne le crois.",e:"Tu regardes ce qui reste. Tu ne vois pas ce que tu as fait.",ex:"Tu es à 20% d'un projet. Tu te dis « je suis nul ». Mais 20% il y a 6 mois, c'était 0%.",v:"Le monde ne te félicitera pas. Félicite-toi. Personne d'autre ne le fera pour toi."},{p:"Célèbre chaque petite victoire."},{p:"Ne compare pas ton chapitre 1 à leur chapitre 20."},{p:"Sois fier de ton chemin."},{p:"Regarde le chemin parcouru."},{p:"Tu fais mieux que tu ne le penses."},{p:"Aime ce que tu construis."}],
-  [{p:"Lance-toi. Tu apprendras en marchant.",e:"Personne n'est prêt. On apprend en faisant. Le moment parfait n'existe pas.",ex:"Tu veux écrire un livre. Tu attends l'inspiration. Tu n'écris rien. Si tu avais écrit 100 mots par jour, tu aurais fini.",v:"Le monde ne t'attendra pas. Agis. Ou reste là. Mais ne te plains pas."},{p:"Le moment parfait n'existe pas."},{p:"Fais-le imparfaitement. Tu t'amélioreras."},{p:"L'action guérit la peur."},{p:"Un petit pas vaut mieux que mille intentions."},{p:"Agis. Le reste suivra."},{p:"Le meilleur moment, c'est maintenant."}],
-  [{p:"Parle-toi comme tu parlerais à un ami.",e:"Tu es dur avec toi-même. Plus dur qu'avec les autres. Tu mérites ta propre bienveillance.",ex:"Tu rates un examen. Tu te dis « je suis nul ». Si un ami ratait, tu lui dirais « ce n'est pas grave ».",v:"Le monde est déjà dur. Ne sois pas dur avec toi-même. Personne ne te relèvera si tu te frappes."},{p:"Sois ton propre allié."},{p:"Tu mérites ta propre bienveillance."},{p:"Arrête de te juger si durement."},{p:"Tu fais de ton mieux avec ce que tu as."},{p:"Aime-toi à chaque étape."},{p:"Sois doux avec toi-même."}],
-  [{p:"Tout ce qui est grand prend du temps.",e:"Les graines poussent sous terre avant de sortir. Tu ne vois rien. Mais ça pousse.",ex:"Tu travailles. Tu ne vois pas de résultats. Tu veux arrêter. Mais en dessous, ça pousse.",v:"Le monde ne te donnera rien en un jour. Travaille. Attends. Reçois."},{p:"La patience est une force."},{p:"Les graines poussent sous terre avant de sortir."},{p:"Ne précipite pas ton destin."},{p:"Chaque jour compte, même les jours lents."},{p:"Tu es en chemin. C'est déjà beaucoup."},{p:"Le temps travaille pour toi si tu travailles pour lui."}],
-  [{p:"Mieux vaut essayer et paraître maladroit que ne rien faire.",e:"Le ridicule tue moins que le regret.",ex:"Tu veux danser. Tu as peur de paraître ridicule. Tu ne danses pas. Tu regrettes. Si tu avais dansé, tu aurais peut-être été maladroit. Mais tu aurais dansé.",v:"Le monde se moquera de toi. Il se moque de tout le monde. Alors fais-le quand même. Ou vis avec le regret."},{p:"Le ridicule tue moins que le regret."},{p:"Personne ne se souviendra de ta maladresse."},{p:"Fais-le mal, puis fais-le mieux."},{p:"Ceux qui rient n'ont souvent rien fait."},{p:"Ton courage impressionne plus que ta maladresse."},{p:"Ose paraître maladroit. C'est humain."}],
-  [{p:"Ta colère est une énergie. Utilise-la.",e:"La colère n'est pas mauvaise. C'est une énergie. Tu peux la laisser te détruire. Ou la transformer en action.",ex:"Tu es en colère contre ton patron. Tu rumines. Tu ne fais rien. Si tu avais utilisé cette énergie pour chercher un nouveau job, tu serais ailleurs.",v:"Le monde ne s'arrêtera pas parce que tu es en colère. Transforme ta rage en moteur. Ou elle te consumera."},{p:"Ne laisse pas la frustration te gouverner."},{p:"Respire. Puis agis."},{p:"Ce qui t'énerve chez les autres est souvent ce que tu refoules."},{p:"Canalise ta rage en action."},{p:"Tu peux être en colère sans être violent."},{p:"Transforme la douleur en moteur."}],
-  [{p:"Compare-toi à hier, pas aux autres.",e:"Tu ne connais pas leur histoire. Tu ne connais pas leurs privilèges.",ex:"Tu vois un mec qui réussit. Tu te dis « je suis nul ». Tu ne sais pas qu'il a hérité. Compare-toi à toi.",v:"Le monde te comparera aux autres. Ne fais pas son travail. Compare-toi à toi."},{p:"Chacun a son rythme."},{p:"Leur succès ne diminue pas ta valeur."},{p:"Tu ne connais pas leur histoire."},{p:"Vis ta course."},{p:"Le seul adversaire, c'est toi d'hier."},{p:"Sois ta propre référence."}],
-  [{p:"L'argent est un outil, pas un but.",e:"L'argent te donne la liberté. Utilise-le. Ne te laisse pas utiliser par lui.",ex:"Tu veux être riche. Tu travailles 80h par semaine. Tu es riche. Tu es épuisé. Tu n'es pas libre.",v:"Le monde ne te donnera pas d'argent sans te prendre quelque chose. Sois libre. Pas riche d'abord."},{p:"Apprends à gagner, à garder, à donner."},{p:"Investis dans ce qui te rend plus libre."},{p:"Ta valeur dépasse ton compte en banque."},{p:"Sois généreux avec ce que tu as."},{p:"L'argent suit la valeur que tu crées."},{p:"Sois libre. Pas riche d'abord."}],
-  [{p:"La solitude n'est pas une punition.",e:"La solitude te permet de te retrouver. C'est une force.",ex:"Tu passes une soirée seul. Tu te sens mal. Tu peux choisir de souffrir. Ou d'apprendre à être bien avec toi-même.",v:"Le monde te laissera seul à un moment. Apprends à être seul. Sinon, tu seras à la merci des autres."},{p:"Apprends à être bien avec toi-même."},{p:"Seul, tu te retrouves."},{p:"Prends du temps pour toi."},{p:"La solitude choisie est une force."},{p:"Tu es ta meilleure compagnie."},{p:"Aime ta propre présence."}],
-  [{p:"Pardonne, ce n'est pas oublier. C'est libérer.",e:"Pardonner, c'est te libérer du poids. C'est arrêter de porter ce qui te pèse.",ex:"On t'a trahi. Tu rumines. Tu es épuisé. Si tu pardonnais, tu ne serais pas plus faible. Tu serais plus libre.",v:"Le monde ne te demandera pas pardon. Pardonne pour toi. Pour ta paix. Pas pour eux."},{p:"Pardonne-toi d'abord."},{p:"La rancune te pèse plus qu'à l'autre."},{p:"Pardonne pour ta paix."},{p:"Lâche le poids."},{p:"Tu mérites d'avancer léger."},{p:"Pardonne. Et respire."}],
-  [{p:"Remercie ce que tu as.",e:"La gratitude transforme ce que tu vois. Ce que tu apprécies grandit.",ex:"Tu te plains de ton job. Tu oublies que tu as un job. Beaucoup n'en ont pas.",v:"Le monde ne te doit rien. Remercie ce que tu as. Ou tu perdras tout."},{p:"La gratitude transforme ce que tu vois."},{p:"Note trois choses positives chaque soir."},{p:"Ce que tu apprécies grandit."},{p:"Remercie ceux qui t'ont aidé."},{p:"Remercie-toi pour tes efforts."},{p:"La gratitude, c'est la santé de l'âme."}],
-  [{p:"Assume tes choix.",e:"Tu es l'auteur de ta vie. Ne blâme pas les autres.",ex:"Tu es dans une situation. Tu blâmes les autres. Tu ne changes rien. Si tu assumais, tu changerais.",v:"Le monde ne te doit rien. Assume. Ou reste où tu es."},{p:"Tu es l'auteur de ta vie."},{p:"Ne blâme pas les autres."},{p:"Prends le contrôle de ce que tu peux."},{p:"Sois responsable, pas coupable."},{p:"Ta vie t'appartient."},{p:"Prends les rênes."}],
-  [{p:"Tu es plus résistant que tu ne le crois.",e:"Tu as déjà survécu à pire. Tu es plus fort que tu ne le penses.",ex:"Tu as perdu quelqu'un. Tu as survécu. Tu as perdu un job. Tu as survécu.",v:"Le monde te frappera. Il te frappera encore. Relève-toi. Ou reste au sol."},{p:"Tomber n'est pas la fin."},{p:"Relève-toi. Encore."},{p:"Ta douleur d'hier est ta force d'aujourd'hui."},{p:"Rebondis."},{p:"Tu as déjà survécu à pire."},{p:"Tu es increvable."}],
-  [{p:"Fais une chose à la fois.",e:"Tu veux tout faire. Tu ne fais rien. Fais une chose. Une seule.",ex:"Tu as 10 tâches. Tu commences tout. Tu ne finis rien. Si tu avais fait une tâche à la fois, tu aurais fini.",v:"Le monde te distrait. Coupe tout. Concentre-toi. Ou tu ne feras rien."},{p:"Ta distraction est ton ennemie."},{p:"Coupe les notifications."},{p:"Travaille par blocs de temps."},{p:"Une tâche finie vaut mieux que dix commencées."},{p:"Reste focus."},{p:"Concentre-toi sur l'essentiel."}],
-  [{p:"Imagine ta réussite. Puis agis.",e:"Visualise. Sente. Crois. Ton esprit ne distingue pas le rêve du réel. Utilise-le.",ex:"Tu veux réussir. Visualise. Tu te vois réussir. Ça te donne de la force. Puis agis.",v:"Le monde ne te donnera rien. Visualise. Puis agis. Ou reste dans tes rêves."},{p:"Vois où tu veux aller."},{p:"Le mental précède le réel."},{p:"Visualise. Sente. Crois."},{p:"Ton esprit ne distingue pas le rêve du réel."},{p:"Projette-toi."},{p:"Crois-y d'abord."}],
-  [{p:"Tu n'as plus besoin de leur avis.",e:"Tu n'as plus besoin de leur approbation. Tu es libre.",ex:"Tu veux faire quelque chose. Tu demandes l'avis de tout le monde. Personne n'est d'accord. Tu ne fais rien.",v:"Le monde ne te donnera pas la permission. Fais-le. Ou reste où tu es."},{p:"Fais ta vie."},{p:"Sois libre."},{p:"Leur avis ne te nourrit pas."},{p:"Détache-toi."},{p:"Vis."},{p:"Sois toi."}],
-  [{p:"Le courage n'est pas l'absence de peur.",e:"Le courage, c'est agir malgré la peur. La peur ne part pas. Tu avances quand même.",ex:"Tu as peur de parler en public. Tu parles. Tu trembles. Tu es courageux.",v:"Le monde ne te donnera pas de courage. Tu dois le trouver. Agis. Ou reste où tu es."},{p:"C'est agir malgré elle."},{p:"Tu es courageux à chaque fois que tu essaies."},{p:"Fais-le même en tremblant."},{p:"Le courage s'entraîne."},{p:"Sois courageux. C'est contagieux."},{p:"Tu es plus fort que tu ne le crois."}],
-  [{p:"Fixe-toi un objectif clair.",e:"Un objectif sans plan reste un rêve. Écris-le. Découpe-le. Avance.",ex:"Tu veux réussir. Tu ne sais pas quoi. Fixe un objectif. Écris-le. Découpe-le. Avance.",v:"Le monde ne te donnera rien. Fixe un objectif. Avance. Ou reste où tu es."},{p:"Un objectif sans plan reste un rêve."},{p:"Écris-le."},{p:"Découpe-le en étapes."},{p:"Avance chaque jour."},{p:"Ta discipline bat ta motivation."},{p:"Tu atteindras ton objectif."}],
-  [{p:"Tu n'as pas peur d'échouer. Tu as peur de réussir.",e:"Réussir, c'est aussi effrayant. Tu dois assumer. Tu dois être vu.",ex:"Tu veux réussir. Tu as peur. Tu sabotes. Tu te dis « je ne mérite pas ». C'est faux.",v:"Le monde ne te donnera pas le succès. Prends-le. Autorise-toi. Ou reste où tu es."},{p:"Réussir, c'est aussi effrayant."},{p:"Tu mérites ton succès."},{p:"Autorise-toi à gagner."},{p:"Le succès n'est pas une trahison."},{p:"Accepte la réussite."},{p:"Tu mérites de briller."}],
-  [{p:"Lâche ce que tu ne contrôles pas.",e:"Concentre-toi sur ce que tu peux. Accepte ce qui est. Lâche prise.",ex:"Tu stresses pour quelque chose que tu ne contrôles pas. Tu es épuisé. Si tu lâchais, tu serais plus libre.",v:"Le monde ne te donnera pas le contrôle. Lâche. Ou reste épuisé."},{p:"Concentre-toi sur ce que tu peux."},{p:"Tu n'es pas responsable de tout."},{p:"Accepte ce qui est."},{p:"Le contrôle est une illusion."},{p:"Lâche prise."},{p:"Fais ta part. Et laisse aller."}],
-  [{p:"Parle clair.",e:"Les non-dits tuent. Parle. Exprime ce que tu ressens.",ex:"Tu es en colère. Tu ne dis rien. Tu rumines. Si tu avais parlé, tu serais plus léger.",v:"Le monde ne lit pas dans tes pensées. Parle. Ou reste incompris."},{p:"Écoute plus."},{p:"Sois direct sans être brutal."},{p:"Demande."},{p:"Exprime ce que tu ressens."},{p:"Les non-dits tuent."},{p:"Communique."}],
-  [{p:"Tu es capable.",e:"Tu es plus fort que tu ne le crois. Tu as déjà surmonté tellement.",ex:"Tu doutes. Tu te dis « je suis nul ». Mais tu as déjà réussi des choses.",v:"Le monde ne te donnera pas confiance. Crois en toi. Ou reste où tu es."},{p:"Tu as déjà surmonté tellement."},{p:"Tu es plus fort que tu ne le crois."},{p:"Crois en toi."},{p:"Ta valeur est intacte."},{p:"Tu es quelqu'un de bien."},{p:"Sois fier de toi."}],
-  [{p:"Arrête de te trouver des excuses.",e:"Tu sais ce que tu dois faire. Fais-le. Personne ne viendra te sauver.",ex:"Tu veux faire quelque chose. Tu te trouves des excuses. Tu ne fais rien.",v:"Le monde ne te donnera rien. Agis. Ou reste où tu es."},{p:"Tu sais ce que tu dois faire."},{p:"Fais-le."},{p:"Personne ne viendra te sauver."},{p:"Tu es ton propre sauveur."},{p:"Assume."},{p:"Agis."}],
-  [{p:"Sois discipliné même quand personne ne regarde.",e:"La discipline est une forme d'amour de soi. Tiens tes engagements.",ex:"Personne ne te regarde. Tu peux faire n'importe quoi. Si tu es discipliné, tu avances.",v:"Le monde ne te surveille pas. Sois discipliné. Ou reste où tu es."},{p:"Ta rigueur te libère."},{p:"La discipline est une forme d'amour de soi."},{p:"Tiens tes engagements."},{p:"Sois quelqu'un de fiable."},{p:"La discipline te rend libre."},{p:"Sois inébranlable."}],
-  [{p:"Autorise-toi à être heureux.",e:"Tu peux être heureux. Danse. Rire est une force. La joie est une rébellion.",ex:"Tu aimes danser. Tu as peur du regard. Tu ne danses pas. Si tu dansais, tu serais heureux.",v:"Le monde veut que tu sois triste. Sois heureux. C'est une rébellion."},{p:"Danse."},{p:"Rire est une force."},{p:"Sois léger."},{p:"Fais ce qui te rend heureux."},{p:"La joie est une rébellion."},{p:"Sois heureux, sans culpabilité."}],
-  [{p:"Arrête de te saboter.",e:"Tu mérites de réussir. Tu mérites d'être aimé. Tu mérites d'être heureux.",ex:"Tu veux réussir. Tu te sabotes. Tu te dis « je ne mérite pas ». C'est faux.",v:"Le monde ne te sabotera pas. Tu te sabotes toi-même. Arrête. Autorise-toi."},{p:"Tu mérites de réussir."},{p:"Tu mérites d'être aimé."},{p:"Tu mérites d'être heureux."},{p:"Laisse-toi gagner."},{p:"Autorise-toi."},{p:"Sois ton allié."}],
-  [{p:"Sois le leader de ta vie.",e:"Prends les décisions. Assume tes choix. Inspire les autres.",ex:"Tu attends que les autres décident. Tu n'es pas leader. Si tu décidais, tu serais leader.",v:"Le monde ne te donnera pas le pouvoir. Prends-le. Sois leader. Ou reste suiveur."},{p:"Prends les décisions."},{p:"Assume tes choix."},{p:"Inspire les autres."},{p:"Sois un exemple."},{p:"Sois responsable."},{p:"Sois un leader."}],
-  [{p:"Tu n'as plus besoin de leur approbation.",e:"Sois libre. Ta valeur est intrinsèque. Agis pour toi.",ex:"Tu fais quelque chose. Tu attends l'approbation. Tu ne l'as pas. Tu es déçu. Si tu n'attendais rien, tu serais libre.",v:"Le monde ne te donnera pas l'approbation. Sois libre. Ou reste esclave."},{p:"Sois libre."},{p:"Ta valeur est intrinsèque."},{p:"Agis pour toi."},{p:"Vis pour toi."},{p:"Sois toi."},{p:"Sois libre du regard."}],
-  [{p:"Tu es puissant.",e:"Tu as le pouvoir de changer ta vie. Utilise-le.",ex:"Tu crois que tu ne peux rien. C'est faux. Tu peux changer. Tu peux agir.",v:"Le monde ne te donnera pas le pouvoir. Prends-le. Sois puissant. Ou reste faible."},{p:"Tu as le pouvoir de changer ta vie."},{p:"Utilise-le."},{p:"Ne sous-estime pas ta force."},{p:"Tu es plus fort que tu ne le crois."},{p:"Assume ta puissance."},{p:"Sois puissant."}],
-  [{p:"La peur est une illusion.",e:"La peur te protège parfois. Mais souvent, elle te limite.",ex:"Tu as peur. Tu ne fais rien. Si tu avançais, tu verrais que la peur est une illusion.",v:"Le monde ne te donnera pas de courage. Avance. Ou reste où tu es."},{p:"Elle te protège parfois."},{p:"Mais souvent, elle te limite."},{p:"Avance malgré elle."},{p:"La peur part."},{p:"Tu es plus fort qu'elle."},{p:"Sois sans peur."}],
-  [{p:"Tu vas y arriver.",e:"Ne lâche pas. Continue. Tu es proche du but.",ex:"Tu es proche du but. Tu veux arrêter. Continue. Tu y es presque.",v:"Le monde ne te donnera rien. Continue. Ou reste où tu es."},{p:"Ne lâche pas."},{p:"Continue."},{p:"Tu es proche du but."},{p:"Un pas de plus."},{p:"Tu peux le faire."},{p:"Sois déterminé."}],
-  [{p:"Crois en toi.",e:"Tu as tout ce qu'il faut. Tu es capable. Tu vas réussir.",ex:"Tu doutes. Tu te dis « je ne peux pas ». C'est faux. Tu peux.",v:"Le monde ne te donnera pas confiance. Crois en toi. Ou reste où tu es."},{p:"Tu as tout ce qu'il faut."},{p:"Tu es capable."},{p:"Tu vas réussir."},{p:"Crois-y."},{p:"Sois confiant."},{p:"Sois foi en toi."}],
-  [{p:"Le doute est fini.",e:"Tu sais ce que tu vaux. Tu sais où tu vas.",ex:"Tu doutais. Tu ne doutes plus. Tu avances. Tu es libre.",v:"Le monde ne te donnera rien. Avance. Sois sûr. Ou reste où tu es."},{p:"Tu sais ce que tu vaux."},{p:"Tu sais où tu vas."},{p:"Avance."},{p:"Sois sûr."},{p:"Sois libre."},{p:"Sois toi."}],
-  [{p:"Regarde le chemin parcouru.",e:"Sois fier. Tu as grandi. Prépare la suite.",ex:"Tu regardes en arrière. Tu as avancé. Tu es fier. Continue.",v:"Le monde ne te félicitera pas. Félicite-toi. Continue. Sois la meilleure version de toi-même."},{p:"Sois fier."},{p:"Tu as grandi."},{p:"Prépare la suite."},{p:"Fixe de nouveaux objectifs."},{p:"Continue."},{p:"Sois la meilleure version de toi-même."}]
+  [{p:"La discipline, c'est tenir parole envers toi-même.",e:"Quand tu te promets quelque chose et que tu ne le fais pas, tu t'apprends à ne pas te faire confiance.",ex:"Tu dis « je vais me lever à 5h ». Tu ne le fais pas. Au bout d'un mois, tu ne crois plus en ta parole.",v:"Personne ne te respectera si tu ne te respectes pas. Le monde écrase ceux qui ne tiennent pas parole."},{p:"Tu n'as pas besoin de motivation. Tu as besoin de routine."},{p:"Ce que tu fais chaque jour compte plus que ce que tu fais parfois."},{p:"La discipline n'est pas une punition. C'est un respect."},{p:"Fais-le même quand tu n'en as pas envie."},{p:"Un petit effort répété bat un grand effort oublié."},{p:"Sois quelqu'un sur qui tu peux compter."}],
+  [{p:"Personne ne te regarde autant que tu le crois.",e:"Tu crois que tout le monde t'observe. En réalité, chacun est obsédé par sa propre vie.",ex:"Tu portes une chemise que tu trouves moche. Le soir, personne ne t'en parle.",v:"Les gens ne pensent pas à toi. Ils pensent à eux. Tu n'es qu'un figurant dans leur histoire."},{p:"Ce que les autres pensent de toi ne définit pas ce que tu es."},{p:"Vis pour toi. Les autres ne vivent pas ta vie."},{p:"Le regard des autres est une prison que tu construis."},{p:"Tu n'es pas responsable de leurs pensées."},{p:"Les gens oublient vite."},{p:"Sois libre du regard."}],
+  [{p:"Tu deviens sûr en agissant. Pas l'inverse.",e:"La confiance vient des preuves que tu te donnes.",ex:"Tu veux parler en public. Tu lis des livres. Tu ne parles jamais. Un jour tu parles à 3 personnes. Un mois après, tu n'as plus peur.",v:"La confiance ne se donne pas. Elle se prend. En agissant, pas en attendant."},{p:"La confiance ne se trouve pas. Elle se construit."},{p:"Chaque petite victoire te rend plus fort."},{p:"Fais confiance à celui qui essaie, pas à celui qui parle."},{p:"Tu es plus capable que tu ne le crois."},{p:"La confiance vient de la preuve."},{p:"Crois en toi, même quand personne ne le fait."}],
+  [{p:"Tu n'es pas imparfait. Tu es en construction.",e:"L'imperfection n'est pas un défaut. C'est un état temporaire.",ex:"Tu te trouves nul. Eux aussi étaient nuls il y a 10 ans.",v:"Tu n'es pas nul. Tu es juste au début. Arrête de te comparer à ceux qui ont fini."},{p:"Accepte qui tu es pour devenir qui tu veux être."},{p:"Tu n'as pas à être parfait pour être valable."},{p:"Tes failles font partie de toi."},{p:"Sois gentil avec toi-même."},{p:"Accepte ton passé. Il ne te définit pas."},{p:"Tu es en mouvement. C'est déjà énorme."}],
+  [{p:"Tu n'as pas besoin d'être approuvé pour être valable.",e:"Ta valeur ne dépend pas du regard des autres.",ex:"Tu postes une photo. Tu as 5 likes. Tu te sens nul. Ta valeur n'est pas dans ces 5 likes.",v:"Le monde ne te doit rien. Ni likes, ni compliments. Tu es seul avec toi-même."},{p:"Ne vis pas pour le « like »."},{p:"Ce que tu fais de bien n'a pas besoin de témoin."},{p:"Cherche ta validation en toi."},{p:"Tu n'es pas obligé de plaire à tout le monde."},{p:"Fais-le pour toi, pas pour l'image."},{p:"Ta valeur ne dépend pas de leur avis."}],
+  [{p:"Échouer, c'est apprendre. Ne pas essayer, c'est déjà échouer.",e:"L'échec n'est pas une fin. C'est une leçon.",ex:"Tu veux créer une app. Tu as peur d'échouer. Un an après, quelqu'un d'autre l'a créée.",v:"Le monde récompense ceux qui essaient. Si tu n'essaies pas, tu es déjà mort."},{p:"Chaque échec te rapproche de la bonne voie."},{p:"Tu n'as pas peur d'échouer. Tu as peur de recommencer."},{p:"Le succès est fait d'échecs qui ont continué."},{p:"Essaie. Tu ne perds rien à essayer."},{p:"Un échec n'est pas une fin. C'est un chemin."},{p:"Ceux qui réussissent ont échoué plus que les autres."}],
+  [{p:"L'inconnu fait peur. C'est normal. Avance quand même.",e:"Tout ce que tu connais a été inconnu un jour.",ex:"Tu veux changer de ville. Tu as peur. Tu restes. 5 ans après, tu es encore là.",v:"Le monde ne t'attend pas. L'inconnu n'est pas un danger. C'est une porte. Ouvre-la ou crève."},{p:"Tout ce que tu connais a été inconnu un jour."},{p:"La peur de l'inconnu cache une opportunité."},{p:"Tu ne peux pas découvrir de nouvelles terres sans perdre la rive."},{p:"Fais le premier pas."},{p:"L'inconnu n'est pas un danger. C'est une porte."},{p:"Ose. Tu es plus courageux que tu ne le crois."}],
+  [{p:"Dire non ne te rend pas mauvais. Ça te rend honnête.",e:"Dire non, c'est te respecter.",ex:"Un ami te demande de l'aide. Tu dis oui. Tu le fais mal. Il est déçu. Si tu avais dit non, il aurait compris.",v:"Le monde ne te remerciera pas de te sacrifier. Il te prendra tout."},{p:"Tu n'es pas responsable de leurs attentes."},{p:"Faire plaisir à tout le monde, c'est se trahir."},{p:"Tu peux être gentil sans être esclave."},{p:"Décevoir quelqu'un, ce n'est pas la fin du monde."},{p:"Pose tes limites."},{p:"Sois loyal envers toi d'abord."}],
+  [{p:"Le tremblement part quand la voix s'habitue. Parle encore.",e:"Le tremblement n'est pas une faiblesse.",ex:"Tu dois faire une présentation. Tu trembles. Tu parles. À la fin, tu trembles moins.",v:"Personne ne te sauvera de ta peur. Tu dois la traverser."},{p:"Ton corps a peur. Toi, tu avances."},{p:"Le trac est le signe que tu te soucies."},{p:"Parle fort, même si tu trembles."},{p:"Chaque prise de parole te rend plus fort."},{p:"La peur du public se soigne par le public."},{p:"Ta voix compte. Fais-la entendre."}],
+  [{p:"Le jugement des autres ne définit pas ta valeur.",e:"Les gens jugent selon leurs limites.",ex:"Tu lances un business. Les gens disent « ça ne marchera pas ». Tu continues. Ça marche.",v:"Le monde est plein de gens qui te jugent sans rien savoir. Ignore-les. Ils ne valent rien."},{p:"Les gens jugent selon leurs limites."},{p:"Tu ne peux pas plaire à tout le monde."},{p:"Sois toi. Les bonnes personnes resteront."},{p:"Le jugement est un miroir de celui qui juge."},{p:"Vis sans te justifier."},{p:"Ta paix vaut plus que leur approbation."}],
+  [{p:"Ton passé t'a blessé. Il ne te définit pas.",e:"Tu n'es pas responsable de ce qu'on t'a fait.",ex:"On t'a exploité petit. Tu crois que tu ne mérites pas mieux. C'est faux.",v:"Le monde ne t'a pas épargné. Mais tu peux décider de ne pas être une victime."},{p:"Ce qu'on t'a fait ne t'empêche pas de devenir qui tu veux."},{p:"Tu es responsable de ce que tu fais maintenant."},{p:"Pardonne-toi de ne pas avoir su avant."},{p:"Ta douleur peut devenir ta force."},{p:"Le passé est une leçon, pas une condamnation."},{p:"Tu peux recommencer. À tout moment."}],
+  [{p:"Ta décision vaut autant que celle des autres.",e:"Les autres n'ont pas plus raison que toi.",ex:"Tu dois choisir entre deux jobs. Personne n'est d'accord. Tu es perdu.",v:"Si tu ne décides pas, quelqu'un décidera à ta place."},{p:"Décide. Le doute tue plus que l'erreur."},{p:"Une mauvaise décision se corrige."},{p:"Fais confiance à ton jugement."},{p:"Tu as le droit de te tromper."},{p:"Choisis. Puis assume."},{p:"Ta voix compte dans tes propres choix."}],
+  [{p:"Lis. Chaque page te rend plus fort.",e:"La connaissance est une arme.",ex:"Tu discutes avec quelqu'un. Il cite des livres. Tu ne sais pas quoi dire.",v:"Le monde appartient à ceux qui savent. Les ignorants sont des esclaves. Lis, ou reste esclave."},{p:"Celui qui apprend toute sa vie ne vieillit jamais."},{p:"Tu n'as pas besoin d'être expert pour commencer."},{p:"La connaissance est une arme silencieuse."},{p:"Apprends ce que tu ignores."},{p:"Un esprit curieux ne s'ennuie jamais."},{p:"Cultive-toi. C'est un investissement à vie."}],
+  [{p:"Soigne ton image. Elle parle avant toi.",e:"Les gens te jugent en 3 secondes.",ex:"Tu vas à un entretien. Tu es habillé n'importe comment. Le recruteur te classe « pas sérieux ».",v:"Le monde est superficiel. Il te juge sur ton apparence avant tes idées."},{p:"Bien s'habiller, c'est se respecter."},{p:"Investis en toi. Ça se voit."},{p:"L'allure accompagne le fond."},{p:"Prends soin de toi. Tu le mérites."},{p:"Ton style raconte ton histoire."},{p:"Sois fier de ton apparence."}],
+  [{p:"Entoure-toi de gens qui te tirent vers le haut.",e:"Tu es la moyenne des 5 personnes que tu fréquentes le plus.",ex:"Tu passes du temps avec des gens qui ne font rien. Tu ne fais rien.",v:"Le monde ne t'aidera pas si tu n'es pas utile. Donne avant de recevoir. Sinon, tu es seul."},{p:"Ton réseau, c'est ta richesse."},{p:"Les bonnes relations ouvrent des portes."},{p:"Sois utile aux autres. Ça revient."},{p:"Donne avant de recevoir."},{p:"Les gens se souviennent de ce que tu apportes."},{p:"Construis des ponts, pas des murs."}],
+  [{p:"Négocie sans peur. Tu as le droit de demander.",e:"Négocier, c'est parler.",ex:"Tu veux une augmentation. Tu n'oses pas. Tu n'as pas d'augmentation.",v:"Le monde ne te donnera rien si tu ne demandes pas. Demande. Ou crève pauvre."},{p:"Convaincre, c'est écouter d'abord."},{p:"Sois ferme sur le fond, souple sur la forme."},{p:"La diplomatie est une force."},{p:"Apprends à dire les choses sans blesser."},{p:"Demande ce que tu veux. Le pire, c'est non."},{p:"Le silence aussi est une réponse."}],
+  [{p:"Tu veux réussir ? Commence petit. Mais commence.",e:"Le business ne se construit pas avec des rêves.",ex:"Tu veux créer une entreprise. Tu passes 6 mois à réfléchir. Tu n'as rien. Tu commences par vendre un service simple.",v:"Le monde ne récompense pas les rêveurs. Il récompense ceux qui vendent."},{p:"Un business se construit par l'action."},{p:"Vends ce que tu sais faire."},{p:"Le risque fait partie du jeu."},{p:"Investis en toi, c'est le meilleur placement."},{p:"L'argent suit la valeur. Crée de la valeur."},{p:"Pense grand. Agis petit. Recommence."}],
+  [{p:"Tu es plus loin que tu ne le crois.",e:"Tu regardes ce qui reste. Tu ne vois pas ce que tu as fait.",ex:"Tu es à 20% d'un projet. Tu te dis « je suis nul ». Mais 20% il y a 6 mois, c'était 0%.",v:"Le monde ne te félicitera pas. Félicite-toi."},{p:"Célèbre chaque petite victoire."},{p:"Ne compare pas ton chapitre 1 à leur chapitre 20."},{p:"Sois fier de ton chemin."},{p:"Regarde le chemin parcouru."},{p:"Tu fais mieux que tu ne le penses."},{p:"Aime ce que tu construis."}],
+  [{p:"Lance-toi. Tu apprendras en marchant.",e:"Personne n'est prêt. On apprend en faisant.",ex:"Tu veux écrire un livre. Tu attends l'inspiration. Tu n'écris rien.",v:"Le monde ne t'attendra pas. Agis. Ou reste là."},{p:"Le moment parfait n'existe pas."},{p:"Fais-le imparfaitement. Tu t'amélioreras."},{p:"L'action guérit la peur."},{p:"Un petit pas vaut mieux que mille intentions."},{p:"Agis. Le reste suivra."},{p:"Le meilleur moment, c'est maintenant."}],
+  [{p:"Parle-toi comme tu parlerais à un ami.",e:"Tu es dur avec toi-même.",ex:"Tu rates un examen. Tu te dis « je suis nul ». Si un ami ratait, tu lui dirais « ce n'est pas grave ».",v:"Le monde est déjà dur. Ne sois pas dur avec toi-même."},{p:"Sois ton propre allié."},{p:"Tu mérites ta propre bienveillance."},{p:"Arrête de te juger si durement."},{p:"Tu fais de ton mieux avec ce que tu as."},{p:"Aime-toi à chaque étape."},{p:"Sois doux avec toi-même."}],
+  [{p:"Tout ce qui est grand prend du temps.",e:"Les graines poussent sous terre avant de sortir.",ex:"Tu travailles. Tu ne vois pas de résultats. Tu veux arrêter. Mais en dessous, ça pousse.",v:"Le monde ne te donnera rien en un jour. Travaille. Attends. Reçois."},{p:"La patience est une force."},{p:"Les graines poussent sous terre avant de sortir."},{p:"Ne précipite pas ton destin."},{p:"Chaque jour compte, même les jours lents."},{p:"Tu es en chemin. C'est déjà beaucoup."},{p:"Le temps travaille pour toi si tu travailles pour lui."}],
+  [{p:"Mieux vaut essayer et paraître maladroit que ne rien faire.",e:"Le ridicule tue moins que le regret.",ex:"Tu veux danser. Tu as peur de paraître ridicule. Tu ne danses pas. Tu regrettes.",v:"Le monde se moquera de toi. Il se moque de tout le monde. Alors fais-le quand même."},{p:"Le ridicule tue moins que le regret."},{p:"Personne ne se souviendra de ta maladresse."},{p:"Fais-le mal, puis fais-le mieux."},{p:"Ceux qui rient n'ont souvent rien fait."},{p:"Ton courage impressionne plus que ta maladresse."},{p:"Ose paraître maladroit. C'est humain."}],
+  [{p:"Ta colère est une énergie. Utilise-la.",e:"La colère n'est pas mauvaise. C'est une énergie.",ex:"Tu es en colère contre ton patron. Tu rumines. Tu ne fais rien.",v:"Le monde ne s'arrêtera pas parce que tu es en colère. Transforme ta rage en moteur."},{p:"Ne laisse pas la frustration te gouverner."},{p:"Respire. Puis agis."},{p:"Ce qui t'énerve chez les autres est souvent ce que tu refoules."},{p:"Canalise ta rage en action."},{p:"Tu peux être en colère sans être violent."},{p:"Transforme la douleur en moteur."}],
+  [{p:"Compare-toi à hier, pas aux autres.",e:"Tu ne connais pas leur histoire.",ex:"Tu vois un mec qui réussit. Tu ne sais pas qu'il a hérité.",v:"Le monde te comparera aux autres. Ne fais pas son travail."},{p:"Chacun a son rythme."},{p:"Leur succès ne diminue pas ta valeur."},{p:"Tu ne connais pas leur histoire."},{p:"Vis ta course."},{p:"Le seul adversaire, c'est toi d'hier."},{p:"Sois ta propre référence."}],
+  [{p:"L'argent est un outil, pas un but.",e:"L'argent te donne la liberté.",ex:"Tu veux être riche. Tu travailles 80h par semaine. Tu es riche. Tu es épuisé. Tu n'es pas libre.",v:"Le monde ne te donnera pas d'argent sans te prendre quelque chose."},{p:"Apprends à gagner, à garder, à donner."},{p:"Investis dans ce qui te rend plus libre."},{p:"Ta valeur dépasse ton compte en banque."},{p:"Sois généreux avec ce que tu as."},{p:"L'argent suit la valeur que tu crées."},{p:"Sois libre. Pas riche d'abord."}],
+  [{p:"La solitude n'est pas une punition.",e:"La solitude te permet de te retrouver.",ex:"Tu passes une soirée seul. Tu peux choisir de souffrir. Ou d'apprendre à être bien avec toi-même.",v:"Le monde te laissera seul à un moment. Apprends à être seul."},{p:"Apprends à être bien avec toi-même."},{p:"Seul, tu te retrouves."},{p:"Prends du temps pour toi."},{p:"La solitude choisie est une force."},{p:"Tu es ta meilleure compagnie."},{p:"Aime ta propre présence."}],
+  [{p:"Pardonne, ce n'est pas oublier. C'est libérer.",e:"Pardonner, c'est te libérer du poids.",ex:"On t'a trahi. Tu rumines. Tu es épuisé. Si tu pardonnais, tu serais plus libre.",v:"Le monde ne te demandera pas pardon. Pardonne pour toi. Pas pour eux."},{p:"Pardonne-toi d'abord."},{p:"La rancune te pèse plus qu'à l'autre."},{p:"Pardonne pour ta paix."},{p:"Lâche le poids."},{p:"Tu mérites d'avancer léger."},{p:"Pardonne. Et respire."}],
+  [{p:"Remercie ce que tu as.",e:"La gratitude transforme ce que tu vois.",ex:"Tu te plains de ton job. Tu oublies que tu as un job. Beaucoup n'en ont pas.",v:"Le monde ne te doit rien. Remercie ce que tu as."},{p:"La gratitude transforme ce que tu vois."},{p:"Note trois choses positives chaque soir."},{p:"Ce que tu apprécies grandit."},{p:"Remercie ceux qui t'ont aidé."},{p:"Remercie-toi pour tes efforts."},{p:"La gratitude, c'est la santé de l'âme."}],
+  [{p:"Assume tes choix.",e:"Tu es l'auteur de ta vie.",ex:"Tu es dans une situation. Tu blâmes les autres. Tu ne changes rien.",v:"Le monde ne te doit rien. Assume. Ou reste où tu es."},{p:"Tu es l'auteur de ta vie."},{p:"Ne blâme pas les autres."},{p:"Prends le contrôle de ce que tu peux."},{p:"Sois responsable, pas coupable."},{p:"Ta vie t'appartient."},{p:"Prends les rênes."}],
+  [{p:"Tu es plus résistant que tu ne le crois.",e:"Tu as déjà survécu à pire.",ex:"Tu as perdu quelqu'un. Tu as survécu. Tu as perdu un job. Tu as survécu.",v:"Le monde te frappera. Relève-toi. Ou reste au sol."},{p:"Tomber n'est pas la fin."},{p:"Relève-toi. Encore."},{p:"Ta douleur d'hier est ta force d'aujourd'hui."},{p:"Rebondis."},{p:"Tu as déjà survécu à pire."},{p:"Tu es increvable."}],
+  [{p:"Fais une chose à la fois.",e:"Tu veux tout faire. Tu ne fais rien.",ex:"Tu as 10 tâches. Tu commences tout. Tu ne finis rien.",v:"Le monde te distrait. Coupe tout. Concentre-toi."},{p:"Ta distraction est ton ennemie."},{p:"Coupe les notifications."},{p:"Travaille par blocs de temps."},{p:"Une tâche finie vaut mieux que dix commencées."},{p:"Reste focus."},{p:"Concentre-toi sur l'essentiel."}],
+  [{p:"Imagine ta réussite. Puis agis.",e:"Visualise. Sente. Crois.",ex:"Tu veux réussir. Visualise. Ça te donne de la force. Puis agis.",v:"Le monde ne te donnera rien. Visualise. Puis agis."},{p:"Vois où tu veux aller."},{p:"Le mental précède le réel."},{p:"Visualise. Sente. Crois."},{p:"Ton esprit ne distingue pas le rêve du réel."},{p:"Projette-toi."},{p:"Crois-y d'abord."}],
+  [{p:"Tu n'as plus besoin de leur avis.",e:"Tu n'as plus besoin de leur approbation.",ex:"Tu veux faire quelque chose. Tu demandes l'avis de tout le monde. Tu ne fais rien.",v:"Le monde ne te donnera pas la permission. Fais-le."},{p:"Fais ta vie."},{p:"Sois libre."},{p:"Leur avis ne te nourrit pas."},{p:"Détache-toi."},{p:"Vis."},{p:"Sois toi."}],
+  [{p:"Le courage n'est pas l'absence de peur.",e:"Le courage, c'est agir malgré la peur.",ex:"Tu as peur de parler en public. Tu parles. Tu trembles. Tu es courageux.",v:"Le monde ne te donnera pas de courage. Agis."},{p:"C'est agir malgré elle."},{p:"Tu es courageux à chaque fois que tu essaies."},{p:"Fais-le même en tremblant."},{p:"Le courage s'entraîne."},{p:"Sois courageux. C'est contagieux."},{p:"Tu es plus fort que tu ne le crois."}],
+  [{p:"Fixe-toi un objectif clair.",e:"Un objectif sans plan reste un rêve.",ex:"Tu veux réussir. Tu ne sais pas quoi. Fixe un objectif.",v:"Le monde ne te donnera rien. Fixe un objectif. Avance."},{p:"Un objectif sans plan reste un rêve."},{p:"Écris-le."},{p:"Découpe-le en étapes."},{p:"Avance chaque jour."},{p:"Ta discipline bat ta motivation."},{p:"Tu atteindras ton objectif."}],
+  [{p:"Tu n'as pas peur d'échouer. Tu as peur de réussir.",e:"Réussir, c'est aussi effrayant.",ex:"Tu veux réussir. Tu as peur. Tu sabotes.",v:"Le monde ne te donnera pas le succès. Prends-le."},{p:"Réussir, c'est aussi effrayant."},{p:"Tu mérites ton succès."},{p:"Autorise-toi à gagner."},{p:"Le succès n'est pas une trahison."},{p:"Accepte la réussite."},{p:"Tu mérites de briller."}],
+  [{p:"Lâche ce que tu ne contrôles pas.",e:"Concentre-toi sur ce que tu peux.",ex:"Tu stresses pour quelque chose que tu ne contrôles pas. Tu es épuisé.",v:"Le monde ne te donnera pas le contrôle. Lâche."},{p:"Concentre-toi sur ce que tu peux."},{p:"Tu n'es pas responsable de tout."},{p:"Accepte ce qui est."},{p:"Le contrôle est une illusion."},{p:"Lâche prise."},{p:"Fais ta part. Et laisse aller."}],
+  [{p:"Parle clair.",e:"Les non-dits tuent.",ex:"Tu es en colère. Tu ne dis rien. Tu rumines.",v:"Le monde ne lit pas dans tes pensées. Parle."},{p:"Écoute plus."},{p:"Sois direct sans être brutal."},{p:"Demande."},{p:"Exprime ce que tu ressens."},{p:"Les non-dits tuent."},{p:"Communique."}],
+  [{p:"Tu es capable.",e:"Tu es plus fort que tu ne le crois.",ex:"Tu doutes. Tu te dis « je suis nul ». Mais tu as déjà réussi des choses.",v:"Le monde ne te donnera pas confiance. Crois en toi."},{p:"Tu as déjà surmonté tellement."},{p:"Tu es plus fort que tu ne le crois."},{p:"Crois en toi."},{p:"Ta valeur est intacte."},{p:"Tu es quelqu'un de bien."},{p:"Sois fier de toi."}],
+  [{p:"Arrête de te trouver des excuses.",e:"Tu sais ce que tu dois faire.",ex:"Tu veux faire quelque chose. Tu te trouves des excuses.",v:"Le monde ne te donnera rien. Agis."},{p:"Tu sais ce que tu dois faire."},{p:"Fais-le."},{p:"Personne ne viendra te sauver."},{p:"Tu es ton propre sauveur."},{p:"Assume."},{p:"Agis."}],
+  [{p:"Sois discipliné même quand personne ne regarde.",e:"La discipline est une forme d'amour de soi.",ex:"Personne ne te regarde. Si tu es discipliné, tu avances.",v:"Le monde ne te surveille pas. Sois discipliné."},{p:"Ta rigueur te libère."},{p:"La discipline est une forme d'amour de soi."},{p:"Tiens tes engagements."},{p:"Sois quelqu'un de fiable."},{p:"La discipline te rend libre."},{p:"Sois inébranlable."}],
+  [{p:"Autorise-toi à être heureux.",e:"La joie est une rébellion.",ex:"Tu aimes danser. Tu as peur du regard. Tu ne danses pas.",v:"Le monde veut que tu sois triste. Sois heureux."},{p:"Danse."},{p:"Rire est une force."},{p:"Sois léger."},{p:"Fais ce qui te rend heureux."},{p:"La joie est une rébellion."},{p:"Sois heureux, sans culpabilité."}],
+  [{p:"Arrête de te saboter.",e:"Tu mérites de réussir.",ex:"Tu veux réussir. Tu te sabotes. Tu te dis « je ne mérite pas ». C'est faux.",v:"Le monde ne te sabotera pas. Tu te sabotes toi-même."},{p:"Tu mérites de réussir."},{p:"Tu mérites d'être aimé."},{p:"Tu mérites d'être heureux."},{p:"Laisse-toi gagner."},{p:"Autorise-toi."},{p:"Sois ton allié."}],
+  [{p:"Sois le leader de ta vie.",e:"Prends les décisions. Assume tes choix.",ex:"Tu attends que les autres décident. Tu n'es pas leader.",v:"Le monde ne te donnera pas le pouvoir. Prends-le."},{p:"Prends les décisions."},{p:"Assume tes choix."},{p:"Inspire les autres."},{p:"Sois un exemple."},{p:"Sois responsable."},{p:"Sois un leader."}],
+  [{p:"Tu n'as plus besoin de leur approbation.",e:"Sois libre. Ta valeur est intrinsèque.",ex:"Tu fais quelque chose. Tu attends l'approbation. Tu ne l'as pas.",v:"Le monde ne te donnera pas l'approbation. Sois libre."},{p:"Sois libre."},{p:"Ta valeur est intrinsèque."},{p:"Agis pour toi."},{p:"Vis pour toi."},{p:"Sois toi."},{p:"Sois libre du regard."}],
+  [{p:"Tu es puissant.",e:"Tu as le pouvoir de changer ta vie.",ex:"Tu crois que tu ne peux rien. C'est faux.",v:"Le monde ne te donnera pas le pouvoir. Prends-le."},{p:"Tu as le pouvoir de changer ta vie."},{p:"Utilise-le."},{p:"Ne sous-estime pas ta force."},{p:"Tu es plus fort que tu ne le crois."},{p:"Assume ta puissance."},{p:"Sois puissant."}],
+  [{p:"La peur est une illusion.",e:"La peur te protège parfois. Mais souvent, elle te limite.",ex:"Tu as peur. Tu ne fais rien. Si tu avançais, tu verrais que la peur est une illusion.",v:"Le monde ne te donnera pas de courage. Avance."},{p:"Elle te protège parfois."},{p:"Mais souvent, elle te limite."},{p:"Avance malgré elle."},{p:"La peur part."},{p:"Tu es plus fort qu'elle."},{p:"Sois sans peur."}],
+  [{p:"Tu vas y arriver.",e:"Ne lâche pas. Continue.",ex:"Tu es proche du but. Tu veux arrêter. Continue.",v:"Le monde ne te donnera rien. Continue."},{p:"Ne lâche pas."},{p:"Continue."},{p:"Tu es proche du but."},{p:"Un pas de plus."},{p:"Tu peux le faire."},{p:"Sois déterminé."}],
+  [{p:"Crois en toi.",e:"Tu as tout ce qu'il faut.",ex:"Tu doutes. Tu te dis « je ne peux pas ». C'est faux.",v:"Le monde ne te donnera pas confiance. Crois en toi."},{p:"Tu as tout ce qu'il faut."},{p:"Tu es capable."},{p:"Tu vas réussir."},{p:"Crois-y."},{p:"Sois confiant."},{p:"Sois foi en toi."}],
+  [{p:"Le doute est fini.",e:"Tu sais ce que tu vaux.",ex:"Tu doutais. Tu ne doutes plus. Tu avances.",v:"Le monde ne te donnera rien. Avance."},{p:"Tu sais ce que tu vaux."},{p:"Tu sais où tu vas."},{p:"Avance."},{p:"Sois sûr."},{p:"Sois libre."},{p:"Sois toi."}],
+  [{p:"Regarde le chemin parcouru.",e:"Sois fier. Tu as grandi.",ex:"Tu regardes en arrière. Tu as avancé. Tu es fier.",v:"Le monde ne te félicitera pas. Félicite-toi. Sois la meilleure version de toi-même."},{p:"Sois fier."},{p:"Tu as grandi."},{p:"Prépare la suite."},{p:"Fixe de nouveaux objectifs."},{p:"Continue."},{p:"Sois la meilleure version de toi-même."}]
 ];
 
-function getWeekIndex(){
-  const startRef = new Date(2026, 0, 5);
-  const now = new Date();
-  const diffDays = Math.floor((now - startRef) / 86400000);
-  const weekIdx = Math.floor(diffDays / 7);
-  return ((weekIdx % 52) + 52) % 52;
-}
+function getWeekIndex(){ const startRef = new Date(2026, 0, 5); const now = new Date(); const diffDays = Math.floor((now - startRef) / 86400000); const weekIdx = Math.floor(diffDays / 7); return ((weekIdx % 52) + 52) % 52; }
 function getDayIndex(){ const d = new Date().getDay(); return (d + 6) % 7; }
 function getTodayMessage(){ return WEEKLY_MESSAGES[getWeekIndex()][getDayIndex()]; }
 
 /* ===== PERSISTANCE LOCALE ===== */
 function loadLocal(){
-  try{
-    const raw = localStorage.getItem(LOCAL_KEY);
-    if(raw){
-      const parsed = JSON.parse(raw);
-      state = Object.assign(state, parsed);
-    }
-  }catch(e){ console.warn('loadLocal', e); }
+  try{ const raw = localStorage.getItem(LOCAL_KEY); if(raw){ const parsed = JSON.parse(raw); state = Object.assign(state, parsed); } }catch(e){}
   if(!state.tasks)  state.tasks  = [];
   if(!state.events) state.events = [];
   if(!state.trash)  state.trash  = [];
 }
 function saveLocal(){
-  try{ localStorage.setItem(LOCAL_KEY, JSON.stringify(state)); }
-  catch(e){ console.warn('saveLocal', e); }
+  try{ localStorage.setItem(LOCAL_KEY, JSON.stringify(state)); }catch(e){}
 }
 
 /* ===== SYNC BADGE ===== */
@@ -819,9 +961,8 @@ function setSyncStatus(cls, text){
   if(el) el.textContent = text;
 }
 
-/* ===== FIRESTORE (source de vérité) ===== */
+/* ===== FIRESTORE ===== */
 function docRef(){ return doc(db, 'agendas', currentUid); }
-
 async function pushToCloud(){
   if(!currentUid) return;
   syncing = true;
@@ -835,12 +976,9 @@ async function pushToCloud(){
       updatedAt: serverTimestamp()
     }, { merge: false });
     setSyncStatus('ok', 'Synchronisé');
-  }catch(e){
-    console.error('Push error', e);
-    setSyncStatus('err', 'Erreur sync');
-  }finally{ syncing = false; }
+  }catch(e){ console.error('Push error', e); setSyncStatus('err', 'Erreur sync'); }
+  finally{ syncing = false; }
 }
-
 function attachRealtime(){
   if(unsubSnapshot) unsubSnapshot();
   unsubSnapshot = onSnapshot(docRef(), snap => {
@@ -849,16 +987,10 @@ function attachRealtime(){
     state.tasks  = data.tasks  || [];
     state.events = data.events || [];
     state.trash  = data.trash  || [];
-    state.theme  = data.theme  || 'light';
-    saveLocal();
-    render();
-    setSyncStatus('ok', 'Synchronisé');
-  }, err => {
-    console.error('Snapshot error', err);
-    setSyncStatus('err', 'Erreur sync');
-  });
+    state.theme  = data.theme  || 'dark';
+    saveLocal(); render(); setSyncStatus('ok', 'Synchronisé');
+  }, err => { console.error('Snapshot error', err); setSyncStatus('err', 'Erreur sync'); });
 }
-
 async function initFirebase(){
   setSyncStatus('syncing', 'Connexion…');
   try{
@@ -866,8 +998,6 @@ async function initFirebase(){
     onAuthStateChanged(auth, async user => {
       if(!user){ setSyncStatus('local', 'Local'); return; }
       currentUid = user.uid;
-
-      // 1) LIRE FIRESTORE D'ABORD = source de vérité
       try{
         const snap = await getDoc(docRef());
         if(snap.exists()){
@@ -875,35 +1005,23 @@ async function initFirebase(){
           state.tasks  = data.tasks  || [];
           state.events = data.events || [];
           state.trash  = data.trash  || [];
-          state.theme  = data.theme  || 'light';
-          saveLocal();
-          render();
-          setSyncStatus('ok', 'Synchronisé');
+          state.theme  = data.theme  || 'dark';
+          saveLocal(); render(); setSyncStatus('ok', 'Synchronisé');
         } else {
-          // Firestore vide → on pousse le local (premier lancement)
           await pushToCloud();
           setSyncStatus('ok', 'Synchronisé');
         }
-      }catch(e){
-        console.error('Initial load error', e);
-        setSyncStatus('local', 'Local');
-      }
-
-      // 2) Écouter les changements en temps réel
+      }catch(e){ console.error('Initial load error', e); setSyncStatus('local', 'Local'); }
       attachRealtime();
     });
-  }catch(e){
-    console.error('Firebase init error', e);
-    setSyncStatus('local', 'Local');
-  }
+  }catch(e){ console.error('Firebase init error', e); setSyncStatus('local', 'Local'); }
 }
 
 /* ===== NOTIFS ===== */
 function notifSupported(){ return 'Notification' in window; }
 function notifPermission(){ return notifSupported() ? Notification.permission : 'unsupported'; }
 function updateNotifUI(){
-  const banner = document.getElementById('notifBanner');
-  const btn = document.getElementById('notifBtn');
+  const banner = document.getElementById('notifBanner'); const btn = document.getElementById('notifBtn');
   if(!banner || !btn) return;
   const perm = notifPermission();
   if(perm === 'default'){ banner.style.display = 'flex'; btn.textContent = '🔔'; }
@@ -958,17 +1076,11 @@ function scheduleReminders(){
         if(firedReminders.has(key)) return;
         firedReminders.add(key);
         const when = new Date(startTs).toLocaleString('fr-FR', {weekday:'short', day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'});
-        showNotification(
-          `⏰ ${TYPE_LABELS[ev.type]||'Événement'} : ${ev.title}`,
-          `${when}${ev.location ? ' · ' + ev.location : ''}`
-        );
+        showNotification(`⏰ ${TYPE_LABELS[ev.type]||'Événement'} : ${ev.title}`, `${when}${ev.location ? ' · ' + ev.location : ''}`);
         scheduleReminders();
       }, delay);
       reminderTimers.push(t);
-    } else {
-      const t = setTimeout(scheduleReminders, MAX);
-      reminderTimers.push(t);
-    }
+    } else { const t = setTimeout(scheduleReminders, MAX); reminderTimers.push(t); }
   });
 }
 
@@ -977,16 +1089,13 @@ let morningTimer = null;
 function scheduleMorningNotification(){
   if(morningTimer) clearTimeout(morningTimer);
   if(notifPermission() !== 'granted') return;
-  const now = new Date();
-  const today = toISO(now);
-  const dayKey = today + '@07';
+  const now = new Date(); const today = toISO(now); const dayKey = today + '@07';
   if(firedMorning.has(dayKey)) return;
   const target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 7, 0, 0, 0);
   if(now >= target) target.setDate(target.getDate() + 1);
   const delay = target.getTime() - now.getTime();
   morningTimer = setTimeout(() => {
-    const todayStr = toISO(new Date());
-    const key = todayStr + '@07';
+    const todayStr = toISO(new Date()); const key = todayStr + '@07';
     if(!firedMorning.has(key)){
       firedMorning.add(key);
       const msg = getTodayMessage();
@@ -999,6 +1108,7 @@ function scheduleMorningNotification(){
 /* ===== PIN ===== */
 const PIN_KEY = 'agenda_pin_v1';
 const PIN_SESSION_KEY = 'agenda_pin_session';
+const DEFAULT_PIN = '2205';
 function getPin(){ try{ return localStorage.getItem(PIN_KEY); }catch(e){ return null; } }
 function setPin(pin){ try{ localStorage.setItem(PIN_KEY, pin); }catch(e){} }
 function isUnlocked(){ return sessionStorage.getItem(PIN_SESSION_KEY) === '1'; }
@@ -1011,33 +1121,21 @@ function openPinGate(mode){
   const input = document.getElementById('pinInput');
   const err = document.getElementById('pinError');
   input.value = ''; err.textContent = '';
-  if(mode === 'set'){
-    title.textContent = 'Créer un code de sécurité';
-    sub.textContent = 'Choisis un code (4 à 8 chiffres). Il sera demandé à chaque ouverture.';
-    hint.textContent = 'Ce code reste uniquement dans ce navigateur.';
-  } else if(mode === 'change'){
-    title.textContent = 'Modifier le code';
-    sub.textContent = 'Entre ton code actuel puis le nouveau.';
-    hint.textContent = '';
-  } else {
-    title.textContent = "Code d'accès";
-    sub.textContent = "Entre ton code de sécurité pour accéder à l'agenda.";
-    hint.textContent = "Oublié ? Efface les données du site dans ton navigateur pour réinitialiser.";
-  }
-  gate.dataset.mode = mode;
-  gate.classList.add('open');
-  setTimeout(()=>input.focus(), 50);
+  if(mode === 'set'){ title.textContent = 'Code d\'accès'; sub.textContent = 'Ton code par défaut est 2205. Tu peux le modifier dans les paramètres.'; hint.textContent = 'Ce code reste uniquement dans ce navigateur.'; }
+  else if(mode === 'change'){ title.textContent = 'Modifier le code'; sub.textContent = 'Entre ton code actuel puis le nouveau.'; hint.textContent = ''; }
+  else { title.textContent = "Code d'accès"; sub.textContent = "Entre ton code de sécurité pour accéder à l'agenda."; hint.textContent = "Code par défaut : 2205"; }
+  gate.dataset.mode = mode; gate.classList.add('open'); setTimeout(()=>input.focus(), 50);
 }
 function closePinGate(){ document.getElementById('pinGate').classList.remove('open'); }
 function submitPin(){
-  const gate = document.getElementById('pinGate');
-  const mode = gate.dataset.mode;
-  const input = document.getElementById('pinInput');
-  const err = document.getElementById('pinError');
-  const val = input.value.trim();
+  const gate = document.getElementById('pinGate'); const mode = gate.dataset.mode;
+  const input = document.getElementById('pinInput'); const err = document.getElementById('pinError'); const val = input.value.trim();
   if(!/^\d{4,8}$/.test(val)){ err.textContent = '4 à 8 chiffres.'; return; }
-  const stored = getPin();
-  if(mode === 'set'){ setPin(val); setUnlocked(); err.textContent=''; closePinGate(); return; }
+  const stored = getPin() || DEFAULT_PIN;
+  if(mode === 'set'){
+    if(val !== DEFAULT_PIN && val !== stored){ err.textContent = 'Code incorrect.'; input.value=''; return; }
+    setPin(val); setUnlocked(); err.textContent=''; closePinGate(); return;
+  }
   if(mode === 'change'){
     if(val !== stored){ err.textContent = 'Code actuel incorrect.'; input.value=''; return; }
     const newPin = prompt('Nouveau code (4 à 8 chiffres) :');
@@ -1050,14 +1148,14 @@ function submitPin(){
 }
 function initPin(){
   const pin = getPin();
-  if(!pin) openPinGate('set');
-  else if(!isUnlocked()) openPinGate('unlock');
+  if(!pin) setPin(DEFAULT_PIN);
+  if(!isUnlocked()) openPinGate('unlock');
   document.getElementById('pinSubmit').addEventListener('click', submitPin);
   document.getElementById('pinInput').addEventListener('keydown', e=>{ if(e.key === 'Enter') submitPin(); });
   document.getElementById('pinBtn').addEventListener('click', ()=>{ if(getPin()) openPinGate('change'); else openPinGate('set'); });
 }
 
-/* ===== MESSAGE DU JOUR (affichage) ===== */
+/* ===== MESSAGE DU JOUR ===== */
 const MORNING_UNLOCK_CODE = '2205';
 const MORNING_UNLOCK_KEY = 'agenda_morning_unlocked';
 function isMorningUnlocked(){ return sessionStorage.getItem(MORNING_UNLOCK_KEY) === '1'; }
@@ -1071,18 +1169,13 @@ function renderGoalMessage(){
   dayEl.textContent = `SEMAINE ${getWeekIndex()+1} · ${DAY_NAMES[getDayIndex()].toUpperCase()}`;
   if(isMorningUnlocked()){
     textEl.innerHTML = `<strong>${msg.p}</strong>${msg.e ? `<br><br><em>Explication :</em> ${msg.e}` : ''}${msg.ex ? `<br><br><em>Exemple :</em> ${msg.ex}` : ''}${msg.v ? `<br><br><em>Mot violent :</em> ${msg.v}` : ''}`;
-    lockEl.classList.remove('locked');
-    unlockEl.style.display = 'none';
+    lockEl.classList.remove('locked'); unlockEl.style.display = 'none';
   } else {
-    textEl.textContent = '•••••••••••••••••••••••••';
-    lockEl.classList.add('locked');
-    unlockEl.style.display = 'flex';
+    textEl.textContent = '•••••••••••••••••••••••••'; lockEl.classList.add('locked'); unlockEl.style.display = 'flex';
   }
 }
 function tryUnlockMorning(){
-  const input = document.getElementById('goalUnlockInput');
-  const err = document.getElementById('goalUnlockErr');
-  const val = input.value.trim();
+  const input = document.getElementById('goalUnlockInput'); const err = document.getElementById('goalUnlockErr'); const val = input.value.trim();
   if(val === MORNING_UNLOCK_CODE){ setMorningUnlocked(); err.textContent=''; input.value=''; renderGoalMessage(); }
   else { err.textContent = 'Code incorrect'; input.value=''; }
 }
@@ -1094,8 +1187,7 @@ function renderAllEvents(){
   const list = document.getElementById('allEventsList');
   const q = document.getElementById('allEventsSearch').value.trim().toLowerCase();
   const filter = document.getElementById('allEventsFilter').value;
-  const now = new Date();
-  const nowStr = toISO(now) + 'T' + pad(now.getHours()) + ':' + pad(now.getMinutes());
+  const now = new Date(); const nowStr = toISO(now) + 'T' + pad(now.getHours()) + ':' + pad(now.getMinutes());
   let events = [...state.events];
   events = events.filter(e => !q || (e.title + ' ' + (e.desc||'') + ' ' + (e.location||'') + ' ' + (e.people||'')).toLowerCase().includes(q));
   if(filter === 'upcoming') events = events.filter(e => (e.date + 'T' + (e.start||'00:00')) >= nowStr);
@@ -1117,34 +1209,36 @@ function renderAllEvents(){
   list.querySelectorAll('button[data-del]').forEach(b=>{ b.addEventListener('click', ()=>{ deleteEvent(b.dataset.del); renderAllEvents(); }); });
 }
 
+/* ===== HERO ===== */
+function renderHeroDay(){
+  const now = new Date(); const dayIdx = getDayIndex(); const dayName = DAY_NAMES[dayIdx];
+  const dateStr = now.toLocaleDateString('fr-FR', {day:'numeric', month:'long', year:'numeric'});
+  document.getElementById('heroDayName').textContent = dayName;
+  document.getElementById('heroDate').textContent = '📅 ' + dateStr;
+  const iso = toISO(now); const { tasks, events } = getFilteredForDay(iso);
+  const content = document.getElementById('heroContent');
+  if(tasks.length === 0 && events.length === 0){ content.innerHTML = '<div class="empty" style="color:rgba(255,255,255,.6)">Aucune tâche aujourd\'hui</div>'; return; }
+  content.innerHTML = '';
+  const all = [...events.map(e => ({...e, _kind:'event'})), ...tasks.map(t => ({...t, _kind:'task'}))].sort((a,b) => ((a.start||'99:99')).localeCompare(b.start||'99:99'));
+  all.forEach(item => { if(item._kind === 'event') content.appendChild(renderEvent(item)); else content.appendChild(renderTask(item, iso)); });
+}
+
 /* ===== RENDU ===== */
 function render(){
-  renderWeekLabel(); renderProgress(); renderUpcoming(); renderWeekGrid(); renderFilters(); renderTrash(); renderGoalMessage(); updateNotifUI();
+  renderHeroDay(); renderWeekLabel(); renderProgress(); renderUpcoming(); renderWeekGrid(); renderFilters(); renderTrash(); renderGoalMessage(); updateNotifUI();
   document.documentElement.setAttribute('data-theme', state.theme);
-  const tb = document.getElementById('themeBtn');
-  if(tb) tb.textContent = state.theme==='dark' ? '☀️' : '🌙';
-  scheduleReminders();
-  scheduleMorningNotification();
+  scheduleReminders(); scheduleMorningNotification();
 }
 function renderWeekLabel(){
-  const start = currentWeekStart;
-  const end = addDays(start, 6);
-  const wn = isoWeekNumber(start);
+  const start = currentWeekStart, end = addDays(start, 6); const wn = isoWeekNumber(start);
   const fmt = d => d.toLocaleDateString('fr-FR', {day:'numeric', month:'short'});
-  const el = document.getElementById('weekLabel');
-  if(el) el.textContent = `Semaine ${wn} · ${fmt(start)} → ${fmt(end)}`;
+  const el = document.getElementById('weekLabel'); if(el) el.textContent = `Semaine ${wn} · ${fmt(start)} → ${fmt(end)}`;
 }
 function renderProgress(){
-  const startISO = toISO(currentWeekStart);
-  const endISO = toISO(addDays(currentWeekStart,6));
+  const startISO = toISO(currentWeekStart), endISO = toISO(addDays(currentWeekStart,6));
   const weekTasks = state.tasks.filter(t => t.date >= startISO && t.date <= endISO);
-  const pt = document.getElementById('progressText');
-  const pf = document.getElementById('progressFill');
-  if(weekTasks.length === 0){
-    pt.textContent = 'Aucune tâche cette semaine';
-    pf.style.width = '0%';
-    return;
-  }
+  const pt = document.getElementById('progressText'), pf = document.getElementById('progressFill');
+  if(weekTasks.length === 0){ pt.textContent = 'Aucune tâche cette semaine'; pf.style.width = '0%'; return; }
   const done = weekTasks.filter(t => t.status === 'done').length;
   const pct = Math.round(done / weekTasks.length * 100);
   pt.textContent = `${done}/${weekTasks.length} tâches terminées · ${pct}%`;
@@ -1152,24 +1246,13 @@ function renderProgress(){
 }
 function renderUpcoming(){
   const list = document.getElementById('upcomingList');
-  const now = new Date();
-  const startISO = toISO(now);
-  const endISO = toISO(addDays(now, 7));
-  const upcoming = state.events
-    .filter(e => e.date >= startISO && e.date <= endISO)
-    .sort((a,b) => (a.date+a.start).localeCompare(b.date+b.start));
-  if(upcoming.length === 0){
-    list.innerHTML = '<div class="upcoming-empty">Aucun rendez-vous dans les 7 prochains jours.</div>';
-    return;
-  }
+  const now = new Date(), startISO = toISO(now), endISO = toISO(addDays(now, 7));
+  const upcoming = state.events.filter(e => e.date >= startISO && e.date <= endISO).sort((a,b) => (a.date+a.start).localeCompare(b.date+b.start));
+  if(upcoming.length === 0){ list.innerHTML = '<div class="upcoming-empty">Aucun rendez-vous dans les 7 prochains jours.</div>'; return; }
   list.innerHTML = upcoming.map(e => {
-    const d = fromISO(e.date);
-    const dateStr = d.toLocaleDateString('fr-FR', {weekday:'short', day:'numeric', month:'short'});
+    const d = fromISO(e.date); const dateStr = d.toLocaleDateString('fr-FR', {weekday:'short', day:'numeric', month:'short'});
     const timeStr = e.start + (e.end ? '–'+e.end : '');
-    return `<div class="upcoming-item">
-      <span class="when">📌 ${dateStr} ${timeStr}</span>
-      <span class="what">${escapeHtml(e.title)}<span class="where">${TYPE_LABELS[e.type]||''}${e.location?' · '+escapeHtml(e.location):''}${e.people?' · '+escapeHtml(e.people):''}</span></span>
-    </div>`;
+    return `<div class="upcoming-item"><span class="when">📌 ${dateStr} ${timeStr}</span><span class="what">${escapeHtml(e.title)}<span class="where">${TYPE_LABELS[e.type]||''}${e.location?' · '+escapeHtml(e.location):''}${e.people?' · '+escapeHtml(e.people):''}</span></span></div>`;
   }).join('');
 }
 function getFilteredForDay(iso){
@@ -1189,8 +1272,7 @@ function getFilteredForDay(iso){
   return { tasks, events };
 }
 function renderWeekGrid(){
-  const grid = document.getElementById('weekGrid');
-  grid.innerHTML = '';
+  const grid = document.getElementById('weekGrid'); grid.innerHTML = '';
   const todayISO = toISO(new Date());
   const days = [];
   for(let i=0;i<7;i++){ const d = addDays(currentWeekStart, i); days.push({ d, iso: toISO(d), i }); }
@@ -1212,13 +1294,9 @@ function renderWeekGrid(){
     grid.appendChild(dayEl);
     const tasksEl = dayEl.querySelector('.tasks');
     const { tasks, events } = getFilteredForDay(iso);
-    const all = [...events.map(e => ({...e, _kind:'event'})), ...tasks.map(t => ({...t, _kind:'task'}))]
-      .sort((a,b) => ((a.start||'99:99')).localeCompare(b.start||'99:99'));
+    const all = [...events.map(e => ({...e, _kind:'event'})), ...tasks.map(t => ({...t, _kind:'task'}))].sort((a,b) => ((a.start||'99:99')).localeCompare(b.start||'99:99'));
     if(all.length === 0) tasksEl.innerHTML = '<div class="empty">Aucune tâche</div>';
-    else all.forEach(item => {
-      if(item._kind === 'event') tasksEl.appendChild(renderEvent(item));
-      else tasksEl.appendChild(renderTask(item, todayISO));
-    });
+    else all.forEach(item => { if(item._kind === 'event') tasksEl.appendChild(renderEvent(item)); else tasksEl.appendChild(renderTask(item, todayISO)); });
     dayEl.querySelector('[data-add-task]').addEventListener('click', () => openTaskModal(null, iso));
     dayEl.querySelector('[data-add-event]').addEventListener('click', () => openEventModal(null, iso));
   });
@@ -1280,134 +1358,59 @@ function renderEvent(e){
 }
 function escapeHtml(s){ return (s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function renderFilters(){
-  const sel = document.getElementById('filterCat');
-  const cur = sel.value;
+  const sel = document.getElementById('filterCat'); const cur = sel.value;
   const cats = new Set(state.tasks.map(t=>t.cat));
-  sel.innerHTML = '<option value="">Toutes catégories</option>' +
-    [...cats].map(c=>`<option value="${c}">${CAT_LABELS[c]||c}</option>`).join('');
+  sel.innerHTML = '<option value="">Toutes catégories</option>' + [...cats].map(c=>`<option value="${c}">${CAT_LABELS[c]||c}</option>`).join('');
   sel.value = cur;
 }
 function renderTrash(){
   const list = document.getElementById('trashList');
   if(state.trash.length === 0){ list.innerHTML = '<div class="empty">Vide</div>'; return; }
-  list.innerHTML = state.trash.map(t => `
-    <div class="trash-item">
-      <span>${t._kind==='event'?'📌 ':'✅ '}${escapeHtml(t.title)} <small style="color:var(--muted)">(${t.date})</small></span>
-      <button data-restore="${t.id}" style="font-size:.75rem">Restaurer</button>
-    </div>`).join('');
+  list.innerHTML = state.trash.map(t => `<div class="trash-item"><span>${t._kind==='event'?'📌 ':'✅ '}${escapeHtml(t.title)} <small style="color:var(--muted)">(${t.date})</small></span><button data-restore="${t.id}" style="font-size:.75rem">Restaurer</button></div>`).join('');
   list.querySelectorAll('button[data-restore]').forEach(b=>{ b.addEventListener('click', ()=>restoreFromTrash(b.dataset.restore)); });
 }
 
 /* ===== TÂCHES ===== */
 function openTaskModal(id, defaultDate){
-  const modal = document.getElementById('taskModal');
-  const form = document.getElementById('taskForm');
-  form.reset();
+  const modal = document.getElementById('taskModal'); const form = document.getElementById('taskForm'); form.reset();
   document.getElementById('taskId').value = '';
   document.getElementById('taskModalTitle').textContent = id ? 'Modifier la tâche' : 'Nouvelle tâche';
-  if(id){
-    const t = state.tasks.find(x=>x.id===id); if(!t) return;
-    document.getElementById('taskId').value = t.id;
-    document.getElementById('taskTitle').value = t.title;
-    document.getElementById('taskDesc').value = t.desc||'';
-    document.getElementById('taskDate').value = t.date;
-    document.getElementById('taskCat').value = t.cat;
-    document.getElementById('taskStart').value = t.start||'';
-    document.getElementById('taskEnd').value = t.end||'';
-    document.getElementById('taskPrio').value = t.prio;
-    document.getElementById('taskStatus').value = t.status;
-  } else {
-    document.getElementById('taskDate').value = defaultDate || toISO(new Date());
-  }
-  modal.classList.add('open');
-  setTimeout(()=>document.getElementById('taskTitle').focus(),50);
+  if(id){ const t = state.tasks.find(x=>x.id===id); if(!t) return; document.getElementById('taskId').value = t.id; document.getElementById('taskTitle').value = t.title; document.getElementById('taskDesc').value = t.desc||''; document.getElementById('taskDate').value = t.date; document.getElementById('taskCat').value = t.cat; document.getElementById('taskStart').value = t.start||''; document.getElementById('taskEnd').value = t.end||''; document.getElementById('taskPrio').value = t.prio; document.getElementById('taskStatus').value = t.status; }
+  else { document.getElementById('taskDate').value = defaultDate || toISO(new Date()); }
+  modal.classList.add('open'); setTimeout(()=>document.getElementById('taskTitle').focus(),50);
 }
 function closeTaskModal(){ document.getElementById('taskModal').classList.remove('open'); }
 function saveTask(e){
-  e.preventDefault();
-  const id = document.getElementById('taskId').value;
-  const data = {
-    title: document.getElementById('taskTitle').value.trim(),
-    desc: document.getElementById('taskDesc').value.trim(),
-    date: document.getElementById('taskDate').value,
-    cat: document.getElementById('taskCat').value,
-    start: document.getElementById('taskStart').value,
-    end: document.getElementById('taskEnd').value,
-    prio: document.getElementById('taskPrio').value,
-    status: document.getElementById('taskStatus').value,
-  };
+  e.preventDefault(); const id = document.getElementById('taskId').value;
+  const data = { title: document.getElementById('taskTitle').value.trim(), desc: document.getElementById('taskDesc').value.trim(), date: document.getElementById('taskDate').value, cat: document.getElementById('taskCat').value, start: document.getElementById('taskStart').value, end: document.getElementById('taskEnd').value, prio: document.getElementById('taskPrio').value, status: document.getElementById('taskStatus').value };
   if(!data.title){ alert('Le titre est obligatoire'); return; }
   if(id){ const t = state.tasks.find(x=>x.id===id); Object.assign(t, data); }
   else { state.tasks.push({ id: uid(), ...data, createdAt: Date.now() }); }
   saveLocal(); render(); pushToCloud(); closeTaskModal();
 }
-function toggleDone(id){
-  const t = state.tasks.find(x=>x.id===id); if(!t) return;
-  t.status = t.status === 'done' ? 'todo' : 'done';
-  saveLocal(); render(); pushToCloud();
-}
-function deleteTask(id){
-  if(!confirm('Supprimer cette tâche ?')) return;
-  const idx = state.tasks.findIndex(x=>x.id===id); if(idx<0) return;
-  const [t] = state.tasks.splice(idx,1);
-  state.trash.push({...t, _kind:'task', deletedAt: Date.now()});
-  saveLocal(); render(); pushToCloud();
-}
+function toggleDone(id){ const t = state.tasks.find(x=>x.id===id); if(!t) return; t.status = t.status === 'done' ? 'todo' : 'done'; saveLocal(); render(); pushToCloud(); }
+function deleteTask(id){ if(!confirm('Supprimer cette tâche ?')) return; const idx = state.tasks.findIndex(x=>x.id===id); if(idx<0) return; const [t] = state.tasks.splice(idx,1); state.trash.push({...t, _kind:'task', deletedAt: Date.now()}); saveLocal(); render(); pushToCloud(); }
 
 /* ===== ÉVÉNEMENTS ===== */
 function openEventModal(id, defaultDate){
-  const modal = document.getElementById('eventModal');
-  const form = document.getElementById('eventForm');
-  form.reset();
+  const modal = document.getElementById('eventModal'); const form = document.getElementById('eventForm'); form.reset();
   document.getElementById('eventId').value = '';
   document.getElementById('eventModalTitle').textContent = id ? 'Modifier le rendez-vous' : 'Nouveau rendez-vous / réunion';
-  if(id){
-    const e = state.events.find(x=>x.id===id); if(!e) return;
-    document.getElementById('eventId').value = e.id;
-    document.getElementById('eventTitle').value = e.title;
-    document.getElementById('eventDesc').value = e.desc||'';
-    document.getElementById('eventType').value = e.type;
-    document.getElementById('eventDate').value = e.date;
-    document.getElementById('eventStart').value = e.start;
-    document.getElementById('eventEnd').value = e.end||'';
-    document.getElementById('eventLocation').value = e.location||'';
-    document.getElementById('eventPeople').value = e.people||'';
-    document.getElementById('eventRemind').value = String(e.remind||0);
-  } else {
-    document.getElementById('eventDate').value = defaultDate || toISO(new Date());
-    document.getElementById('eventRemind').value = '30';
-  }
-  modal.classList.add('open');
-  setTimeout(()=>document.getElementById('eventTitle').focus(),50);
+  if(id){ const e = state.events.find(x=>x.id===id); if(!e) return; document.getElementById('eventId').value = e.id; document.getElementById('eventTitle').value = e.title; document.getElementById('eventDesc').value = e.desc||''; document.getElementById('eventType').value = e.type; document.getElementById('eventDate').value = e.date; document.getElementById('eventStart').value = e.start; document.getElementById('eventEnd').value = e.end||''; document.getElementById('eventLocation').value = e.location||''; document.getElementById('eventPeople').value = e.people||''; document.getElementById('eventRemind').value = String(e.remind||0); }
+  else { document.getElementById('eventDate').value = defaultDate || toISO(new Date()); document.getElementById('eventRemind').value = '30'; }
+  modal.classList.add('open'); setTimeout(()=>document.getElementById('eventTitle').focus(),50);
 }
 function closeEventModal(){ document.getElementById('eventModal').classList.remove('open'); }
 function saveEvent(e){
-  e.preventDefault();
-  const id = document.getElementById('eventId').value;
-  const data = {
-    title: document.getElementById('eventTitle').value.trim(),
-    desc: document.getElementById('eventDesc').value.trim(),
-    type: document.getElementById('eventType').value,
-    date: document.getElementById('eventDate').value,
-    start: document.getElementById('eventStart').value,
-    end: document.getElementById('eventEnd').value,
-    location: document.getElementById('eventLocation').value.trim(),
-    people: document.getElementById('eventPeople').value.trim(),
-    remind: parseInt(document.getElementById('eventRemind').value, 10) || 0,
-  };
+  e.preventDefault(); const id = document.getElementById('eventId').value;
+  const data = { title: document.getElementById('eventTitle').value.trim(), desc: document.getElementById('eventDesc').value.trim(), type: document.getElementById('eventType').value, date: document.getElementById('eventDate').value, start: document.getElementById('eventStart').value, end: document.getElementById('eventEnd').value, location: document.getElementById('eventLocation').value.trim(), people: document.getElementById('eventPeople').value.trim(), remind: parseInt(document.getElementById('eventRemind').value, 10) || 0 };
   if(!data.title){ alert('Le titre est obligatoire'); return; }
   if(!data.start){ alert("L'heure de début est obligatoire"); return; }
   if(id){ const ev = state.events.find(x=>x.id===id); Object.assign(ev, data); }
   else { state.events.push({ id: uid(), ...data, createdAt: Date.now() }); }
   saveLocal(); render(); pushToCloud(); closeEventModal();
 }
-function deleteEvent(id){
-  if(!confirm('Supprimer ce rendez-vous ?')) return;
-  const idx = state.events.findIndex(x=>x.id===id); if(idx<0) return;
-  const [e] = state.events.splice(idx,1);
-  state.trash.push({...e, _kind:'event', deletedAt: Date.now()});
-  saveLocal(); render(); pushToCloud();
-}
+function deleteEvent(id){ if(!confirm('Supprimer ce rendez-vous ?')) return; const idx = state.events.findIndex(x=>x.id===id); if(idx<0) return; const [e] = state.events.splice(idx,1); state.trash.push({...e, _kind:'event', deletedAt: Date.now()}); saveLocal(); render(); pushToCloud(); }
 function restoreFromTrash(id){
   const idx = state.trash.findIndex(x=>x.id===id); if(idx<0) return;
   const [item] = state.trash.splice(idx,1);
@@ -1420,8 +1423,7 @@ function restoreFromTrash(id){
 function exportJSON(){
   const blob = new Blob([JSON.stringify(state, null, 2)], {type:'application/json'});
   const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url; a.download = `agenda-credo-${toISO(new Date())}.json`; a.click();
+  const a = document.createElement('a'); a.href = url; a.download = `agenda-credo-${toISO(new Date())}.json`; a.click();
   URL.revokeObjectURL(url);
 }
 function importJSON(file){
@@ -1431,17 +1433,16 @@ function importJSON(file){
       const data = JSON.parse(e.target.result);
       if(!data.tasks && !data.events) throw new Error('Format invalide');
       if(!confirm('Remplacer les données actuelles ?')) return;
-      state = Object.assign({tasks:[], events:[], trash:[], theme:'light'}, data);
+      state = Object.assign({tasks:[], events:[], trash:[], theme:'dark'}, data);
       if(!state.events) state.events = [];
       if(!state.tasks) state.tasks = [];
-      saveLocal(); render(); pushToCloud();
-      alert('Import réussi ✅');
+      saveLocal(); render(); pushToCloud(); alert('Import réussi ✅');
     }catch(err){ alert('Erreur import : ' + err.message); }
   };
   reader.readAsText(file);
 }
 
-/* ===== AUTO-BASCULE MINUIT ===== */
+/* ===== AUTO-BASCULE ===== */
 function checkDayChange(){
   const today = toISO(new Date());
   if(today !== lastKnownDay){
@@ -1457,7 +1458,6 @@ setInterval(checkDayChange, 60000);
 document.getElementById('prevWeek').addEventListener('click', ()=>{ currentWeekStart = addDays(currentWeekStart, -7); render(); });
 document.getElementById('nextWeek').addEventListener('click', ()=>{ currentWeekStart = addDays(currentWeekStart, 7); render(); });
 document.getElementById('todayBtn').addEventListener('click', ()=>{ currentWeekStart = getWeekStart(new Date()); render(); });
-document.getElementById('themeBtn').addEventListener('click', ()=>{ state.theme = state.theme === 'dark' ? 'light' : 'dark'; saveLocal(); render(); pushToCloud(); });
 document.getElementById('notifBtn').addEventListener('click', requestNotifPermission);
 document.getElementById('notifEnableBtn').addEventListener('click', requestNotifPermission);
 document.getElementById('newTaskBtn').addEventListener('click', ()=>openTaskModal());
@@ -1471,9 +1471,7 @@ document.getElementById('exportBtn').addEventListener('click', exportJSON);
 document.getElementById('importBtn').addEventListener('click', ()=>document.getElementById('importFile').click());
 document.getElementById('importFile').addEventListener('change', e=>{ if(e.target.files[0]) importJSON(e.target.files[0]); e.target.value = ''; });
 document.getElementById('printBtn').addEventListener('click', ()=>window.print());
-document.getElementById('emptyTrashBtn').addEventListener('click', ()=>{
-  if(state.trash.length && confirm('Vider la corbeille ?')){ state.trash = []; saveLocal(); render(); pushToCloud(); }
-});
+document.getElementById('emptyTrashBtn').addEventListener('click', ()=>{ if(state.trash.length && confirm('Vider la corbeille ?')){ state.trash = []; saveLocal(); render(); pushToCloud(); } });
 ['searchInput','filterCat','filterStatus','filterPrio'].forEach(id=>{ document.getElementById(id).addEventListener('input', render); });
 document.addEventListener('keydown', e=>{
   if(e.target.matches('input,textarea,select')) return;
