@@ -192,7 +192,7 @@ h1,h2,h3,h4{font-family:'Playfair Display',serif;color:var(--blue);letter-spacin
 .tree-node .tn-tag{font-size:.68rem;font-weight:800;padding:3px 9px;border-radius:8px;background:var(--bg);color:var(--muted);letter-spacing:.5px}
 .tree-node.child .tn-tag{background:var(--grad-red);color:#fff}
 .pipeline{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
-.pipe-stage{flex:1;min-width:140px;background:var(--bg);border-radius:12px;padding:14px 12px;text-align:center;border-top:4px solid var(--border);transition:all .25s}
+.pipe-stage{flex:1;min-width:140px;background:var(--bg);border-radius:12px;padding:14px 12px;text-align:center;border-top:4px solid var(--border);transition:all .25s;cursor:pointer}
 .pipe-stage:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
 .pipe-stage .ps-count{font-size:1.6rem;font-weight:900;font-family:'Playfair Display',serif;color:var(--blue)}
 .pipe-stage .ps-label{font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin-top:4px}
@@ -230,6 +230,37 @@ h1,h2,h3,h4{font-family:'Playfair Display',serif;color:var(--blue);letter-spacin
 .membre-chip .role{font-size:.64rem;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
 .modif-box{background:var(--warning-soft);border:1px solid var(--warning);border-radius:10px;padding:12px 16px;margin-top:12px;font-size:.84rem}
 .modif-box strong{color:var(--warning)}
+.kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:18px}
+.kpi{background:var(--bg);border-radius:12px;padding:14px;text-align:center;border:1px solid var(--border)}
+.kpi .k-val{font-size:1.5rem;font-weight:900;font-family:'Playfair Display',serif;color:var(--blue)}
+.kpi .k-lbl{font-size:.66rem;font-weight:700;text-transform:uppercase;color:var(--muted);letter-spacing:.6px;margin-top:3px}
+.kpi.good .k-val{color:var(--success)}
+.kpi.warn .k-val{color:var(--warning)}
+.kpi.bad .k-val{color:var(--red)}
+.chart-box{background:var(--bg);border-radius:12px;padding:16px;border:1px solid var(--border);margin-bottom:14px}
+.chart-box h4{font-size:.85rem;margin-bottom:10px;font-weight:800}
+.bar-row{display:flex;align-items:center;gap:10px;margin-bottom:8px;font-size:.78rem}
+.bar-row .bar-label{min-width:110px;font-weight:600;color:var(--text)}
+.bar-row .bar-track{flex:1;height:16px;background:var(--border);border-radius:8px;overflow:hidden}
+.bar-row .bar-fill{height:100%;border-radius:8px;background:var(--grad-blue);transition:width .6s ease}
+.bar-row .bar-val{min-width:36px;text-align:right;font-weight:800;color:var(--blue)}
+.strat-item{background:var(--surface);border-radius:12px;border:1px solid var(--border);padding:14px 16px;margin-bottom:10px;border-left:4px solid var(--blue);transition:all .2s}
+.strat-item:hover{box-shadow:var(--shadow);transform:translateX(3px)}
+.strat-item .st-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:4px}
+.strat-item .st-title{font-weight:800;color:var(--blue);font-size:.86rem}
+.strat-item .st-note{display:inline-flex;align-items:center;gap:5px;font-weight:900;font-size:.82rem;padding:3px 10px;border-radius:10px}
+.strat-item .st-note.high{background:var(--success-soft);color:var(--success)}
+.strat-item .st-note.mid{background:var(--warning-soft);color:var(--warning)}
+.strat-item .st-note.low{background:var(--red-soft);color:var(--red)}
+.strat-item .st-desc{font-size:.8rem;color:var(--muted);margin-top:4px}
+.score-badge{display:inline-flex;align-items:center;gap:4px;font-size:.68rem;font-weight:800;padding:2px 8px;border-radius:10px}
+.score-badge.hot{background:var(--red-soft);color:var(--red)}
+.score-badge.warm{background:var(--warning-soft);color:var(--warning)}
+.score-badge.cold{background:var(--blue-soft);color:var(--blue)}
+.proch-event{background:linear-gradient(135deg,#0b3d91,#1a5fc4);color:#fff;border-radius:12px;padding:14px 18px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.proch-event .pe-title{font-weight:800;font-size:.95rem}
+.proch-event .pe-date{font-size:.78rem;opacity:.85}
+.proch-event .pe-count{background:rgba(255,255,255,.2);padding:4px 12px;border-radius:12px;font-weight:800;font-size:.78rem}
 @media(max-width:700px){
   .container,.dashboard{padding-left:14px;padding-right:14px}
   .login-card{padding:38px 26px}
@@ -241,6 +272,7 @@ h1,h2,h3,h4{font-family:'Playfair Display',serif;color:var(--blue);letter-spacin
   .card{padding:18px}
   .cal-grid{gap:3px}
   .cal-day{min-height:70px;font-size:.68rem}
+  .bar-row .bar-label{min-width:80px;font-size:.7rem}
 }
 </style>
 </head>
@@ -322,11 +354,12 @@ const semaineKey=(d=new Date())=>{const t=new Date(d);const day=t.getDay()||7;t.
 const moisLabel=k=>{const [y,m]=k.split('-');return new Date(Number(y),Number(m)-1,1).toLocaleDateString('fr-FR',{month:'long',year:'numeric'});};
 const fmtDate=iso=>iso?new Date(iso).toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'}):"—";
 const fmtDateTime=iso=>iso?new Date(iso).toLocaleString('fr-FR',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):"—";
+const joursRestants=iso=>{if(!iso)return null;const d=new Date(iso+"T00:00:00");const t=new Date();t.setHours(0,0,0,0);return Math.ceil((d-t)/86400000);};
 
 function toast(msg,type="ok"){const w=$("toastWrap");const t=document.createElement("div");t.className="toast "+type;t.innerHTML=`<span>${type==='ok'?'✅':type==='err'?'⛔':type==='warn'?'⚠️':'ℹ️'}</span><span>${esc(msg)}</span>`;w.appendChild(t);setTimeout(()=>{t.style.opacity='0';t.style.transform='translateX(40px)';t.style.transition='all .3s';setTimeout(()=>t.remove(),320);},4200);}
 function showMsg(id,msg,type="success"){const el=$(id);if(!el)return;el.textContent=msg;el.className="message show "+type;setTimeout(()=>{el.className="message";},7000);}
 
-/* ============ LOGIN (lecture des codes depuis Firestore) ============ */
+/* ============ LOGIN ============ */
 $("formLogin").addEventListener("submit", async e=>{
   e.preventDefault();
   const code=$("codeInput").value.trim();
@@ -376,7 +409,6 @@ const colRDV=()=>collection(db,"annees",anneeCourante,"rdv");
 const colProgramme=()=>collection(db,"annees",anneeCourante,"programme");
 const colCampagnes=()=>collection(db,"annees",anneeCourante,"campagnes");
 const colConfig=()=>collection(db,"annees",anneeCourante,"config");
-const colDossiers=()=>collection(db,"annees",anneeCourante,"dossiers");
 
 async function assurerAnnee(){const snap=await getDoc(anneePath());if(!snap.exists())await setDoc(anneePath(),{libelle:anneeCourante,creeLe:nowISO()});}
 async function journaliser(action,detail){try{await setDoc(doc(colJournal()),{action,detail,par:session?.role==="superviseur"?"supervision":(session?.nom||"système"),code:session?.role==="superviseur"?"":(session?.code||""),date:nowISO()});}catch(e){}}
@@ -442,11 +474,58 @@ function render(){
   else renderDept();
 }
 
-/* ============ UTIL : membres d'un ensemble ============ */
-function membresDeEnsemble(ensId){
-  return cacheDepartements.filter(d=>d.ensembleId===ensId||d.id===ensId);
+function membresDeEnsemble(ensId){return cacheDepartements.filter(d=>d.ensembleId===ensId||d.id===ensId);}
+function estMemeEnsemble(deptId,autreId){const d=cacheDepartements.find(x=>x.id===deptId);const o=cacheDepartements.find(x=>x.id===autreId);if(!d||!o)return false;return (d.ensembleId||d.id)===(o.ensembleId||o.id);}
+
+/* ============ SPONSORS : MOTEUR DE STRATÉGIES ============ */
+function joursDepuis(iso){if(!iso)return 999;return Math.floor((new Date()-new Date(iso))/86400000);}
+function strategiesSponsor(s){
+  const st=s.statut||"à contacter";
+  const j=joursDepuis(s.dateDepot);
+  const relances=s.relances||0;
+  const out=[];
+  if(st==="à contacter"){
+    out.push({t:"Rechercher le contact du chargé de communication",note:70,d:"Identifier le bon interlocuteur (page Facebook, appel à l'accueil, réseau) avant d'agir."});
+    out.push({t:"Déposer la lettre officielle",note:82,d:"Lettre papier avec cachet, remise en main propre : c'est la norme attendue en RDC."});
+  }
+  if(st==="lettre déposée"){
+    if(j<14) out.push({t:"Attendre encore (délai respectueux)",note:85,d:"2 semaines est un délai respectueux au Congo. Relancer avant fait mauvaise impression."});
+    else { out.push({t:"Relance téléphonique directe",note:78,d:"Le téléphone est plus efficace que l'email en RDC. Appel au chargé de communication."});
+      out.push({t:"Relance physique au bureau",note:72,d:"Passer en personne montre le sérieux et relance le dossier."});}
+  }
+  if(st==="en attente"||st==="relancé"){
+    if(j>=14) out.push({t:"Relance avec contrepartie claire",note:68,d:"Proposer visibilité, logo, mention : les sponsors veulent voir ce qu'ils gagnent."});
+    if(j>=21) out.push({t:"Relance via un intermédiaire",note:60,d:"Le réseau personnel est puissant : une connaissance commune ouvre des portes."});
+    if(j>=30) out.push({t:"Relance avec urgence (date limite)",note:65,d:"Créer une échéance de confirmation pousse à décider."});
+    if(relances>=2) out.push({t:"Relance douce à 3 mois",note:35,d:"Un refus n'est pas définitif ; revenir plus tard avec un autre angle."});
+  }
+  if(st==="accord") out.push({t:"Fidéliser (remerciement + rapport de visibilité)",note:90,d:"Garder un sponsor coûte moins cher que d'en trouver un nouveau. Rapport de visibilité très apprécié."});
+  if(st==="refus") out.push({t:"Relance douce à 3 mois",note:35,d:"Un refus n'est pas définitif ; revenir plus tard avec un autre angle."});
+  return out.sort((a,b)=>b.note-a.note);
 }
-function estMemeEnsemble(deptId, autreId){const d=cacheDepartements.find(x=>x.id===deptId);const o=cacheDepartements.find(x=>x.id===autreId);if(!d||!o)return false;return (d.ensembleId||d.id)===(o.ensembleId||o.id);}
+function scorePriorite(s){
+  let sc=0;
+  if(s.statut==="accord")sc+=30; if(s.statut==="relancé")sc+=20; if(s.statut==="en attente")sc+=15;
+  if(Number(s.montantAccorde||0)>0)sc+=25; if(Number(s.montantDemande||0)>0)sc+=10;
+  const j=joursDepuis(s.dateDepot); if(j>14&&s.statut!=="accord"&&s.statut!=="refus")sc+=15;
+  if((s.relances||0)>=2)sc+=10;
+  return sc>=45?{lvl:"hot",label:"🔴 Chaud",cls:"hot"}:sc>=25?{lvl:"warm",label:"🟠 Tiède",cls:"warm"}:{lvl:"cold",label:"🔵 Froid",cls:"cold"};
+}
+function analysesSponsors(){
+  const out=[];
+  const aRelancer=cacheSponsors.filter(s=>s.dateDepot&&joursDepuis(s.dateDepot)>14&&s.statut!=="accord"&&s.statut!=="refus"&&!s.relanceFaite);
+  if(aRelancer.length) out.push(`⚠️ ${aRelancer.length} sponsor(s) à relancer cette semaine (dépôt > 14 jours).`);
+  const attente=cacheSponsors.filter(s=>s.statut==="en attente"||s.statut==="relancé");
+  const montantAttente=attente.reduce((s,x)=>s+Number(x.montantDemande||0),0);
+  if(montantAttente>0) out.push(`💰 ${montantAttente.toLocaleString('fr-FR')} $ en attente de confirmation.`);
+  const accords=cacheSponsors.filter(s=>s.statut==="accord").length;
+  const total=cacheSponsors.length;
+  if(total>0){const taux=Math.round(accords/total*100);out.push(`📊 Taux de conversion : ${taux}% (${accords}/${total}).`);}
+  const refus=cacheSponsors.filter(s=>s.statut==="refus").length;
+  if(refus>0) out.push(`📉 ${refus} refus — envisagez une relance douce à 3 mois.`);
+  if(!out.length) out.push("✅ Aucune action urgente — le pipeline est sain.");
+  return out;
+}
 
 /* ============ COORDONNATEUR ============ */
 function renderCoord(){
@@ -455,6 +534,7 @@ function renderCoord(){
   const enAttente=cacheRapports.filter(r=>r.statut==="en_attente_coordinateur").length;
   const tachesRetard=cacheTaches.filter(t=>t.statut!=="validee"&&t.echeance&&t.echeance<todayISO()).length;
   const deptsActifs=cacheDepartements.filter(d=>d.actif!==false).length;
+  const proch=prochainsEvenements(5);
   c.innerHTML=`
   <div class="page-title fade-up">
     <div><h2>${session.role==="superviseur"?"Supervision":"Tableau de bord — Coordonnateur"}</h2><p class="sub">${deptsActifs} départements · ${anneeCourante}</p></div>
@@ -464,6 +544,7 @@ function renderCoord(){
       <button class="btn btn-soft btn-sm" onclick="openModalMessage()">✉️ Message</button>
     </div>
   </div>
+  ${proch.length?`<div class="card" style="padding:16px;margin-bottom:18px"><div class="card-header" style="margin-bottom:10px"><h3>📅 Prochaines activités</h3></div>${proch.map(p=>{const jr=joursRestants(p.date);return `<div class="proch-event"><div><div class="pe-title">${esc(p.titre)}</div><div class="pe-date">${fmtDate(p.date)}${p.description?' · '+esc(p.description):''}</div></div><div class="pe-count">${jr===0?"Aujourd'hui":jr>0?"Dans "+jr+" j":"Passé"}</div></div>`;}).join("")}</div>`:''}
   <div class="grid-stats stagger">
     <div class="stat-card"><span class="ico">🏛️</span><div class="stat-value">${deptsActifs}</div><div class="stat-label">Départements</div></div>
     <div class="stat-card ${enAttente?'alert':'ok'}"><span class="ico">📋</span><div class="stat-value">${enAttente}</div><div class="stat-label">Rapports en attente</div></div>
@@ -486,6 +567,12 @@ function renderCoord(){
   renderCoordTab();
 }
 function setTab(t){currentTab=t;render();}
+function prochainsEvenements(n){
+  const today=todayISO();
+  const evs=[...cacheProgramme.map(p=>({date:p.date,titre:p.titre,description:p.description})),...cacheRDV.map(r=>({date:(r.dateHeure||"").slice(0,10),titre:r.titre,description:r.personne||""}))]
+    .filter(e=>e.date>=today).sort((a,b)=>a.date.localeCompare(b.date));
+  return evs.slice(0,n);
+}
 function renderCoordTab(){
   const el=$("coordTab");if(!el)return;
   switch(currentTab){
@@ -636,14 +723,14 @@ function repondreMessage(id){const m=cacheMessages.find(x=>x.id===id);if(!m)retu
   `<button class="btn btn-soft btn-sm" onclick="closeModal()">Annuler</button><button class="btn btn-success btn-sm" onclick="envoyerReponse('${id}')">📤 Envoyer</button>`);}
 async function envoyerReponse(id){const m=cacheMessages.find(x=>x.id===id);const texte=$("rCorps").value.trim();if(!texte)return showMsg("rMsg","Réponse vide.","error");const rep={par:session.nom,texte,date:nowISO()};await setDoc(doc(colMessages(),id),{reponses:[...(m.reponses||[]),rep]},{merge:true});toast("Réponse envoyée","ok");closeModal();}
 
-/* ============ DÉPARTEMENTS : création, suppression, liens ============ */
+/* ============ DÉPARTEMENTS ============ */
 function coordDeptsHTML(){
   const ensembles={};
   cacheDepartements.forEach(d=>{const ens=d.ensembleId||d.id; if(!ensembles[ens])ensembles[ens]={id:ens,nom:d.ensembleNom||d.nom,depts:[]}; ensembles[ens].depts.push(d);});
   const ensList=Object.values(ensembles);
-  return `<div class="card"><div class="card-header"><h3>Départements & ensembles liés</h3><div style="display:flex;gap:8px"><button class="btn btn-success btn-sm" onclick="openModalNouveauDept()">➕ Département</button><button class="btn btn-soft btn-sm" onclick="openModalLier()">🔗 Lier des départements</button></div></div>
+  return `<div class="card"><div class="card-header"><h3>Départements & ensembles liés</h3><div style="display:flex;gap:8px"><button class="btn btn-success btn-sm" onclick="openModalNouveauDept()">➕ Département</button><button class="btn btn-soft btn-sm" onclick="openModalLier()">🔗 Lier</button></div></div>
   ${ensList.map(e=>`<div class="card" style="margin-bottom:14px;background:var(--bg)"><div class="card-header" style="margin-bottom:10px"><h4 style="font-size:1rem;margin:0">${esc(e.nom)} <span class="pill muted">Ensemble</span></h4>${e.depts.length>1?`<button class="btn btn-soft btn-sm" onclick="delierEnsemble('${e.id}')">Délier</button>`:''}</div>
-    ${e.depts.map(d=>`<div class="tree-node ${e.depts.length>1?'child':'parent'}"><span class="tn-name">${esc(d.nom)}</span><span class="tn-tag">${esc(d.code||'—')}</span><button class="btn btn-soft btn-sm" onclick="openModalMembres('${d.id}')">👥 Membres (${(d.membres||[]).length})</button><button class="btn btn-soft btn-sm" onclick="openModalDelai('${d.id}')">⏰</button><button class="btn btn-red btn-sm" onclick="supprimerDept('${d.id}')">🗑</button></div>`).join("")}
+    ${e.depts.map(d=>`<div class="tree-node ${e.depts.length>1?'child':'parent'}"><span class="tn-name">${esc(d.nom)}</span><span class="tn-tag">${esc(d.code||'—')}</span><button class="btn btn-soft btn-sm" onclick="openModalMembres('${d.id}')">👥 (${(d.membres||[]).length})</button><button class="btn btn-soft btn-sm" onclick="openModalDelai('${d.id}')">⏰</button><button class="btn btn-red btn-sm" onclick="supprimerDept('${d.id}')">🗑</button></div>`).join("")}
   </div>`).join("")}
   </div>`;
 }
@@ -651,7 +738,7 @@ function openModalNouveauDept(){openModal("➕ Nouveau département",`
   <div class="form-group"><label>Nom</label><input id="ndNom"></div>
   <div class="form-group"><label>Code d'accès (4 chiffres)</label><input id="ndCode" maxlength="4"></div>
   <div class="form-group"><label>Attributions</label><textarea id="ndAttr"></textarea></div>
-  <div class="form-group"><label>Lier à un ensemble existant (optionnel)</label><select id="ndEns"><option value="">— Département autonome —</option>${[...new Set(cacheDepartements.map(d=>d.ensembleId||d.id))].map(e=>{const p=cacheDepartements.find(d=>d.id===e);return `<option value="${e}">${esc(p?.ensembleNom||p?.nom||e)}</option>`;}).join("")}</select></div>
+  <div class="form-group"><label>Lier à un ensemble existant (optionnel)</label><select id="ndEns"><option value="">— Autonome —</option>${[...new Set(cacheDepartements.map(d=>d.ensembleId||d.id))].map(e=>{const p=cacheDepartements.find(d=>d.id===e);return `<option value="${e}">${esc(p?.ensembleNom||p?.nom||e)}</option>`;}).join("")}</select></div>
   <div id="ndMsg" class="message"></div>`,
   `<button class="btn btn-soft btn-sm" onclick="closeModal()">Annuler</button><button class="btn btn-success btn-sm" onclick="creerDept()">✓ Créer</button>`);}
 async function creerDept(){
@@ -673,8 +760,8 @@ async function supprimerDept(id){
 function openModalLier(){
   const depts=cacheDepartements.filter(d=>d.actif!==false);
   openModal("🔗 Lier des départements",`
-    <p class="muted" style="margin-bottom:14px">Sélectionnez les départements à lier. Ils partageront un seul code (celui du premier sélectionné), un seul espace et un seul rapport.</p>
-    <div class="form-group"><label>Département principal (gardera son code)</label><select id="lPrinc">${depts.map(d=>`<option value="${d.id}">${esc(d.nom)} (${esc(d.code)})</option>`).join("")}</select></div>
+    <p class="muted" style="margin-bottom:14px">Sélectionnez les départements à lier. Un seul code, un seul espace, un seul rapport.</p>
+    <div class="form-group"><label>Département principal</label><select id="lPrinc">${depts.map(d=>`<option value="${d.id}">${esc(d.nom)} (${esc(d.code)})</option>`).join("")}</select></div>
     <div class="form-group"><label>Départements à lier</label><select id="lAutres" multiple style="min-height:130px">${depts.map(d=>`<option value="${d.id}">${esc(d.nom)}</option>`).join("")}</select></div>
     <div id="lMsg" class="message"></div>`,
     `<button class="btn btn-soft btn-sm" onclick="closeModal()">Annuler</button><button class="btn btn-success btn-sm" onclick="lierDepts()">✓ Lier</button>`);
@@ -688,7 +775,7 @@ async function lierDepts(){
   journaliser("lier",all.join(", "));toast("Départements liés","ok");closeModal();
 }
 async function delierEnsemble(ensId){
-  if(!confirm("Délier cet ensemble ? Chaque département redeviendra autonome avec son propre code."))return;
+  if(!confirm("Délier cet ensemble ?"))return;
   const depts=cacheDepartements.filter(d=>d.ensembleId===ensId);
   for(const d of depts){ await setDoc(doc(colDepartements(),d.id),{ensembleId:d.id,ensembleNom:d.nom},{merge:true}); }
   journaliser("delier",ensId);toast("Ensemble délié","ok");
@@ -714,7 +801,7 @@ async function retirerMembre(deptId,idx){
   await setDoc(doc(colDepartements(),deptId),{membres},{merge:true}); toast("Membre retiré","ok"); closeModal();
 }
 
-/* ============ FINANCES (catégories) ============ */
+/* ============ FINANCES ============ */
 function coordFinancesHTML(){
   const bt=cacheFinances.budget.reduce((s,b)=>s+Number(b.montant||0),0);
   const dt=cacheFinances.depenses.reduce((s,d)=>s+Number(d.montant||0),0);
@@ -728,7 +815,6 @@ function coordFinancesHTML(){
     <div class="stat-card ${solde>=0?'ok':'alert'}"><span class="ico">⚖️</span><div class="stat-value">${solde.toLocaleString('fr-FR')}</div><div class="stat-label">Solde</div></div>
   </div>
   <div class="card"><div class="card-header"><h3>🏷️ Catégories</h3><button class="btn btn-red btn-sm" onclick="openModalCategorie()">➕ Catégorie</button></div>
-    <p class="muted" style="margin-bottom:10px">Catégories libres (organisation générale, matériel, caméras, département, sponsor…).</p>
     <div>${cats.length?cats.map(c=>`<span class="membre-chip">${esc(c.nom)} <button class="btn btn-red btn-sm" onclick="supprimerCategorie('${c.id}')">✕</button></span>`).join(""):'<p class="muted">Aucune catégorie.</p>'}</div>
   </div>
   <div class="card"><div class="card-header"><h3>💰 Budget & Dépenses</h3></div>
@@ -736,9 +822,8 @@ function coordFinancesHTML(){
       <button class="btn btn-primary btn-sm" onclick="openModalBudget()">📊 Budget</button>
       <button class="btn btn-success btn-sm" onclick="openModalEntree()">💰 Entrée</button>
       <button class="btn btn-red btn-sm" onclick="openModalDepense()">💸 Dépense</button>
+      <button class="btn btn-outline btn-sm" onclick="openModalProposerBudget()">📤 Proposer un budget</button>
     </div>
-    <p class="muted" style="margin-bottom:10px">Proposer un budget à la Finances :</p>
-    <button class="btn btn-outline btn-sm" onclick="openModalProposerBudget()">📤 Proposer un budget</button>
   </div>
   <div class="card"><div class="card-header"><h3>Dépenses</h3></div>
   ${cacheFinances.depenses.length?cacheFinances.depenses.map(d=>`<div class="msg-item"><div class="mi-head"><span class="mi-from">${esc(d.libelle||'—')}</span><span class="mi-time">${Number(d.montant||0).toLocaleString('fr-FR')} $</span></div><div class="mi-body">${esc(d.categorie||'—')} · ${d.deptId?esc(cacheDepartements.find(x=>x.id===d.deptId)?.nom||d.deptId):'Organisation générale'} · ${fmtDate(d.date)}</div></div>`).join(""):'<div class="empty"><span class="e-ico">💸</span><p>Aucune dépense.</p></div>'}</div>`;
@@ -756,20 +841,86 @@ async function sauverEntree(){await setDoc(doc(colEntrees()),{source:$("eLib").v
 function openModalProposerBudget(){openModal("📤 Proposer un budget à la Finances",`<div class="form-group"><label>Catégorie</label><select id="pbCat"><option value="Organisation générale">Organisation générale</option>${catOptions()}</select></div><div class="form-group"><label>Poste</label><input id="pbPoste" placeholder="Ex : Caméras"></div><div class="form-group"><label>Montant proposé</label><input type="number" id="pbMontant"></div><div class="form-group"><label>Note</label><textarea id="pbNote"></textarea></div><div id="pbMsg" class="message"></div>`,`<button class="btn btn-soft btn-sm" onclick="closeModal()">Annuler</button><button class="btn btn-success btn-sm" onclick="proposerBudget()">✓ Proposer</button>`);}
 async function proposerBudget(){const poste=$("pbPoste").value.trim();if(!poste)return showMsg("pbMsg","Poste requis.","error");await setDoc(doc(colBudget()),{deptId:null,categorie:$("pbCat").value,poste,montant:Number($("pbMontant").value)||0,note:$("pbNote").value.trim(),proposePar:"Coordonnateur",statut:"proposé",creeLe:nowISO()});toast("Budget proposé à la Finances","ok");closeModal();}
 
-/* ============ SPONSORS / CALENDRIER / JOURNAL ============ */
+/* ============ SPONSORS (haut niveau) ============ */
 function coordSponsorsHTML(){
+  const total=cacheSponsors.length;
+  const accords=cacheSponsors.filter(s=>s.statut==="accord");
+  const montantAccorde=accords.reduce((s,x)=>s+Number(x.montantAccorde||0),0);
+  const enAttente=cacheSponsors.filter(s=>["en attente","relancé","lettre déposée"].includes(s.statut));
+  const montantAttente=enAttente.reduce((s,x)=>s+Number(x.montantDemande||0),0);
+  const taux=total?Math.round(accords.length/total*100):0;
   const stages={"à contacter":0,"lettre déposée":0,"en attente":0,"relancé":0,"accord":0,"refus":0};
   cacheSponsors.forEach(s=>{if(stages[s.statut]!==undefined)stages[s.statut]++;});
   const pipe=[["s1","À contacter",stages["à contacter"]],["s2","Lettre",stages["lettre déposée"]],["s3","Relancé",stages["relancé"]],["s4","Accord",stages["accord"]],["s5","Refus",stages["refus"]]];
-  return `<div class="card"><div class="card-header"><h3>🎯 Pipeline sponsors</h3><button class="btn btn-red btn-sm" onclick="openModalSponsor()">➕ Sponsor</button></div><div class="pipeline">${pipe.map(([c,l,n])=>`<div class="pipe-stage ${c}"><div class="ps-count">${n}</div><div class="ps-label">${l}</div></div>`).join("")}</div></div>
-  <div class="card"><div class="card-header"><h3>Suivi des sponsors</h3></div>
-  ${cacheSponsors.length?`<div class="table-wrap"><table class="table"><thead><tr><th>Sponsor</th><th>Type</th><th>Dépôt</th><th>Relance (14j)</th><th>Statut</th><th>Responsable</th><th></th></tr></thead><tbody>
-  ${cacheSponsors.map(s=>{const rel=s.dateDepot?new Date(new Date(s.dateDepot).getTime()+14*86400000).toISOString().slice(0,10):null;const ret=rel&&rel<todayISO()&&s.statut!=="accord"&&s.statut!=="refus";return `<tr><td><strong>${esc(s.nom)}</strong></td><td>${esc(s.type||'—')}</td><td>${s.dateDepot?fmtDate(s.dateDepot):'—'}</td><td>${rel?`<span class="pill ${ret?'late':'info'}">${fmtDate(rel)}${ret?' ⚠️':''}</span>`:'—'}</td><td><span class="pill ${s.statut==='accord'?'ok':s.statut==='refus'?'late':'wait'}">${esc(s.statut||'à contacter')}</span></td><td>${esc(s.responsable||'—')}</td><td><button class="btn btn-soft btn-sm" onclick="openModalSponsor('${s.id}')">✏️</button></td></tr>`;}).join("")}</tbody></table></div>`:'<div class="empty"><span class="e-ico">🎯</span><p>Aucun sponsor.</p></div>'}</div>`;
+  const maxPipe=Math.max(1,...pipe.map(p=>p[2]));
+  const analyses=analysesSponsors();
+  const allStrat=[];
+  cacheSponsors.forEach(s=>{strategiesSponsor(s).forEach(st=>allStrat.push({...st,sponsor:s.nom}));});
+  const topStrat=allStrat.sort((a,b)=>b.note-a.note).slice(0,6);
+  return `
+  <div class="card"><div class="card-header"><h3>🎯 Tableau de bord Sponsors</h3><button class="btn btn-red btn-sm" onclick="openModalSponsor()">➕ Sponsor</button></div>
+    <div class="kpi-row">
+      <div class="kpi"><div class="k-val">${total}</div><div class="k-lbl">Sponsors</div></div>
+      <div class="kpi good"><div class="k-val">${accords.length}</div><div class="k-lbl">Accords</div></div>
+      <div class="kpi warn"><div class="k-val">${enAttente.length}</div><div class="k-lbl">En attente</div></div>
+      <div class="kpi good"><div class="k-val">${montantAccorde.toLocaleString('fr-FR')}$</div><div class="k-lbl">Sécurisé</div></div>
+      <div class="kpi warn"><div class="k-val">${montantAttente.toLocaleString('fr-FR')}$</div><div class="k-lbl">En attente $</div></div>
+      <div class="kpi"><div class="k-val">${taux}%</div><div class="k-lbl">Conversion</div></div>
+    </div>
+  </div>
+  <div class="card"><div class="card-header"><h3>📊 Pipeline & Analyses</h3></div>
+    <div class="pipeline">${pipe.map(([c,l,n])=>`<div class="pipe-stage ${c}"><div class="ps-count">${n}</div><div class="ps-label">${l}</div></div>`).join("")}</div>
+    <div class="chart-box"><h4>Répartition par statut</h4>${pipe.map(([c,l,n])=>`<div class="bar-row"><span class="bar-label">${l}</span><span class="bar-track"><span class="bar-fill" style="width:${Math.round(n/maxPipe*100)}%;background:var(--grad-blue)"></span></span><span class="bar-val">${n}</span></div>`).join("")}</div>
+    <div class="chart-box"><h4>Analyses automatiques</h4>${analyses.map(a=>`<p style="font-size:.82rem;margin-bottom:6px">${esc(a)}</p>`).join("")}</div>
+  </div>
+  <div class="card"><div class="card-header"><h3>🧠 Stratégies recommandées (échelle /100 — contexte RDC)</h3></div>
+    ${topStrat.length?topStrat.map(st=>`<div class="strat-item"><div class="st-head"><span class="st-title">${esc(st.t)} <span class="muted" style="font-weight:600">— ${esc(st.sponsor)}</span></span><span class="st-note ${st.note>=75?'high':st.note>=55?'mid':'low'}">${st.note}/100</span></div><div class="st-desc">${esc(st.d)}</div></div>`).join(""):'<div class="empty"><span class="e-ico">🧠</span><p>Ajoutez des sponsors pour voir les stratégies recommandées.</p></div>'}
+  </div>
+  <div class="card"><div class="card-header"><h3>📋 Suivi des sponsors</h3></div>
+  ${cacheSponsors.length?`<div class="table-wrap"><table class="table"><thead><tr><th>Sponsor</th><th>Priorité</th><th>Dépôt</th><th>Relance</th><th>Statut</th><th>Demandé</th><th>Accordé</th><th></th></tr></thead><tbody>
+  ${cacheSponsors.map(s=>{const rel=s.dateDepot?new Date(new Date(s.dateDepot).getTime()+14*86400000).toISOString().slice(0,10):null;const ret=rel&&rel<todayISO()&&s.statut!=="accord"&&s.statut!=="refus";const pr=scorePriorite(s);return `<tr>
+    <td><strong>${esc(s.nom)}</strong></td>
+    <td><span class="score-badge ${pr.cls}">${pr.label}</span></td>
+    <td>${s.dateDepot?fmtDate(s.dateDepot):'—'}</td>
+    <td>${rel?`<span class="pill ${ret?'late':'info'}">${fmtDate(rel)}${ret?' ⚠️':''}</span>`:'—'}</td>
+    <td><span class="pill ${s.statut==='accord'?'ok':s.statut==='refus'?'late':'wait'}">${esc(s.statut||'à contacter')}</span></td>
+    <td>${s.montantDemande?Number(s.montantDemande).toLocaleString('fr-FR')+'$':'—'}</td>
+    <td>${s.montantAccorde?Number(s.montantAccorde).toLocaleString('fr-FR')+'$':'—'}</td>
+    <td><button class="btn btn-soft btn-sm" onclick="openModalSponsor('${s.id}')">✏️</button></td>
+  </tr>`;}).join("")}</tbody></table></div>`:'<div class="empty"><span class="e-ico">🎯</span><p>Aucun sponsor.</p></div>'}</div>
+  `;
 }
-function openModalSponsor(id){const s=id?cacheSponsors.find(x=>x.id===id):null;openModal(s?"✏️ Sponsor":"🎯 Nouveau sponsor",`<div class="form-group"><label>Nom</label><input id="spNom" value="${esc(s?.nom||'')}"></div><div class="form-group"><label>Type</label><select id="spType"><option ${s?.type==='sponsor'?'selected':''}>sponsor</option><option ${s?.type==='partenaire média'?'selected':''}>partenaire média</option><option ${s?.type==='partenaire institutionnel'?'selected':''}>partenaire institutionnel</option></select></div><div class="form-group"><label>Date dépôt lettre</label><input type="date" id="spDate" value="${s?.dateDepot||''}"></div><div class="form-group"><label>Statut</label><select id="spStatut">${['à contacter','lettre déposée','en attente','relancé','accord','refus'].map(x=>`<option ${s?.statut===x?'selected':''}>${x}</option>`).join("")}</select></div><div class="form-group"><label>Responsable</label><input id="spResp" value="${esc(s?.responsable||'')}"></div><div id="spMsg" class="message"></div>`,`<button class="btn btn-soft btn-sm" onclick="closeModal()">Annuler</button><button class="btn btn-success btn-sm" onclick="sauverSponsor('${id||''}')">✓</button>`);}
-async function sauverSponsor(id){const nom=$("spNom").value.trim();if(!nom)return showMsg("spMsg","Nom requis.","error");const data={nom,type:$("spType").value,dateDepot:$("spDate").value,statut:$("spStatut").value,responsable:$("spResp").value.trim(),majLe:nowISO()};if(id)await setDoc(doc(colSponsors(),id),data,{merge:true});else await setDoc(doc(colSponsors()),data);toast("Sponsor enregistré","ok");closeModal();}
+function openModalSponsor(id){
+  const s=id?cacheSponsors.find(x=>x.id===id):null;
+  const strats=s?strategiesSponsor(s):[];
+  openModal(s?"✏️ Sponsor — "+esc(s.nom):"🎯 Nouveau sponsor",`
+    <div class="form-row"><div class="form-group"><label>Nom</label><input id="spNom" value="${esc(s?.nom||'')}"></div><div class="form-group"><label>Type</label><select id="spType"><option ${s?.type==='sponsor'?'selected':''}>sponsor</option><option ${s?.type==='partenaire média'?'selected':''}>partenaire média</option><option ${s?.type==='partenaire institutionnel'?'selected':''}>partenaire institutionnel</option></select></div></div>
+    <div class="form-row"><div class="form-group"><label>Contact (nom)</label><input id="spContact" value="${esc(s?.contact||'')}"></div><div class="form-group"><label>Téléphone</label><input id="spTel" value="${esc(s?.tel||'')}"></div></div>
+    <div class="form-row"><div class="form-group"><label>Email</label><input id="spEmail" value="${esc(s?.email||'')}"></div><div class="form-group"><label>Date dépôt lettre</label><input type="date" id="spDate" value="${s?.dateDepot||''}"></div></div>
+    <div class="form-row"><div class="form-group"><label>Statut</label><select id="spStatut">${['à contacter','lettre déposée','en attente','relancé','accord','refus'].map(x=>`<option ${s?.statut===x?'selected':''}>${x}</option>`).join("")}</select></div><div class="form-group"><label>Responsable</label><input id="spResp" value="${esc(s?.responsable||'')}"></div></div>
+    <div class="form-row"><div class="form-group"><label>Montant demandé ($)</label><input type="number" id="spDem" value="${s?.montantDemande||''}"></div><div class="form-group"><label>Montant accordé ($)</label><input type="number" id="spAcc" value="${s?.montantAccorde||''}"></div></div>
+    <div class="form-group"><label>Contreparties / Notes</label><textarea id="spNotes">${esc(s?.notes||'')}</textarea></div>
+    ${s?`<div style="margin-top:12px"><p class="muted" style="margin-bottom:6px">Relances effectuées : <strong>${s.relances||0}</strong></p><button class="btn btn-soft btn-sm" onclick="marquerRelance('${s.id}')">📞 Marquer relancé (+14 j)</button></div>
+    ${strats.length?`<div style="margin-top:12px"><p class="muted" style="margin-bottom:6px">Stratégies recommandées :</p>${strats.map(st=>`<div class="strat-item"><div class="st-head"><span class="st-title">${esc(st.t)}</span><span class="st-note ${st.note>=75?'high':st.note>=55?'mid':'low'}">${st.note}/100</span></div><div class="st-desc">${esc(st.d)}</div></div>`).join("")}</div>`:''}`:''}
+    <div id="spMsg" class="message"></div>`,
+    `<button class="btn btn-soft btn-sm" onclick="closeModal()">Annuler</button><button class="btn btn-success btn-sm" onclick="sauverSponsor('${id||''}')">✓ Enregistrer</button>`,true);
+}
+async function sauverSponsor(id){
+  const nom=$("spNom").value.trim(); if(!nom)return showMsg("spMsg","Nom requis.","error");
+  const data={nom,type:$("spType").value,contact:$("spContact").value.trim(),tel:$("spTel").value.trim(),email:$("spEmail").value.trim(),dateDepot:$("spDate").value,statut:$("spStatut").value,responsable:$("spResp").value.trim(),montantDemande:Number($("spDem").value)||0,montantAccorde:Number($("spAcc").value)||0,notes:$("spNotes").value.trim(),majLe:nowISO()};
+  if(id)await setDoc(doc(colSponsors(),id),data,{merge:true});else await setDoc(doc(colSponsors()),{...data,relances:0,creeLe:nowISO()});
+  toast("Sponsor enregistré","ok");closeModal();
+}
+async function marquerRelance(id){
+  const s=cacheSponsors.find(x=>x.id===id); if(!s)return;
+  const nrel=(s.relances||0)+1;
+  const newDate=new Date(); newDate.setDate(newDate.getDate()-14); // prochaine relance = aujourd'hui +14j (on simule la date de dépôt repoussée)
+  await setDoc(doc(colSponsors(),id),{relances:nrel,relanceFaite:true,derniereRelance:nowISO()},{merge:true});
+  toast("Relance enregistrée (+14 jours)","ok"); closeModal();
+}
 
-function coordCalendrierHTML(){
+/* ============ CALENDRIER (global, visible partout) ============ */
+function calendrierHTML(avecCRUD){
   const now=new Date();const y=now.getFullYear(),m=now.getMonth();
   const first=new Date(y,m,1),last=new Date(y,m+1,0);
   const startDay=first.getDay()===0?6:first.getDay()-1;
@@ -780,10 +931,15 @@ function coordCalendrierHTML(){
   cells+=days.map(d=>`<div class="cal-head">${d}</div>`).join("");
   for(let i=0;i<startDay;i++)cells+='<div></div>';
   for(let d=1;d<=last.getDate();d++){const iso=`${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;const de=all.filter(e=>e.date===iso);cells+=`<div class="cal-day ${iso===todayISO()?'today':''}"><div class="cd-num">${d}</div>${de.map(e=>`<div class="${e.type==='rdv'?'cd-rdv':'cd-ev'}">${esc(e.label)}</div>`).join("")}</div>`;}
-  return `<div class="card"><div class="card-header"><h3>📅 Calendrier — ${now.toLocaleDateString('fr-FR',{month:'long',year:'numeric'})}</h3><div style="display:flex;gap:8px"><button class="btn btn-red btn-sm" onclick="openModalRDV()">📌 Rendez-vous</button><button class="btn btn-primary btn-sm" onclick="openModalProgramme()">🎯 Programme</button></div></div><div class="cal-grid">${cells}</div></div>
-  <div class="card"><div class="card-header"><h3>📌 Rendez-vous</h3></div>
-  ${cacheRDV.length?cacheRDV.map(r=>`<div class="rdv-item"><div class="ri-head"><span class="ri-title">${esc(r.titre)}</span><span class="ri-when">${fmtDateTime(r.dateHeure)}</span></div><div class="ri-detail">${esc(r.personne||'')} · ${esc(r.lieu||'')}</div><div class="ri-detail">${esc(r.details||'')}</div><div class="ri-actions"><span class="pill ${r.statut==='confirmé'?'ok':r.statut==='annulé'?'late':'wait'}">${esc(r.statut||'demandé')}</span><button class="btn btn-soft btn-sm" onclick="confirmerRDV('${r.id}')">✅ Confirmer</button><button class="btn btn-soft btn-sm" onclick="annulerRDV('${r.id}')">⛔ Annuler</button></div></div>`).join(""):'<div class="empty"><span class="e-ico">📌</span><p>Aucun rendez-vous.</p></div>'}</div>`;
+  const proch=prochainsEvenements(5);
+  const progMois=cacheProgramme.filter(p=>p.date&&p.date.slice(0,7)===moisKey());
+  return `
+  ${proch.length?`<div class="card" style="padding:16px"><div class="card-header" style="margin-bottom:10px"><h3>🔔 Prochaines activités</h3></div>${proch.map(p=>{const jr=joursRestants(p.date);const alerte=jr>=0&&jr<=3;return `<div class="proch-event" style="${alerte?'background:linear-gradient(135deg,#c8102e,#e63946)':''}"><div><div class="pe-title">${esc(p.titre)}</div><div class="pe-date">${fmtDate(p.date)}${p.description?' · '+esc(p.description):''}</div></div><div class="pe-count">${jr===0?"Aujourd'hui":jr>0?"Dans "+jr+" j":"Passé"}</div></div>`;}).join("")}</div>`:''}
+  <div class="card"><div class="card-header"><h3>📅 Calendrier — ${now.toLocaleDateString('fr-FR',{month:'long',year:'numeric'})}</h3>${avecCRUD?`<div style="display:flex;gap:8px"><button class="btn btn-red btn-sm" onclick="openModalRDV()">📌 Rendez-vous</button><button class="btn btn-primary btn-sm" onclick="openModalProgramme()">🎯 Programme</button></div>`:''}</div><div class="cal-grid">${cells}</div></div>
+  ${progMois.length?`<div class="card"><div class="card-header"><h3>📋 Programme du mois</h3></div>${progMois.map(p=>`<div class="msg-item"><div class="mi-head"><span class="mi-from">${esc(p.titre)}</span><span class="mi-time">${fmtDate(p.date)}</span></div><div class="mi-body">${esc(p.description||'')}</div></div>`).join("")}</div>`:''}
+  ${avecCRUD?`<div class="card"><div class="card-header"><h3>📌 Rendez-vous</h3></div>${cacheRDV.length?cacheRDV.map(r=>`<div class="rdv-item"><div class="ri-head"><span class="ri-title">${esc(r.titre)}</span><span class="ri-when">${fmtDateTime(r.dateHeure)}</span></div><div class="ri-detail">${esc(r.personne||'')} · ${esc(r.lieu||'')}</div><div class="ri-detail">${esc(r.details||'')}</div><div class="ri-actions"><span class="pill ${r.statut==='confirmé'?'ok':r.statut==='annulé'?'late':'wait'}">${esc(r.statut||'demandé')}</span><button class="btn btn-soft btn-sm" onclick="confirmerRDV('${r.id}')">✅ Confirmer</button><button class="btn btn-soft btn-sm" onclick="annulerRDV('${r.id}')">⛔ Annuler</button></div></div>`).join(""):'<div class="empty"><span class="e-ico">📌</span><p>Aucun rendez-vous.</p></div>'}</div>`:''}`;
 }
+function coordCalendrierHTML(){return calendrierHTML(true);}
 async function confirmerRDV(id){await setDoc(doc(colRDV(),id),{statut:"confirmé"},{merge:true});toast("Rendez-vous confirmé","ok");}
 async function annulerRDV(id){await setDoc(doc(colRDV(),id),{statut:"annulé"},{merge:true});toast("Rendez-vous annulé","ok");}
 function openModalRDV(){openModal("📌 Nouveau rendez-vous",`<div class="form-group"><label>Titre</label><input id="rTitre"></div><div class="form-group"><label>Personne / Sponsor</label><input id="rPers"></div><div class="form-row"><div class="form-group"><label>Date & heure</label><input type="datetime-local" id="rDate"></div><div class="form-group"><label>Lieu</label><input id="rLieu"></div></div><div class="form-group"><label>Détails</label><textarea id="rDet"></textarea></div><div id="rdvMsg" class="message"></div>`,`<button class="btn btn-soft btn-sm" onclick="closeModal()">Annuler</button><button class="btn btn-success btn-sm" onclick="creerRDV()">✓ Créer</button>`);}
@@ -851,7 +1007,7 @@ async function creerPV(){
   journaliser("pv",`PV "${titre}"`);toast("PV enregistré","ok");closeModal();
 }
 
-/* ============ DÉPARTEMENT ============ */
+/* ============ DÉPARTEMENT (avec calendrier global) ============ */
 function renderDept(){
   const c=$("appContent");
   const dept=cacheDepartements.find(d=>d.id===session.deptId)||DEPARTEMENTS_BASE.find(d=>d.id===session.deptId);
@@ -866,9 +1022,11 @@ function renderDept(){
   const configM=cacheConfig["mensuel"]||{}, configH=cacheConfig["hebdo"]||{};
   const campagnes=cacheCampagnes.filter(x=>x.actif&&x.depts?.some(d=>estMemeEnsemble(d,session.deptId)));
   const modifRapports=mesRapports.filter(x=>x.statut==="modification_demandee");
+  const proch=prochainsEvenements(3);
   c.innerHTML=`
   <div class="page-title fade-up"><div><h2>${esc(dept?.ensembleNom||dept?.nom||session.nom)}</h2><p class="sub">${membresEns.length>1?("Ensemble : "+membresEns.map(d=>esc(d.nom)).join(" · ")):esc(dept?.attributions||'')}</p></div>
   <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-primary btn-sm" onclick="openModalRapport()">📝 Rapport</button><button class="btn btn-soft btn-sm" onclick="openModalMessage()">✉️ Message</button></div></div>
+  ${proch.length?`<div class="card" style="padding:14px;margin-bottom:14px"><div class="card-header" style="margin-bottom:8px"><h3 style="font-size:1rem">🔔 Prochaines activités</h3></div>${proch.map(p=>{const jr=joursRestants(p.date);const alerte=jr>=0&&jr<=3;return `<div class="proch-event" style="${alerte?'background:linear-gradient(135deg,#c8102e,#e63946)':''}"><div><div class="pe-title">${esc(p.titre)}</div><div class="pe-date">${fmtDate(p.date)}</div></div><div class="pe-count">${jr===0?"Aujourd'hui":jr>0?"Dans "+jr+" j":"Passé"}</div></div>`;}).join("")}</div>`:''}
   ${r.retard?`<div class="retard-banner">⚠️ Rapport en retard — ${r.type==='hebdomadaire'?'hebdomadaire attendu '+r.echeance:'mensuel attendu '+r.echeance}. Soumettez-le ou contactez le coordonnateur.</div>`:''}
   ${modifRapports.length?`<div class="retard-banner">✏️ ${modifRapports.length} rapport(s) à modifier selon les remarques du coordonnateur.</div>`:''}
   ${configM.actif?`<div class="dept-branch-info">📅 Rapport mensuel activé — avant le <strong>${configM.jour||28}</strong> du mois.</div>`:''}
@@ -880,7 +1038,10 @@ function renderDept(){
   <div class="card"><div class="card-header"><h3>✅ Tâches</h3></div>
   ${mesTaches.length?mesTaches.map(t=>{const ret=t.statut!=="validee"&&t.echeance&&t.echeance<todayISO();return `<div class="msg-item ${ret?'unread':''}"><div class="mi-head"><span class="mi-from">${esc(t.titre)}</span><span class="mi-time">${ret?'⏰ · ':''}${fmtDate(t.echeance)}</span></div><div class="mi-body">${esc(t.description||'')}</div><div class="msg-actions"><span class="pill ${t.statut==='validee'?'ok':t.statut==='terminee'?'info':'wait'}">${t.statut==='validee'?'✅':t.statut==='terminee'?'🏁':'⏳'}</span>${t.statut!=='validee'?`<button class="btn btn-soft btn-sm" onclick="marquerTacheTerminee('${t.id}')">🏁 Terminer</button>`:''}</div></div>`;}).join(""):'<div class="empty"><span class="e-ico">✅</span><p>Aucune tâche.</p></div>'}</div>
   <div class="card"><div class="card-header"><h3>📋 Mes rapports</h3></div>
-  ${mesRapports.length?mesRapports.map(rp=>`<div class="rapport-item" id="drap-${rp.id}"><div class="rapport-head" onclick="toggleRapport('drap-${rp.id}')"><div class="rh-left"><span class="rh-dept">${rp.type==="hebdomadaire"?('Semaine '+esc(rp.semaine||'')):esc(moisLabel(rp.mois||''))}</span><span class="rh-mois">${fmtDate(rp.creeLe)}</span><span class="pill ${rp.statut==='en_attente_coordinateur'?'wait':rp.statut==='transmis_secretariat'?'info':rp.statut==='modification_demandee'?'late':'ok'}">${rp.statut==='en_attente_coordinateur'?'⏳':rp.statut==='transmis_secretariat'?'📤':rp.statut==='modification_demandee'?'✏️':'✅'}</span></div><span class="rh-arrow">▼</span></div><div class="rapport-body">${RUBRIQUES.map((rb,i)=>`<div class="rubrique"><h5><span class="rn">${i+1}</span>${rb.label}</h5><p>${esc(rp[rb.key]||'—')}</p></div>`).join("")}${rp.fichiers?.length?`<div class="rubrique"><h5><span class="rn">📎</span>Fichiers</h5>${rp.fichiers.map((f,i)=>`<span class="file-badge" onclick="ouvrirFichier('${rp.id}','${i}')">📎 ${esc(f.nom)}</span>`).join("")}</div>`:''}${rp.modifs?.length?`<div class="modif-box"><strong>Remarques du coordonnateur :</strong><ul style="margin-top:8px;padding-left:18px">${rp.modifs.map(m=>`<li>${esc(m.rubrique)} : ${esc(m.remarque)}</li>`).join("")}</ul>${rp.statut==="modification_demandee"?`<button class="btn btn-success btn-sm" style="margin-top:10px" onclick="openModalCorrigerRapport('${rp.id}')">✏️ Corriger et resoumettre</button>`:''}</div>`:''}</div></div>`).join(""):'<div class="empty"><span class="e-ico">📋</span><p>Aucun rapport.</p></div>'}</div>`;
+  ${mesRapports.length?mesRapports.map(rp=>`<div class="rapport-item" id="drap-${rp.id}"><div class="rapport-head" onclick="toggleRapport('drap-${rp.id}')"><div class="rh-left"><span class="rh-dept">${rp.type==="hebdomadaire"?('Semaine '+esc(rp.semaine||'')):esc(moisLabel(rp.mois||''))}</span><span class="rh-mois">${fmtDate(rp.creeLe)}</span><span class="pill ${rp.statut==='en_attente_coordinateur'?'wait':rp.statut==='transmis_secretariat'?'info':rp.statut==='modification_demandee'?'late':'ok'}">${rp.statut==='en_attente_coordinateur'?'⏳':rp.statut==='transmis_secretariat'?'📤':rp.statut==='modification_demandee'?'✏️':'✅'}</span></div><span class="rh-arrow">▼</span></div><div class="rapport-body">${RUBRIQUES.map((rb,i)=>`<div class="rubrique"><h5><span class="rn">${i+1}</span>${rb.label}</h5><p>${esc(rp[rb.key]||'—')}</p></div>`).join("")}${rp.fichiers?.length?`<div class="rubrique"><h5><span class="rn">📎</span>Fichiers</h5>${rp.fichiers.map((f,i)=>`<span class="file-badge" onclick="ouvrirFichier('${rp.id}','${i}')">📎 ${esc(f.nom)}</span>`).join("")}</div>`:''}${rp.modifs?.length?`<div class="modif-box"><strong>Remarques du coordonnateur :</strong><ul style="margin-top:8px;padding-left:18px">${rp.modifs.map(m=>`<li>${esc(m.rubrique)} : ${esc(m.remarque)}</li>`).join("")}</ul>${rp.statut==="modification_demandee"?`<button class="btn btn-success btn-sm" style="margin-top:10px" onclick="openModalCorrigerRapport('${rp.id}')">✏️ Corriger et resoumettre</button>`:''}</div>`:''}</div></div>`).join(""):'<div class="empty"><span class="e-ico">📋</span><p>Aucun rapport.</p></div>'}</div>
+  <div id="deptCal"></div>`;
+  const calEl=document.getElementById("deptCal");
+  if(calEl) calEl.innerHTML = `<div class="card"><div class="card-header"><h3>📅 Calendrier & programme du mois</h3></div>${calendrierHTML(false)}</div>`;
 }
 async function marquerTacheTerminee(id){await setDoc(doc(colTaches(),id),{statut:"terminee",termineLe:nowISO()},{merge:true});toast("Tâche terminée","ok");}
 function openModalCorrigerRapport(id){
@@ -900,7 +1061,7 @@ function ouvrirFichier(rapId,idx){const r=cacheRapports.find(x=>x.id===rapId);co
 function ouvrirFichierMsg(msgId,idx){const m=cacheMessages.find(x=>x.id===msgId);const f=m?.fichiers?.[idx];if(!f)return;const a=document.createElement("a");a.href=f.data;a.download=f.nom;a.click();}
 function ouvrirFichierPV(pvId,idx){const p=cachePV.find(x=>x.id===pvId);const f=p?.fichiers?.[idx];if(!f)return;const a=document.createElement("a");a.href=f.data;a.download=f.nom;a.click();}
 
-/* ============ MODALES DIVERSES ============ */
+/* ============ MODALES ============ */
 function openModal(title,body,footer,large=false){$("modalTitle").textContent=title;$("modalBody").innerHTML=body;$("modalFooter").innerHTML=footer||'';$("modalBox").classList.toggle("large",large);$("modalOverlay").classList.add("show");}
 function closeModal(){$("modalOverlay").classList.remove("show");}
 function openModalDelai(deptId){const d=cacheDepartements.find(x=>x.id===deptId);openModal(`⏰ Délai — ${esc(d?.nom||deptId)}`,`<div class="form-group"><label>Jour limite (1-28)</label><input type="number" id="delaiJour" min="1" max="28" value="${cacheDelais[deptId]?.jour||25}"></div><div id="delaiMsg" class="message"></div>`,`<button class="btn btn-soft btn-sm" onclick="closeModal()">Annuler</button><button class="btn btn-success btn-sm" onclick="enregistrerDelai('${deptId}')">✓</button>`);}
@@ -924,7 +1085,7 @@ async function envoyerMessage(){
 function openModalRapport(){
   const configH=cacheConfig["hebdo"]||{};
   const typeRapport=configH.actif?"hebdomadaire":"mensuel";
-  openModal("📝 Rapport",`<p class="muted" style="margin-bottom:14px">Période : <strong>${typeRapport==="hebdomadaire"?("Semaine "+semaineKey()):moisLabel(moisKey())}</strong> (${typeRapport})</p>${RUBRIQUES.map(rb=>`<div class="form-group"><label>${rb.label}</label><textarea id="rap_${rb.key}"></textarea></div>`).join("")}<div class="form-group"><label>Pièce jointe (PDF max 500 Ko)</label><input type="file" id="rapFile" accept=".pdf,.doc,.docx,.txt"></div><div id="rapMsg" class="message"></div>`,`<button class="btn btn-soft btn-sm" onclick="closeModal()">Annuler</button><button class="btn btn-success btn-sm" onclick="soumettreRapport('${typeRapport}')">📤 Soumettre</button>`,true);
+  openModal("📝 Rapport",`<p class="muted" style="margin-bottom:14px">Période : <strong>${typeRapport==="hebdomadaire"?("Semaine "+semaineKey()):moisLabel(moisKey())}</strong></p>${RUBRIQUES.map(rb=>`<div class="form-group"><label>${rb.label}</label><textarea id="rap_${rb.key}"></textarea></div>`).join("")}<div class="form-group"><label>Pièce jointe (PDF max 500 Ko)</label><input type="file" id="rapFile" accept=".pdf,.doc,.docx,.txt"></div><div id="rapMsg" class="message"></div>`,`<button class="btn btn-soft btn-sm" onclick="closeModal()">Annuler</button><button class="btn btn-success btn-sm" onclick="soumettreRapport('${typeRapport}')">📤 Soumettre</button>`,true);
 }
 async function soumettreRapport(typeRapport){
   const configH=cacheConfig["hebdo"]||{};
@@ -947,7 +1108,7 @@ Object.assign(window,{
   openModalDelai,enregistrerDelai,openModalProlonger,prolongerDelai,
   openModalTache,creerTache,openModalMessage,envoyerMessage,
   openModalRapport,soumettreRapport,openModalCorrigerRapport,resoumettreRapport,
-  openModalSponsor,sauverSponsor,openModalBudget,sauverBudget,openModalDepense,sauverDepense,openModalEntree,sauverEntree,
+  openModalSponsor,sauverSponsor,marquerRelance,openModalBudget,sauverBudget,openModalDepense,sauverDepense,openModalEntree,sauverEntree,
   openModalCategorie,creerCategorie,supprimerCategorie,openModalProposerBudget,proposerBudget,
   sauverJourMensuel,toggleMensuel,sauverJourHebdo,toggleHebdo,openModalCampagne,creerCampagne,annulerCampagne,
   confirmerRDV,annulerRDV,openModalRDV,creerRDV,openModalProgramme,creerProgramme,
