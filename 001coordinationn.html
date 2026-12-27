@@ -209,6 +209,7 @@ h1,h2,h3,h4{font-family:'Playfair Display',serif;color:var(--blue);letter-spacin
 .cal-day .cd-num{font-weight:800;color:var(--blue);margin-bottom:4px}
 .cal-day .cd-ev{background:var(--blue-soft);color:var(--blue);font-size:.62rem;padding:2px 5px;border-radius:5px;margin-bottom:3px;font-weight:700;line-height:1.2}
 .cal-day .cd-rdv{background:var(--grad-red);color:#fff;font-size:.62rem;padding:2px 5px;border-radius:5px;margin-bottom:3px;font-weight:700;line-height:1.2}
+.cal-day .cd-ed{background:var(--success-soft);color:var(--success);font-size:.62rem;padding:2px 5px;border-radius:5px;margin-bottom:3px;font-weight:700;line-height:1.2}
 .rdv-item{background:var(--surface);border-radius:12px;border:1px solid var(--border);padding:16px 18px;margin-bottom:10px;border-left:4px solid var(--red);transition:all .2s}
 .rdv-item:hover{box-shadow:var(--shadow);transform:translateX(3px)}
 .rdv-item .ri-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
@@ -261,6 +262,7 @@ h1,h2,h3,h4{font-family:'Playfair Display',serif;color:var(--blue);letter-spacin
 .proch-event .pe-title{font-weight:800;font-size:.95rem}
 .proch-event .pe-date{font-size:.78rem;opacity:.85}
 .proch-event .pe-count{background:rgba(255,255,255,.2);padding:4px 12px;border-radius:12px;font-weight:800;font-size:.78rem}
+.comm-sec{background:var(--surface);border-radius:14px;border:1px solid var(--border);padding:20px;margin-bottom:18px}
 @media(max-width:700px){
   .container,.dashboard{padding-left:14px;padding-right:14px}
   .login-card{padding:38px 26px}
@@ -343,7 +345,8 @@ const CODES_FIXES = {
 
 let session=null, anneeCourante="2026-2027";
 let cacheRapports=[], cacheMessages=[], cacheTaches=[], cacheDelais={}, cacheProlongations=[], cacheJournal=[], cacheDepartements=[], cacheSponsors=[], cacheFinances={budget:[],depenses:[],entrees:[],categories:[]}, cachePV=[], cacheRDV=[], cacheProgramme=[], cacheCampagnes=[], cacheConfig={};
-let unsubs=[], currentTab="dashboard";
+let cacheEditions=[], cacheTypesContenu=[], cacheSupports=[], cacheStrategie={}, cachePartenaires=[];
+let unsubs=[], currentTab="dashboard", commTab="cal";
 
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -370,10 +373,7 @@ $("formLogin").addEventListener("submit", async e=>{
       const snap=await getDocs(collection(db,"annees",anneeCourante,"departements"));
       let trouve=null;
       snap.forEach(d=>{const data=d.data(); if(data.code===code && data.actif!==false) trouve={id:d.id,...data};});
-      if(trouve){
-        const ensId=trouve.ensembleId||trouve.id;
-        entry={role:"dept", nom:trouve.ensembleNom||trouve.nom, deptId:trouve.id, ensembleId:ensId};
-      }
+      if(trouve){ const ensId=trouve.ensembleId||trouve.id; entry={role:"dept", nom:trouve.ensembleNom||trouve.nom, deptId:trouve.id, ensembleId:ensId}; }
     }catch(err){ console.warn(err); }
   }
   if(!entry){showMsg("loginMessage","Code d'accès invalide.","error");$("codeInput").value="";$("codeInput").focus();return;}
@@ -409,6 +409,11 @@ const colRDV=()=>collection(db,"annees",anneeCourante,"rdv");
 const colProgramme=()=>collection(db,"annees",anneeCourante,"programme");
 const colCampagnes=()=>collection(db,"annees",anneeCourante,"campagnes");
 const colConfig=()=>collection(db,"annees",anneeCourante,"config");
+const colEditions=()=>collection(db,"annees",anneeCourante,"communications");
+const colTypesContenu=()=>collection(db,"annees",anneeCourante,"commTypes");
+const colSupports=()=>collection(db,"annees",anneeCourante,"commSupports");
+const colPartenaires=()=>collection(db,"annees",anneeCourante,"commPartenaires");
+const colStrategie=()=>doc(db,"annees",anneeCourante,"commStrategie","courante");
 
 async function assurerAnnee(){const snap=await getDoc(anneePath());if(!snap.exists())await setDoc(anneePath(),{libelle:anneeCourante,creeLe:nowISO()});}
 async function journaliser(action,detail){try{await setDoc(doc(colJournal()),{action,detail,par:session?.role==="superviseur"?"supervision":(session?.nom||"système"),code:session?.role==="superviseur"?"":(session?.code||""),date:nowISO()});}catch(e){}}
@@ -420,7 +425,7 @@ async function bootApp(){
 }
 const DEPARTEMENTS_BASE = [
   { id:"strategique", nom:"Stratégique", code:"2964", attributions:"Sponsors, partenariats, stratégies, coordonnées, cibles, thèmes." },
-  { id:"communication", nom:"Communication & Médias", code:"5173", attributions:"Réseaux sociaux, médias, diffusion." },
+  { id:"communication", nom:"Communication & Médias", code:"5173", attributions:"Réseaux sociaux, médias, diffusion, calendrier éditorial." },
   { id:"marketing", nom:"Marketing & Création", code:"6382", attributions:"Contenus, narration, campagnes." },
   { id:"technique", nom:"Technique & Production", code:"4708", attributions:"Plateformes, matériel, son, lumière." },
   { id:"logistique", nom:"Logistique & Sécurité", code:"8251", attributions:"Décoration, protocole, sécurité, programme." },
@@ -465,48 +470,38 @@ function attachListeners(){
   unsubs.push(onSnapshot(colProgramme(),s=>{cacheProgramme=s.docs.map(d=>({id:d.id,...d.data()}));render();}));
   unsubs.push(onSnapshot(colCampagnes(),s=>{cacheCampagnes=s.docs.map(d=>({id:d.id,...d.data()}));render();}));
   unsubs.push(onSnapshot(colConfig(),s=>{cacheConfig={};s.forEach(d=>cacheConfig[d.id]=d.data());render();}));
+  unsubs.push(onSnapshot(colEditions(),s=>{cacheEditions=s.docs.map(d=>({id:d.id,...d.data()}));cacheEditions.sort((a,b)=>(a.date||"").localeCompare(b.date||""));render();}));
+  unsubs.push(onSnapshot(colTypesContenu(),s=>{cacheTypesContenu=s.docs.map(d=>({id:d.id,...d.data()}));render();}));
+  unsubs.push(onSnapshot(colSupports(),s=>{cacheSupports=s.docs.map(d=>({id:d.id,...d.data()}));render();}));
+  unsubs.push(onSnapshot(colPartenaires(),s=>{cachePartenaires=s.docs.map(d=>({id:d.id,...d.data()}));render();}));
+  unsubs.push(onSnapshot(colStrategie(),s=>{cacheStrategie=s.exists()?s.data():{};render();}));
 }
 
 function render(){
   if(!session)return;
   if(session.role==="coordinateur"||session.role==="admin"||session.role==="superviseur")renderCoord();
   else if(session.role==="secretariat")renderSecretariat();
+  else if(session.deptId==="communication"||session.ensembleId==="communication")renderCommunication();
   else renderDept();
 }
 
 function membresDeEnsemble(ensId){return cacheDepartements.filter(d=>d.ensembleId===ensId||d.id===ensId);}
 function estMemeEnsemble(deptId,autreId){const d=cacheDepartements.find(x=>x.id===deptId);const o=cacheDepartements.find(x=>x.id===autreId);if(!d||!o)return false;return (d.ensembleId||d.id)===(o.ensembleId||o.id);}
 
-/* ============ SPONSORS : MOTEUR DE STRATÉGIES ============ */
+/* ============ SPONSORS (allégé) ============ */
 function joursDepuis(iso){if(!iso)return 999;return Math.floor((new Date()-new Date(iso))/86400000);}
 function strategiesSponsor(s){
-  const st=s.statut||"à contacter";
-  const j=joursDepuis(s.dateDepot);
-  const relances=s.relances||0;
-  const out=[];
-  if(st==="à contacter"){
-    out.push({t:"Rechercher le contact du chargé de communication",note:70,d:"Identifier le bon interlocuteur (page Facebook, appel à l'accueil, réseau) avant d'agir."});
-    out.push({t:"Déposer la lettre officielle",note:82,d:"Lettre papier avec cachet, remise en main propre : c'est la norme attendue en RDC."});
-  }
-  if(st==="lettre déposée"){
-    if(j<14) out.push({t:"Attendre encore (délai respectueux)",note:85,d:"2 semaines est un délai respectueux au Congo. Relancer avant fait mauvaise impression."});
-    else { out.push({t:"Relance téléphonique directe",note:78,d:"Le téléphone est plus efficace que l'email en RDC. Appel au chargé de communication."});
-      out.push({t:"Relance physique au bureau",note:72,d:"Passer en personne montre le sérieux et relance le dossier."});}
-  }
-  if(st==="en attente"||st==="relancé"){
-    if(j>=14) out.push({t:"Relance avec contrepartie claire",note:68,d:"Proposer visibilité, logo, mention : les sponsors veulent voir ce qu'ils gagnent."});
-    if(j>=21) out.push({t:"Relance via un intermédiaire",note:60,d:"Le réseau personnel est puissant : une connaissance commune ouvre des portes."});
-    if(j>=30) out.push({t:"Relance avec urgence (date limite)",note:65,d:"Créer une échéance de confirmation pousse à décider."});
-    if(relances>=2) out.push({t:"Relance douce à 3 mois",note:35,d:"Un refus n'est pas définitif ; revenir plus tard avec un autre angle."});
-  }
-  if(st==="accord") out.push({t:"Fidéliser (remerciement + rapport de visibilité)",note:90,d:"Garder un sponsor coûte moins cher que d'en trouver un nouveau. Rapport de visibilité très apprécié."});
-  if(st==="refus") out.push({t:"Relance douce à 3 mois",note:35,d:"Un refus n'est pas définitif ; revenir plus tard avec un autre angle."});
+  const st=s.statut||"à contacter"; const j=joursDepuis(s.dateDepot); const relances=s.relances||0; const out=[];
+  if(st==="à contacter"){out.push({t:"Rechercher le contact du chargé de communication",note:70,d:"Identifier le bon interlocuteur (page Facebook, appel à l'accueil, réseau)."});out.push({t:"Déposer la lettre officielle",note:82,d:"Lettre papier avec cachet, remise en main propre : norme attendue en RDC."});}
+  if(st==="lettre déposée"){if(j<14)out.push({t:"Attendre encore (délai respectueux)",note:85,d:"2 semaines est un délai respectueux. Relancer avant fait mauvaise impression."});else{out.push({t:"Relance téléphonique directe",note:78,d:"Le téléphone est plus efficace que l'email en RDC."});out.push({t:"Relance physique au bureau",note:72,d:"Passer en personne montre le sérieux."});}}
+  if(st==="en attente"||st==="relancé"){if(j>=14)out.push({t:"Relance avec contrepartie claire",note:68,d:"Proposer visibilité, logo, mention."});if(j>=21)out.push({t:"Relance via un intermédiaire",note:60,d:"Le réseau personnel est puissant."});if(j>=30)out.push({t:"Relance avec urgence (date limite)",note:65,d:"Créer une échéance pousse à décider."});if(relances>=2)out.push({t:"Relance douce à 3 mois",note:35,d:"Un refus n'est pas définitif."});}
+  if(st==="accord")out.push({t:"Fidéliser (remerciement + rapport de visibilité)",note:90,d:"Garder un sponsor coûte moins cher que d'en trouver un nouveau."});
+  if(st==="refus")out.push({t:"Relance douce à 3 mois",note:35,d:"Revenir plus tard avec un autre angle."});
   return out.sort((a,b)=>b.note-a.note);
 }
 function scorePriorite(s){
   let sc=0;
   if(s.statut==="accord")sc+=30; if(s.statut==="relancé")sc+=20; if(s.statut==="en attente")sc+=15;
-  if(Number(s.montantAccorde||0)>0)sc+=25; if(Number(s.montantDemande||0)>0)sc+=10;
   const j=joursDepuis(s.dateDepot); if(j>14&&s.statut!=="accord"&&s.statut!=="refus")sc+=15;
   if((s.relances||0)>=2)sc+=10;
   return sc>=45?{lvl:"hot",label:"🔴 Chaud",cls:"hot"}:sc>=25?{lvl:"warm",label:"🟠 Tiède",cls:"warm"}:{lvl:"cold",label:"🔵 Froid",cls:"cold"};
@@ -514,16 +509,12 @@ function scorePriorite(s){
 function analysesSponsors(){
   const out=[];
   const aRelancer=cacheSponsors.filter(s=>s.dateDepot&&joursDepuis(s.dateDepot)>14&&s.statut!=="accord"&&s.statut!=="refus"&&!s.relanceFaite);
-  if(aRelancer.length) out.push(`⚠️ ${aRelancer.length} sponsor(s) à relancer cette semaine (dépôt > 14 jours).`);
-  const attente=cacheSponsors.filter(s=>s.statut==="en attente"||s.statut==="relancé");
-  const montantAttente=attente.reduce((s,x)=>s+Number(x.montantDemande||0),0);
-  if(montantAttente>0) out.push(`💰 ${montantAttente.toLocaleString('fr-FR')} $ en attente de confirmation.`);
-  const accords=cacheSponsors.filter(s=>s.statut==="accord").length;
-  const total=cacheSponsors.length;
-  if(total>0){const taux=Math.round(accords/total*100);out.push(`📊 Taux de conversion : ${taux}% (${accords}/${total}).`);}
+  if(aRelancer.length) out.push(`⚠️ ${aRelancer.length} sponsor(s) à relancer cette semaine.`);
   const refus=cacheSponsors.filter(s=>s.statut==="refus").length;
-  if(refus>0) out.push(`📉 ${refus} refus — envisagez une relance douce à 3 mois.`);
-  if(!out.length) out.push("✅ Aucune action urgente — le pipeline est sain.");
+  if(refus>0) out.push(`📉 ${refus} refus — relance douce à 3 mois possible.`);
+  const enAttente=cacheSponsors.filter(s=>["en attente","relancé","lettre déposée"].includes(s.statut)).length;
+  if(enAttente>0) out.push(`⏳ ${enAttente} sponsor(s) en attente de réponse.`);
+  if(!out.length) out.push("✅ Aucune action urgente — pipeline sain.");
   return out;
 }
 
@@ -589,7 +580,6 @@ function renderCoordTab(){
   }
   el.classList.remove("fade-up");void el.offsetWidth;el.classList.add("fade-up");
 }
-
 function retardDept(deptId){
   const raps=cacheRapports.filter(r=>r.deptId===deptId||estMemeEnsemble(r.deptId,deptId));
   const mois=moisKey(), sem=semaineKey();
@@ -600,7 +590,6 @@ function retardDept(deptId){
   if(delai && !raps.some(r=>r.mois===mois) && now.getDate()>delai.jour) return {retard:true,type:"mensuel",echeance:`le ${delai.jour} du mois`};
   return {retard:false};
 }
-
 function coordDashboardHTML(){
   const rows=cacheDepartements.filter(d=>d.actif!==false).map(d=>{
     const raps=cacheRapports.filter(r=>r.deptId===d.id||estMemeEnsemble(r.deptId,d.id));
@@ -615,112 +604,51 @@ function coordDashboardHTML(){
   return `${retards.length?`<div class="retard-banner">⚠️ ${retards.length} département(s) en retard : ${retards.map(d=>esc(d.nom)).join(", ")}</div>`:''}
   <div class="card"><div class="card-header"><h3>État des départements</h3></div><div class="table-wrap"><table class="table"><thead><tr><th>Département</th><th>Code</th><th>Délai</th><th>Rapports</th><th>En attente</th><th>Statut</th><th>Dernier</th></tr></thead><tbody>${rows||'<tr><td colspan="7" class="center muted">Aucun</td></tr>'}</tbody></table></div></div>`;
 }
-
 function coordRapportsHTML(){
   if(!cacheRapports.length)return `<div class="card"><div class="empty"><span class="e-ico">📋</span><p>Aucun rapport.</p></div></div>`;
   return cacheRapports.map(r=>{
     const dept=cacheDepartements.find(d=>d.id===r.deptId);
     const badge=r.statut==="en_attente_coordinateur"?'<span class="pill wait">⏳ En attente</span>':r.statut==="transmis_secretariat"?'<span class="pill info">📤 Transmis</span>':r.statut==="modification_demandee"?'<span class="pill late">✏️ Modification demandée</span>':'<span class="pill ok">✅ Validé</span>';
     const per=r.type==="hebdomadaire"?`Semaine ${esc(r.semaine||'')}`:esc(moisLabel(r.mois||''));
-    return `<div class="rapport-item" id="rap-${r.id}">
-      <div class="rapport-head" onclick="toggleRapport('${r.id}')">
-        <div class="rh-left"><span class="rh-dept">${esc(dept?.nom||r.deptId)}</span><span class="rh-mois">${per} · ${fmtDate(r.creeLe)}</span>${badge}</div>
-        <div style="display:flex;gap:8px;align-items:center">
-          ${r.statut==="en_attente_coordinateur"?`<button class="btn btn-success btn-sm" onclick="event.stopPropagation();validerRapport('${r.id}')">✅ Valider</button><button class="btn btn-red btn-sm" onclick="event.stopPropagation();openModalModifRapport('${r.id}')">✏️ Demander modification</button><button class="btn btn-soft btn-sm" onclick="event.stopPropagation();transmettreRapport('${r.id}')">📤 Transmettre</button>`:''}
-          ${r.statut==="modification_demandee"?`<button class="btn btn-soft btn-sm" onclick="event.stopPropagation();transmettreRapport('${r.id}')">📤 Transmettre</button>`:''}
-          <span class="rh-arrow">▼</span>
-        </div>
-      </div>
-      <div class="rapport-body">
-        ${RUBRIQUES.map((rb,i)=>`<div class="rubrique"><h5><span class="rn">${i+1}</span>${rb.label}</h5><p>${esc(r[rb.key]||'—')}</p></div>`).join("")}
-        ${r.fichiers?.length?`<div class="rubrique"><h5><span class="rn">📎</span>Pièces jointes</h5>${r.fichiers.map((f,i)=>`<span class="file-badge" onclick="ouvrirFichier('${r.id}','${i}')">📎 ${esc(f.nom)} (${Math.round(f.taille/1024)} Ko)</span>`).join("")}</div>`:''}
-        ${r.modifs?.length?`<div class="modif-box"><strong>Modifications demandées :</strong><ul style="margin-top:8px;padding-left:18px">${r.modifs.map(m=>`<li>${esc(m.rubrique)} : ${esc(m.remarque)} <span class="muted">(${fmtDateTime(m.date)})</span></li>`).join("")}</ul></div>`:''}
-        ${r.auteur?`<p class="muted" style="margin-top:14px;font-size:.78rem">Par ${esc(r.auteur)} · ${fmtDateTime(r.creeLe)}</p>`:''}
-      </div></div>`;
+    return `<div class="rapport-item" id="rap-${r.id}"><div class="rapport-head" onclick="toggleRapport('${r.id}')"><div class="rh-left"><span class="rh-dept">${esc(dept?.nom||r.deptId)}</span><span class="rh-mois">${per} · ${fmtDate(r.creeLe)}</span>${badge}</div><div style="display:flex;gap:8px;align-items:center">${r.statut==="en_attente_coordinateur"?`<button class="btn btn-success btn-sm" onclick="event.stopPropagation();validerRapport('${r.id}')">✅ Valider</button><button class="btn btn-red btn-sm" onclick="event.stopPropagation();openModalModifRapport('${r.id}')">✏️ Demander modification</button><button class="btn btn-soft btn-sm" onclick="event.stopPropagation();transmettreRapport('${r.id}')">📤 Transmettre</button>`:''}${r.statut==="modification_demandee"?`<button class="btn btn-soft btn-sm" onclick="event.stopPropagation();transmettreRapport('${r.id}')">📤 Transmettre</button>`:''}<span class="rh-arrow">▼</span></div></div><div class="rapport-body">${RUBRIQUES.map((rb,i)=>`<div class="rubrique"><h5><span class="rn">${i+1}</span>${rb.label}</h5><p>${esc(r[rb.key]||'—')}</p></div>`).join("")}${r.fichiers?.length?`<div class="rubrique"><h5><span class="rn">📎</span>Pièces jointes</h5>${r.fichiers.map((f,i)=>`<span class="file-badge" onclick="ouvrirFichier('${r.id}','${i}')">📎 ${esc(f.nom)} (${Math.round(f.taille/1024)} Ko)</span>`).join("")}</div>`:''}${r.modifs?.length?`<div class="modif-box"><strong>Modifications demandées :</strong><ul style="margin-top:8px;padding-left:18px">${r.modifs.map(m=>`<li>${esc(m.rubrique)} : ${esc(m.remarque)} <span class="muted">(${fmtDateTime(m.date)})</span></li>`).join("")}</ul></div>`:''}${r.auteur?`<p class="muted" style="margin-top:14px;font-size:.78rem">Par ${esc(r.auteur)} · ${fmtDateTime(r.creeLe)}</p>`:''}</div></div>`;
   }).join("");
 }
 function toggleRapport(id){const el=$("rap-"+id);if(el)el.classList.toggle("open");}
-async function validerRapport(id){await setDoc(doc(colRapports(),id),{statut:"valide_coordinateur",valideLe:nowISO()},{merge:true});journaliser("rapport_valide",`Rapport ${id}`);toast("Rapport validé","ok");}
-async function transmettreRapport(id){await setDoc(doc(colRapports(),id),{statut:"transmis_secretariat",transmisLe:nowISO()},{merge:true});journaliser("rapport_transmis",`Rapport ${id}`);toast("Transmis au secrétariat","ok");}
-function openModalModifRapport(id){
-  const r=cacheRapports.find(x=>x.id===id); if(!r)return;
-  const opts=RUBRIQUES.map(rb=>`<option value="${rb.label}">${rb.label}</option>`).join("");
-  openModal("✏️ Demander une modification",`
-    <p class="muted" style="margin-bottom:14px">Le département recevra vos remarques, corrigera et resoumettra.</p>
-    <div class="form-group"><label>Rubrique concernée</label><select id="mrRub">${opts}</select></div>
-    <div class="form-group"><label>Remarque</label><textarea id="mrRem" placeholder="Précisez ce qui doit être modifié..."></textarea></div>
-    <div id="mrMsg" class="message"></div>`,
-    `<button class="btn btn-soft btn-sm" onclick="closeModal()">Annuler</button><button class="btn btn-red btn-sm" onclick="envoyerModif('${id}')">✏️ Envoyer la demande</button>`);
-}
-async function envoyerModif(id){
-  const rub=$("mrRub").value, rem=$("mrRem").value.trim();
-  if(!rem)return showMsg("mrMsg","Remarque requise.","error");
-  const r=cacheRapports.find(x=>x.id===id);
-  const modifs=[...(r.modifs||[]),{rubrique:rub,remarque:rem,date:nowISO(),par:session.nom}];
-  await setDoc(doc(colRapports(),id),{statut:"modification_demandee",modifs},{merge:true});
-  journaliser("modif_demandee",`Rapport ${id} — ${rub}`);
-  toast("Demande de modification envoyée","ok"); closeModal();
-}
+async function validerRapport(id){await setDoc(doc(colRapports(),id),{statut:"valide_coordinateur",valideLe:nowISO()},{merge:true});toast("Rapport validé","ok");}
+async function transmettreRapport(id){await setDoc(doc(colRapports(),id),{statut:"transmis_secretariat",transmisLe:nowISO()},{merge:true});toast("Transmis au secrétariat","ok");}
+function openModalModifRapport(id){const r=cacheRapports.find(x=>x.id===id); if(!r)return; const opts=RUBRIQUES.map(rb=>`<option value="${rb.label}">${rb.label}</option>`).join("");openModal("✏️ Demander une modification",`<p class="muted" style="margin-bottom:14px">Le département recevra vos remarques et resoumettra.</p><div class="form-group"><label>Rubrique</label><select id="mrRub">${opts}</select></div><div class="form-group"><label>Remarque</label><textarea id="mrRem"></textarea></div><div id="mrMsg" class="message"></div>`,`<button class="btn btn-soft btn-sm" onclick="closeModal()">Annuler</button><button class="btn btn-red btn-sm" onclick="envoyerModif('${id}')">✏️ Envoyer</button>`);}
+async function envoyerModif(id){const rub=$("mrRub").value,rem=$("mrRem").value.trim();if(!rem)return showMsg("mrMsg","Remarque requise.","error");const r=cacheRapports.find(x=>x.id===id);const modifs=[...(r.modifs||[]),{rubrique:rub,remarque:rem,date:nowISO(),par:session.nom}];await setDoc(doc(colRapports(),id),{statut:"modification_demandee",modifs},{merge:true});toast("Demande envoyée","ok");closeModal();}
 
 /* ============ CAMPAGNES ============ */
 function coordCampagnesHTML(){
   const mensuel=cacheConfig["mensuel"]||{}, hebdo=cacheConfig["hebdo"]||{};
   const ponctuelles=cacheCampagnes.filter(c=>c.type==="ponctuel");
-  return `
-  <div class="card"><div class="card-header"><h3>📅 Rapport mensuel</h3><span class="pill ${mensuel.actif?'ok':'late'}">${mensuel.actif?'✅ Activé':'⛔ Désactivé'}</span></div>
-    <div class="form-row"><div class="form-group"><label>Jour limite (1-28)</label><input type="number" id="mensuelJour" min="1" max="28" value="${mensuel.jour||28}"></div>
-    <div class="form-group" style="display:flex;align-items:flex-end"><button class="btn ${mensuel.actif?'btn-red':'btn-success'} btn-sm" style="width:100%" onclick="toggleMensuel()">${mensuel.actif?'⛔ Désactiver':'✅ Activer'}</button></div></div>
-    <button class="btn btn-soft btn-sm" onclick="sauverJourMensuel()">💾 Enregistrer le jour</button></div>
-  <div class="card"><div class="card-header"><h3>📆 Rapport hebdomadaire</h3><span class="pill ${hebdo.actif?'ok':'late'}">${hebdo.actif?'✅ Activé':'⛔ Désactivé'}</span></div>
-    <div class="form-row"><div class="form-group"><label>Jour</label><select id="hebdoJour">${["Dimanche","Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi"].map((n,i)=>`<option value="${i}" ${hebdo.jour==i?'selected':''}>${n}</option>`).join("")}</select></div>
-    <div class="form-group" style="display:flex;align-items:flex-end"><button class="btn ${hebdo.actif?'btn-red':'btn-success'} btn-sm" style="width:100%" onclick="toggleHebdo()">${hebdo.actif?'⛔ Désactiver':'✅ Activer'}</button></div></div>
-    <button class="btn btn-soft btn-sm" onclick="sauverJourHebdo()">💾 Enregistrer le jour</button></div>
-  <div class="card"><div class="card-header"><h3>📌 Rapports ponctuels</h3><button class="btn btn-red btn-sm" onclick="openModalCampagne()">➕ Demander</button></div>
-    ${ponctuelles.length?ponctuelles.map(c=>`<div class="msg-item"><div class="mi-head"><span class="mi-from">${esc(c.titre)}</span><span class="mi-time">Échéance : ${fmtDate(c.echeance)}</span></div><div class="mi-body">${esc(c.description||'')}</div><div class="msg-actions"><span class="pill ${c.actif?'wait':'ok'}">${c.actif?'⏳ En cours':'✅ Terminé'}</span><span class="pill muted">${c.depts?.map(id=>esc(cacheDepartements.find(d=>d.id===id)?.nom||id)).join(", ")||"—"}</span>${c.actif?`<button class="btn btn-soft btn-sm" onclick="annulerCampagne('${c.id}')">Annuler</button>`:''}</div></div>`).join(""):'<div class="empty"><span class="e-ico">📌</span><p>Aucun rapport ponctuel.</p></div>'}</div>`;
+  return `<div class="card"><div class="card-header"><h3>📅 Rapport mensuel</h3><span class="pill ${mensuel.actif?'ok':'late'}">${mensuel.actif?'✅ Activé':'⛔ Désactivé'}</span></div><div class="form-row"><div class="form-group"><label>Jour (1-28)</label><input type="number" id="mensuelJour" min="1" max="28" value="${mensuel.jour||28}"></div><div class="form-group" style="display:flex;align-items:flex-end"><button class="btn ${mensuel.actif?'btn-red':'btn-success'} btn-sm" style="width:100%" onclick="toggleMensuel()">${mensuel.actif?'⛔ Désactiver':'✅ Activer'}</button></div></div><button class="btn btn-soft btn-sm" onclick="sauverJourMensuel()">💾 Enregistrer</button></div>
+  <div class="card"><div class="card-header"><h3>📆 Rapport hebdomadaire</h3><span class="pill ${hebdo.actif?'ok':'late'}">${hebdo.actif?'✅ Activé':'⛔ Désactivé'}</span></div><div class="form-row"><div class="form-group"><label>Jour</label><select id="hebdoJour">${["Dimanche","Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi"].map((n,i)=>`<option value="${i}" ${hebdo.jour==i?'selected':''}>${n}</option>`).join("")}</select></div><div class="form-group" style="display:flex;align-items:flex-end"><button class="btn ${hebdo.actif?'btn-red':'btn-success'} btn-sm" style="width:100%" onclick="toggleHebdo()">${hebdo.actif?'⛔ Désactiver':'✅ Activer'}</button></div></div><button class="btn btn-soft btn-sm" onclick="sauverJourHebdo()">💾 Enregistrer</button></div>
+  <div class="card"><div class="card-header"><h3>📌 Rapports ponctuels</h3><button class="btn btn-red btn-sm" onclick="openModalCampagne()">➕ Demander</button></div>${ponctuelles.length?ponctuelles.map(c=>`<div class="msg-item"><div class="mi-head"><span class="mi-from">${esc(c.titre)}</span><span class="mi-time">Échéance : ${fmtDate(c.echeance)}</span></div><div class="mi-body">${esc(c.description||'')}</div><div class="msg-actions"><span class="pill ${c.actif?'wait':'ok'}">${c.actif?'⏳ En cours':'✅ Terminé'}</span><span class="pill muted">${c.depts?.map(id=>esc(cacheDepartements.find(d=>d.id===id)?.nom||id)).join(", ")||"—"}</span>${c.actif?`<button class="btn btn-soft btn-sm" onclick="annulerCampagne('${c.id}')">Annuler</button>`:''}</div></div>`).join(""):'<div class="empty"><span class="e-ico">📌</span><p>Aucun rapport ponctuel.</p></div>'}</div>`;
 }
 async function sauverJourMensuel(){const j=Number($("mensuelJour").value);if(!j||j<1||j>28)return toast("Jour 1-28","err");await setDoc(doc(colConfig(),"mensuel"),{jour:j},{merge:true});toast("Jour enregistré","ok");}
-async function toggleMensuel(){const actif=cacheConfig["mensuel"]?.actif;const j=cacheConfig["mensuel"]?.jour||28;await setDoc(doc(colConfig(),"mensuel"),{actif:!actif,jour:j,majLe:nowISO()},{merge:true});toast(!actif?"Rapport mensuel activé":"Rapport mensuel désactivé","ok");}
+async function toggleMensuel(){const actif=cacheConfig["mensuel"]?.actif;const j=cacheConfig["mensuel"]?.jour||28;await setDoc(doc(colConfig(),"mensuel"),{actif:!actif,jour:j,majLe:nowISO()},{merge:true});toast(!actif?"Mensuel activé":"Mensuel désactivé","ok");}
 async function sauverJourHebdo(){const j=Number($("hebdoJour").value);await setDoc(doc(colConfig(),"hebdo"),{jour:j},{merge:true});toast("Jour enregistré","ok");}
-async function toggleHebdo(){const actif=cacheConfig["hebdo"]?.actif;const j=cacheConfig["hebdo"]?.jour ?? 1;await setDoc(doc(colConfig(),"hebdo"),{actif:!actif,jour:j,majLe:nowISO()},{merge:true});toast(!actif?"Rapport hebdomadaire activé":"Rapport hebdomadaire désactivé","ok");}
-function openModalCampagne(){openModal("📌 Rapport ponctuel",`
-  <div class="form-group"><label>Titre</label><input id="cTitre"></div>
-  <div class="form-group"><label>Description</label><textarea id="cDesc"></textarea></div>
-  <div class="form-group"><label>Départements concernés</label><select id="cDept" multiple style="min-height:110px">${cacheDepartements.map(d=>`<option value="${d.id}">${esc(d.nom)}</option>`).join("")}</select></div>
-  <div class="form-group"><label>Échéance</label><input type="date" id="cEch"></div>
-  <div id="cMsg" class="message"></div>`,
-  `<button class="btn btn-soft btn-sm" onclick="closeModal()">Annuler</button><button class="btn btn-success btn-sm" onclick="creerCampagne()">✓ Demander</button>`);}
+async function toggleHebdo(){const actif=cacheConfig["hebdo"]?.actif;const j=cacheConfig["hebdo"]?.jour ?? 1;await setDoc(doc(colConfig(),"hebdo"),{actif:!actif,jour:j,majLe:nowISO()},{merge:true});toast(!actif?"Hebdo activé":"Hebdo désactivé","ok");}
+function openModalCampagne(){openModal("📌 Rapport ponctuel",`<div class="form-group"><label>Titre</label><input id="cTitre"></div><div class="form-group"><label>Description</label><textarea id="cDesc"></textarea></div><div class="form-group"><label>Départements</label><select id="cDept" multiple style="min-height:110px">${cacheDepartements.map(d=>`<option value="${d.id}">${esc(d.nom)}</option>`).join("")}</select></div><div class="form-group"><label>Échéance</label><input type="date" id="cEch"></div><div id="cMsg" class="message"></div>`,`<button class="btn btn-soft btn-sm" onclick="closeModal()">Annuler</button><button class="btn btn-success btn-sm" onclick="creerCampagne()">✓ Demander</button>`);}
 async function creerCampagne(){const titre=$("cTitre").value.trim(),desc=$("cDesc").value.trim(),depts=Array.from($("cDept").selectedOptions).map(o=>o.value),ech=$("cEch").value;if(!titre||!depts.length)return showMsg("cMsg","Titre et départements requis.","error");await setDoc(doc(colCampagnes()),{titre,description:desc,depts,echeance:ech,type:"ponctuel",actif:true,creeLe:nowISO()});toast("Rapport ponctuel créé","ok");closeModal();}
 async function annulerCampagne(id){await setDoc(doc(colCampagnes(),id),{actif:false},{merge:true});toast("Campagne annulée","ok");}
 
 function coordTachesHTML(){
   if(!cacheTaches.length)return `<div class="card"><div class="empty"><span class="e-ico">✅</span><p>Aucune tâche.</p><button class="btn btn-primary btn-sm" style="margin-top:12px" onclick="openModalTache()">Créer</button></div></div>`;
-  return `<div class="card"><div class="card-header"><h3>Tâches</h3><button class="btn btn-red btn-sm" onclick="openModalTache()">➕ Tâche</button></div>
-  ${cacheTaches.map(t=>{const ret=t.statut!=="validee"&&t.echeance&&t.echeance<todayISO();return `<div class="msg-item ${ret?'unread':''}"><div class="mi-head"><span class="mi-from">${esc(t.titre)}</span><span class="mi-time">${ret?'⏰ En retard · ':''}${fmtDate(t.echeance)}</span></div><div class="mi-subject">${t.depts?.map(id=>esc(cacheDepartements.find(d=>d.id===id)?.nom||id)).join(", ")||"—"}</div><div class="mi-body">${esc(t.description||'')}</div><div class="msg-actions"><span class="pill ${t.statut==='validee'?'ok':t.statut==='terminee'?'info':'wait'}">${t.statut==='validee'?'✅ Validée':t.statut==='terminee'?'🏁 Terminée':'⏳ À faire'}</span>${t.statut==='terminee'?`<button class="btn btn-success btn-sm" onclick="validerTache('${t.id}')">✅ Valider</button>`:''}${t.statut!=='validee'?`<button class="btn btn-soft btn-sm" onclick="supprimerTache('${t.id}')">🗑 Supprimer</button>`:''}</div></div>`;}).join("")}</div>`;
+  return `<div class="card"><div class="card-header"><h3>Tâches</h3><button class="btn btn-red btn-sm" onclick="openModalTache()">➕ Tâche</button></div>${cacheTaches.map(t=>{const ret=t.statut!=="validee"&&t.echeance&&t.echeance<todayISO();return `<div class="msg-item ${ret?'unread':''}"><div class="mi-head"><span class="mi-from">${esc(t.titre)}</span><span class="mi-time">${ret?'⏰ · ':''}${fmtDate(t.echeance)}</span></div><div class="mi-subject">${t.depts?.map(id=>esc(cacheDepartements.find(d=>d.id===id)?.nom||id)).join(", ")||"—"}</div><div class="mi-body">${esc(t.description||'')}</div><div class="msg-actions"><span class="pill ${t.statut==='validee'?'ok':t.statut==='terminee'?'info':'wait'}">${t.statut==='validee'?'✅ Validée':t.statut==='terminee'?'🏁 Terminée':'⏳ À faire'}</span>${t.statut==='terminee'?`<button class="btn btn-success btn-sm" onclick="validerTache('${t.id}')">✅ Valider</button>`:''}${t.statut!=='validee'?`<button class="btn btn-soft btn-sm" onclick="supprimerTache('${t.id}')">🗑 Supprimer</button>`:''}</div></div>`;}).join("")}</div>`;
 }
 async function validerTache(id){await setDoc(doc(colTaches(),id),{statut:"validee",valideLe:nowISO()},{merge:true});toast("Tâche validée","ok");}
 async function supprimerTache(id){if(!confirm("Supprimer ?"))return;await deleteDoc(doc(colTaches(),id));toast("Supprimée","ok");}
 
 function coordMessagesHTML(){
   if(!cacheMessages.length)return `<div class="card"><div class="empty"><span class="e-ico">✉️</span><p>Aucun message.</p><button class="btn btn-primary btn-sm" style="margin-top:12px" onclick="openModalMessage()">Écrire</button></div></div>`;
-  return `<div class="card"><div class="card-header"><h3>Messagerie</h3><button class="btn btn-red btn-sm" onclick="openModalMessage()">✉️ Nouveau</button></div>
-  ${cacheMessages.map(m=>{const unread=!m.lu&&m.destinataires?.includes("coordinateur");return `<div class="msg-item ${unread?'unread':''}">
-    <div class="mi-head"><span class="mi-from">De : ${esc(m.de||'—')}</span><span class="mi-time">${fmtDateTime(m.date)}${m.lu?' · ✅ Lu':''}</span></div>
-    <div class="mi-subject">À : ${esc((m.destinataires||[]).map(d=>d==='tous'?'Tous':cacheDepartements.find(x=>x.id===d)?.nom||d).join(", "))}</div>
-    <div class="mi-subject" style="margin-top:4px">${esc(m.sujet||'Sans objet')}</div>
-    <div class="mi-body">${esc(m.corps||'')}</div>
-    ${m.fichiers?.length?`<div style="margin-top:8px">${m.fichiers.map((f,i)=>`<span class="file-badge" onclick="ouvrirFichierMsg('${m.id}','${i}')">📎 ${esc(f.nom)}</span>`).join("")}</div>`:''}
-    <div class="msg-actions"><button class="btn btn-soft btn-sm" onclick="repondreMessage('${m.id}')">↩️ Répondre</button><button class="btn btn-soft btn-sm" onclick="marquerLu('${m.id}')">✅ Marquer lu</button><button class="btn btn-soft btn-sm" onclick="supprimerMessage('${m.id}')">🗑 Supprimer</button></div>
-    ${m.reponses?.length?m.reponses.map(r=>`<div class="msg-reply"><strong>${esc(r.par)} :</strong> ${esc(r.texte)} <span class="muted">(${fmtDateTime(r.date)})</span></div>`).join(""):''}
-  </div>`;}).join("")}</div>`;
+  return `<div class="card"><div class="card-header"><h3>Messagerie</h3><button class="btn btn-red btn-sm" onclick="openModalMessage()">✉️ Nouveau</button></div>${cacheMessages.map(m=>{const unread=!m.lu&&m.destinataires?.includes("coordinateur");return `<div class="msg-item ${unread?'unread':''}"><div class="mi-head"><span class="mi-from">De : ${esc(m.de||'—')}</span><span class="mi-time">${fmtDateTime(m.date)}${m.lu?' · ✅ Lu':''}</span></div><div class="mi-subject">À : ${esc((m.destinataires||[]).map(d=>d==='tous'?'Tous':cacheDepartements.find(x=>x.id===d)?.nom||d).join(", "))}</div><div class="mi-subject" style="margin-top:4px">${esc(m.sujet||'Sans objet')}</div><div class="mi-body">${esc(m.corps||'')}</div>${m.fichiers?.length?`<div style="margin-top:8px">${m.fichiers.map((f,i)=>`<span class="file-badge" onclick="ouvrirFichierMsg('${m.id}','${i}')">📎 ${esc(f.nom)}</span>`).join("")}</div>`:''}<div class="msg-actions"><button class="btn btn-soft btn-sm" onclick="repondreMessage('${m.id}')">↩️ Répondre</button><button class="btn btn-soft btn-sm" onclick="marquerLu('${m.id}')">✅ Marquer lu</button><button class="btn btn-soft btn-sm" onclick="supprimerMessage('${m.id}')">🗑 Supprimer</button></div>${m.reponses?.length?m.reponses.map(r=>`<div class="msg-reply"><strong>${esc(r.par)} :</strong> ${esc(r.texte)} <span class="muted">(${fmtDateTime(r.date)})</span></div>`).join(""):''}</div>`;}).join("")}</div>`;
 }
 async function marquerLu(id){await setDoc(doc(colMessages(),id),{lu:true,luLe:nowISO()},{merge:true});toast("Marqué comme lu","ok");}
 async function supprimerMessage(id){if(!confirm("Supprimer ce message ?"))return;await deleteDoc(doc(colMessages(),id));toast("Message supprimé","ok");}
-function repondreMessage(id){const m=cacheMessages.find(x=>x.id===id);if(!m)return;openModal("↩️ Répondre",`
-  <div class="form-group"><label>À</label><input value="${esc(m.de||'')}" disabled></div>
-  <div class="form-group"><label>Sujet</label><input id="rSujet" value="Re: ${esc(m.sujet||'')}"></div>
-  <div class="form-group"><label>Réponse</label><textarea id="rCorps"></textarea></div>
-  <div id="rMsg" class="message"></div>`,
-  `<button class="btn btn-soft btn-sm" onclick="closeModal()">Annuler</button><button class="btn btn-success btn-sm" onclick="envoyerReponse('${id}')">📤 Envoyer</button>`);}
+function repondreMessage(id){const m=cacheMessages.find(x=>x.id===id);if(!m)return;openModal("↩️ Répondre",`<div class="form-group"><label>À</label><input value="${esc(m.de||'')}" disabled></div><div class="form-group"><label>Sujet</label><input id="rSujet" value="Re: ${esc(m.sujet||'')}"></div><div class="form-group"><label>Réponse</label><textarea id="rCorps"></textarea></div><div id="rMsg" class="message"></div>`,`<button class="btn btn-soft btn-sm" onclick="closeModal()">Annuler</button><button class="btn btn-success btn-sm" onclick="envoyerReponse('${id}')">📤 Envoyer</button>`);}
 async function envoyerReponse(id){const m=cacheMessages.find(x=>x.id===id);const texte=$("rCorps").value.trim();if(!texte)return showMsg("rMsg","Réponse vide.","error");const rep={par:session.nom,texte,date:nowISO()};await setDoc(doc(colMessages(),id),{reponses:[...(m.reponses||[]),rep]},{merge:true});toast("Réponse envoyée","ok");closeModal();}
 
 /* ============ DÉPARTEMENTS ============ */
@@ -728,78 +656,17 @@ function coordDeptsHTML(){
   const ensembles={};
   cacheDepartements.forEach(d=>{const ens=d.ensembleId||d.id; if(!ensembles[ens])ensembles[ens]={id:ens,nom:d.ensembleNom||d.nom,depts:[]}; ensembles[ens].depts.push(d);});
   const ensList=Object.values(ensembles);
-  return `<div class="card"><div class="card-header"><h3>Départements & ensembles liés</h3><div style="display:flex;gap:8px"><button class="btn btn-success btn-sm" onclick="openModalNouveauDept()">➕ Département</button><button class="btn btn-soft btn-sm" onclick="openModalLier()">🔗 Lier</button></div></div>
-  ${ensList.map(e=>`<div class="card" style="margin-bottom:14px;background:var(--bg)"><div class="card-header" style="margin-bottom:10px"><h4 style="font-size:1rem;margin:0">${esc(e.nom)} <span class="pill muted">Ensemble</span></h4>${e.depts.length>1?`<button class="btn btn-soft btn-sm" onclick="delierEnsemble('${e.id}')">Délier</button>`:''}</div>
-    ${e.depts.map(d=>`<div class="tree-node ${e.depts.length>1?'child':'parent'}"><span class="tn-name">${esc(d.nom)}</span><span class="tn-tag">${esc(d.code||'—')}</span><button class="btn btn-soft btn-sm" onclick="openModalMembres('${d.id}')">👥 (${(d.membres||[]).length})</button><button class="btn btn-soft btn-sm" onclick="openModalDelai('${d.id}')">⏰</button><button class="btn btn-red btn-sm" onclick="supprimerDept('${d.id}')">🗑</button></div>`).join("")}
-  </div>`).join("")}
-  </div>`;
+  return `<div class="card"><div class="card-header"><h3>Départements & ensembles</h3><div style="display:flex;gap:8px"><button class="btn btn-success btn-sm" onclick="openModalNouveauDept()">➕ Département</button><button class="btn btn-soft btn-sm" onclick="openModalLier()">🔗 Lier</button></div></div>${ensList.map(e=>`<div class="card" style="margin-bottom:14px;background:var(--bg)"><div class="card-header" style="margin-bottom:10px"><h4 style="font-size:1rem;margin:0">${esc(e.nom)} <span class="pill muted">Ensemble</span></h4>${e.depts.length>1?`<button class="btn btn-soft btn-sm" onclick="delierEnsemble('${e.id}')">Délier</button>`:''}</div>${e.depts.map(d=>`<div class="tree-node ${e.depts.length>1?'child':'parent'}"><span class="tn-name">${esc(d.nom)}</span><span class="tn-tag">${esc(d.code||'—')}</span><button class="btn btn-soft btn-sm" onclick="openModalMembres('${d.id}')">👥 (${(d.membres||[]).length})</button><button class="btn btn-soft btn-sm" onclick="openModalDelai('${d.id}')">⏰</button><button class="btn btn-red btn-sm" onclick="supprimerDept('${d.id}')">🗑</button></div>`).join("")}</div>`).join("")}</div>`;
 }
-function openModalNouveauDept(){openModal("➕ Nouveau département",`
-  <div class="form-group"><label>Nom</label><input id="ndNom"></div>
-  <div class="form-group"><label>Code d'accès (4 chiffres)</label><input id="ndCode" maxlength="4"></div>
-  <div class="form-group"><label>Attributions</label><textarea id="ndAttr"></textarea></div>
-  <div class="form-group"><label>Lier à un ensemble existant (optionnel)</label><select id="ndEns"><option value="">— Autonome —</option>${[...new Set(cacheDepartements.map(d=>d.ensembleId||d.id))].map(e=>{const p=cacheDepartements.find(d=>d.id===e);return `<option value="${e}">${esc(p?.ensembleNom||p?.nom||e)}</option>`;}).join("")}</select></div>
-  <div id="ndMsg" class="message"></div>`,
-  `<button class="btn btn-soft btn-sm" onclick="closeModal()">Annuler</button><button class="btn btn-success btn-sm" onclick="creerDept()">✓ Créer</button>`);}
-async function creerDept(){
-  const nom=$("ndNom").value.trim(),code=$("ndCode").value.trim(),attr=$("ndAttr").value.trim(),ensSel=$("ndEns").value;
-  if(!nom||!code)return showMsg("ndMsg","Nom et code requis.","error");
-  if(!/^\d{4}$/.test(code))return showMsg("ndMsg","Code 4 chiffres.","error");
-  const id=nom.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
-  const ensId=ensSel||id;
-  const ensNom=ensSel?(cacheDepartements.find(d=>d.id===ensSel)?.ensembleNom||cacheDepartements.find(d=>d.id===ensSel)?.nom||nom):nom;
-  await setDoc(doc(colDepartements(),id),{nom,code,attributions:attr,actif:true,membres:[],ensembleId:ensId,ensembleNom:ensNom,creeLe:nowISO()});
-  journaliser("dept_cree",`${nom} (${code})`);toast("Département créé — code actif immédiatement","ok");closeModal();
-}
-async function supprimerDept(id){
-  const d=cacheDepartements.find(x=>x.id===id); if(!d)return;
-  if(!confirm(`Supprimer le département "${d.nom}" ?\n\nLes rapports, tâches et messages seront conservés (archivés).`))return;
-  await setDoc(doc(colDepartements(),id),{actif:false,supprimeLe:nowISO()},{merge:true});
-  journaliser("dept_supprime",`${d.nom}`);toast("Département supprimé (données conservées)","ok");
-}
-function openModalLier(){
-  const depts=cacheDepartements.filter(d=>d.actif!==false);
-  openModal("🔗 Lier des départements",`
-    <p class="muted" style="margin-bottom:14px">Sélectionnez les départements à lier. Un seul code, un seul espace, un seul rapport.</p>
-    <div class="form-group"><label>Département principal</label><select id="lPrinc">${depts.map(d=>`<option value="${d.id}">${esc(d.nom)} (${esc(d.code)})</option>`).join("")}</select></div>
-    <div class="form-group"><label>Départements à lier</label><select id="lAutres" multiple style="min-height:130px">${depts.map(d=>`<option value="${d.id}">${esc(d.nom)}</option>`).join("")}</select></div>
-    <div id="lMsg" class="message"></div>`,
-    `<button class="btn btn-soft btn-sm" onclick="closeModal()">Annuler</button><button class="btn btn-success btn-sm" onclick="lierDepts()">✓ Lier</button>`);
-}
-async function lierDepts(){
-  const princ=$("lPrinc").value; const autres=Array.from($("lAutres").selectedOptions).map(o=>o.value).filter(x=>x!==princ);
-  if(!princ||!autres.length)return showMsg("lMsg","Choisissez un principal et au moins un autre.","error");
-  const ensId=princ; const p=cacheDepartements.find(d=>d.id===princ); const ensNom=p.ensembleNom||p.nom;
-  const all=[princ,...autres];
-  for(const id of all){ await setDoc(doc(colDepartements(),id),{ensembleId:ensId,ensembleNom:ensNom},{merge:true}); }
-  journaliser("lier",all.join(", "));toast("Départements liés","ok");closeModal();
-}
-async function delierEnsemble(ensId){
-  if(!confirm("Délier cet ensemble ?"))return;
-  const depts=cacheDepartements.filter(d=>d.ensembleId===ensId);
-  for(const d of depts){ await setDoc(doc(colDepartements(),d.id),{ensembleId:d.id,ensembleNom:d.nom},{merge:true}); }
-  journaliser("delier",ensId);toast("Ensemble délié","ok");
-}
-function openModalMembres(deptId){
-  const d=cacheDepartements.find(x=>x.id===deptId); if(!d)return;
-  const membres=d.membres||[];
-  openModal("👥 Membres — "+esc(d.nom),`
-    <div id="mbrList">${membres.length?membres.map((m,i)=>`<div class="membre-chip">${esc(m.nom)} <span class="role">${esc(m.role||'membre')}</span> <button class="btn btn-red btn-sm" onclick="retirerMembre('${deptId}',${i})">✕</button></div>`).join(""):'<p class="muted">Aucun membre.</p>'}</div>
-    <hr style="margin:16px 0">
-    <div class="form-row"><div class="form-group"><label>Nom</label><input id="mbrNom"></div><div class="form-group"><label>Rôle</label><select id="mbrRole"><option>Chef</option><option>Adjoint</option><option>Membre</option></select></div></div>
-    <div id="mbrMsg" class="message"></div>`,
-    `<button class="btn btn-soft btn-sm" onclick="closeModal()">Fermer</button><button class="btn btn-success btn-sm" onclick="ajouterMembre('${deptId}')">✓ Ajouter</button>`);
-}
-async function ajouterMembre(deptId){
-  const nom=$("mbrNom").value.trim(), role=$("mbrRole").value;
-  if(!nom)return showMsg("mbrMsg","Nom requis.","error");
-  const d=cacheDepartements.find(x=>x.id===deptId); const membres=[...(d.membres||[]),{nom,role}];
-  await setDoc(doc(colDepartements(),deptId),{membres},{merge:true}); toast("Membre ajouté","ok"); closeModal();
-}
-async function retirerMembre(deptId,idx){
-  const d=cacheDepartements.find(x=>x.id===deptId); const membres=[...(d.membres||[])]; membres.splice(idx,1);
-  await setDoc(doc(colDepartements(),deptId),{membres},{merge:true}); toast("Membre retiré","ok"); closeModal();
-}
+function openModalNouveauDept(){openModal("➕ Nouveau département",`<div class="form-group"><label>Nom</label><input id="ndNom"></div><div class="form-group"><label>Code (4 chiffres)</label><input id="ndCode" maxlength="4"></div><div class="form-group"><label>Attributions</label><textarea id="ndAttr"></textarea></div><div class="form-group"><label>Lier à un ensemble (optionnel)</label><select id="ndEns"><option value="">— Autonome —</option>${[...new Set(cacheDepartements.map(d=>d.ensembleId||d.id))].map(e=>{const p=cacheDepartements.find(d=>d.id===e);return `<option value="${e}">${esc(p?.ensembleNom||p?.nom||e)}</option>`;}).join("")}</select></div><div id="ndMsg" class="message"></div>`,`<button class="btn btn-soft btn-sm" onclick="closeModal()">Annuler</button><button class="btn btn-success btn-sm" onclick="creerDept()">✓ Créer</button>`);}
+async function creerDept(){const nom=$("ndNom").value.trim(),code=$("ndCode").value.trim(),attr=$("ndAttr").value.trim(),ensSel=$("ndEns").value;if(!nom||!code)return showMsg("ndMsg","Nom et code requis.","error");if(!/^\d{4}$/.test(code))return showMsg("ndMsg","Code 4 chiffres.","error");const id=nom.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');const ensId=ensSel||id;const ensNom=ensSel?(cacheDepartements.find(d=>d.id===ensSel)?.ensembleNom||cacheDepartements.find(d=>d.id===ensSel)?.nom||nom):nom;await setDoc(doc(colDepartements(),id),{nom,code,attributions:attr,actif:true,membres:[],ensembleId:ensId,ensembleNom:ensNom,creeLe:nowISO()});toast("Département créé — code actif","ok");closeModal();}
+async function supprimerDept(id){const d=cacheDepartements.find(x=>x.id===id); if(!d)return;if(!confirm(`Supprimer "${d.nom}" ?\nDonnées conservées (archivées).`))return;await setDoc(doc(colDepartements(),id),{actif:false,supprimeLe:nowISO()},{merge:true});toast("Département supprimé","ok");}
+function openModalLier(){const depts=cacheDepartements.filter(d=>d.actif!==false);openModal("🔗 Lier des départements",`<p class="muted" style="margin-bottom:14px">Un seul code, un seul espace, un seul rapport.</p><div class="form-group"><label>Principal</label><select id="lPrinc">${depts.map(d=>`<option value="${d.id}">${esc(d.nom)} (${esc(d.code)})</option>`).join("")}</select></div><div class="form-group"><label>À lier</label><select id="lAutres" multiple style="min-height:130px">${depts.map(d=>`<option value="${d.id}">${esc(d.nom)}</option>`).join("")}</select></div><div id="lMsg" class="message"></div>`,`<button class="btn btn-soft btn-sm" onclick="closeModal()">Annuler</button><button class="btn btn-success btn-sm" onclick="lierDepts()">✓ Lier</button>`);}
+async function lierDepts(){const princ=$("lPrinc").value; const autres=Array.from($("lAutres").selectedOptions).map(o=>o.value).filter(x=>x!==princ);if(!princ||!autres.length)return showMsg("lMsg","Choisissez principal et autre.","error");const ensId=princ; const p=cacheDepartements.find(d=>d.id===princ); const ensNom=p.ensembleNom||p.nom;const all=[princ,...autres];for(const id of all){ await setDoc(doc(colDepartements(),id),{ensembleId:ensId,ensembleNom:ensNom},{merge:true}); }toast("Départements liés","ok");closeModal();}
+async function delierEnsemble(ensId){if(!confirm("Délier cet ensemble ?"))return;const depts=cacheDepartements.filter(d=>d.ensembleId===ensId);for(const d of depts){ await setDoc(doc(colDepartements(),d.id),{ensembleId:d.id,ensembleNom:d.nom},{merge:true}); }toast("Ensemble délié","ok");}
+function openModalMembres(deptId){const d=cacheDepartements.find(x=>x.id===deptId); if(!d)return;const membres=d.membres||[];openModal("👥 Membres — "+esc(d.nom),`<div id="mbrList">${membres.length?membres.map((m,i)=>`<div class="membre-chip">${esc(m.nom)} <span class="role">${esc(m.role||'membre')}</span> <button class="btn btn-red btn-sm" onclick="retirerMembre('${deptId}',${i})">✕</button></div>`).join(""):'<p class="muted">Aucun membre.</p>'}</div><hr style="margin:16px 0"><div class="form-row"><div class="form-group"><label>Nom</label><input id="mbrNom"></div><div class="form-group"><label>Rôle</label><select id="mbrRole"><option>Chef</option><option>Adjoint</option><option>Membre</option></select></div></div><div id="mbrMsg" class="message"></div>`,`<button class="btn btn-soft btn-sm" onclick="closeModal()">Fermer</button><button class="btn btn-success btn-sm" onclick="ajouterMembre('${deptId}')">✓ Ajouter</button>`);}
+async function ajouterMembre(deptId){const nom=$("mbrNom").value.trim(), role=$("mbrRole").value;if(!nom)return showMsg("mbrMsg","Nom requis.","error");const d=cacheDepartements.find(x=>x.id===deptId); const membres=[...(d.membres||[]),{nom,role}];await setDoc(doc(colDepartements(),deptId),{membres},{merge:true}); toast("Membre ajouté","ok"); closeModal();}
+async function retirerMembre(deptId,idx){const d=cacheDepartements.find(x=>x.id===deptId); const membres=[...(d.membres||[])]; membres.splice(idx,1);await setDoc(doc(colDepartements(),deptId),{membres},{merge:true}); toast("Membre retiré","ok"); closeModal();}
 
 /* ============ FINANCES ============ */
 function coordFinancesHTML(){
@@ -807,30 +674,13 @@ function coordFinancesHTML(){
   const dt=cacheFinances.depenses.reduce((s,d)=>s+Number(d.montant||0),0);
   const et=cacheFinances.entrees.reduce((s,e)=>s+Number(e.montant||0),0);
   const solde=et-dt;
-  const cats=cacheFinances.categories;
-  return `<div class="grid-stats stagger">
-    <div class="stat-card"><span class="ico">📊</span><div class="stat-value">${bt.toLocaleString('fr-FR')}</div><div class="stat-label">Budget prévisionnel</div></div>
-    <div class="stat-card ok"><span class="ico">💰</span><div class="stat-value">${et.toLocaleString('fr-FR')}</div><div class="stat-label">Entrées</div></div>
-    <div class="stat-card alert"><span class="ico">💸</span><div class="stat-value">${dt.toLocaleString('fr-FR')}</div><div class="stat-label">Dépenses</div></div>
-    <div class="stat-card ${solde>=0?'ok':'alert'}"><span class="ico">⚖️</span><div class="stat-value">${solde.toLocaleString('fr-FR')}</div><div class="stat-label">Solde</div></div>
-  </div>
-  <div class="card"><div class="card-header"><h3>🏷️ Catégories</h3><button class="btn btn-red btn-sm" onclick="openModalCategorie()">➕ Catégorie</button></div>
-    <div>${cats.length?cats.map(c=>`<span class="membre-chip">${esc(c.nom)} <button class="btn btn-red btn-sm" onclick="supprimerCategorie('${c.id}')">✕</button></span>`).join(""):'<p class="muted">Aucune catégorie.</p>'}</div>
-  </div>
-  <div class="card"><div class="card-header"><h3>💰 Budget & Dépenses</h3></div>
-    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px">
-      <button class="btn btn-primary btn-sm" onclick="openModalBudget()">📊 Budget</button>
-      <button class="btn btn-success btn-sm" onclick="openModalEntree()">💰 Entrée</button>
-      <button class="btn btn-red btn-sm" onclick="openModalDepense()">💸 Dépense</button>
-      <button class="btn btn-outline btn-sm" onclick="openModalProposerBudget()">📤 Proposer un budget</button>
-    </div>
-  </div>
-  <div class="card"><div class="card-header"><h3>Dépenses</h3></div>
-  ${cacheFinances.depenses.length?cacheFinances.depenses.map(d=>`<div class="msg-item"><div class="mi-head"><span class="mi-from">${esc(d.libelle||'—')}</span><span class="mi-time">${Number(d.montant||0).toLocaleString('fr-FR')} $</span></div><div class="mi-body">${esc(d.categorie||'—')} · ${d.deptId?esc(cacheDepartements.find(x=>x.id===d.deptId)?.nom||d.deptId):'Organisation générale'} · ${fmtDate(d.date)}</div></div>`).join(""):'<div class="empty"><span class="e-ico">💸</span><p>Aucune dépense.</p></div>'}</div>`;
+  return `<div class="grid-stats stagger"><div class="stat-card"><span class="ico">📊</span><div class="stat-value">${bt.toLocaleString('fr-FR')}</div><div class="stat-label">Budget</div></div><div class="stat-card ok"><span class="ico">💰</span><div class="stat-value">${et.toLocaleString('fr-FR')}</div><div class="stat-label">Entrées</div></div><div class="stat-card alert"><span class="ico">💸</span><div class="stat-value">${dt.toLocaleString('fr-FR')}</div><div class="stat-label">Dépenses</div></div><div class="stat-card ${solde>=0?'ok':'alert'}"><span class="ico">⚖️</span><div class="stat-value">${solde.toLocaleString('fr-FR')}</div><div class="stat-label">Solde</div></div></div>
+  <div class="card"><div class="card-header"><h3>🏷️ Catégories</h3><button class="btn btn-red btn-sm" onclick="openModalCategorie()">➕ Catégorie</button></div><div>${cacheFinances.categories.length?cacheFinances.categories.map(c=>`<span class="membre-chip">${esc(c.nom)} <button class="btn btn-red btn-sm" onclick="supprimerCategorie('${c.id}')">✕</button></span>`).join(""):'<p class="muted">Aucune catégorie.</p>'}</div></div>
+  <div class="card"><div class="card-header"><h3>💰 Budget & Dépenses</h3></div><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-primary btn-sm" onclick="openModalBudget()">📊 Budget</button><button class="btn btn-success btn-sm" onclick="openModalEntree()">💰 Entrée</button><button class="btn btn-red btn-sm" onclick="openModalDepense()">💸 Dépense</button><button class="btn btn-outline btn-sm" onclick="openModalProposerBudget()">📤 Proposer</button></div></div>`;
 }
-function openModalCategorie(){openModal("🏷️ Nouvelle catégorie",`<div class="form-group"><label>Nom</label><input id="catNom" placeholder="Ex : Caméras, Matériel..."></div><div id="catMsg" class="message"></div>`,`<button class="btn btn-soft btn-sm" onclick="closeModal()">Annuler</button><button class="btn btn-success btn-sm" onclick="creerCategorie()">✓</button>`);}
+function openModalCategorie(){openModal("🏷️ Nouvelle catégorie",`<div class="form-group"><label>Nom</label><input id="catNom"></div><div id="catMsg" class="message"></div>`,`<button class="btn btn-soft btn-sm" onclick="closeModal()">Annuler</button><button class="btn btn-success btn-sm" onclick="creerCategorie()">✓</button>`);}
 async function creerCategorie(){const nom=$("catNom").value.trim();if(!nom)return showMsg("catMsg","Nom requis.","error");await setDoc(doc(colCategories()),{nom,creeLe:nowISO()});toast("Catégorie ajoutée","ok");closeModal();}
-async function supprimerCategorie(id){if(!confirm("Supprimer cette catégorie ?"))return;await deleteDoc(doc(colCategories(),id));toast("Catégorie supprimée","ok");}
+async function supprimerCategorie(id){if(!confirm("Supprimer ?"))return;await deleteDoc(doc(colCategories(),id));toast("Supprimée","ok");}
 function catOptions(sel){return cacheFinances.categories.map(c=>`<option value="${esc(c.nom)}" ${sel===c.nom?'selected':''}>${esc(c.nom)}</option>`).join("");}
 function openModalBudget(){openModal("📊 Budget",`<div class="form-group"><label>Département</label><select id="bDept">${cacheDepartements.map(d=>`<option value="${d.id}">${esc(d.nom)}</option>`).join("")}</select></div><div class="form-group"><label>Catégorie</label><select id="bCat"><option value="Organisation générale">Organisation générale</option>${catOptions()}</select></div><div class="form-group"><label>Poste</label><input id="bPoste"></div><div class="form-group"><label>Montant</label><input type="number" id="bMontant"></div><div id="bMsg" class="message"></div>`,`<button class="btn btn-soft btn-sm" onclick="closeModal()">Annuler</button><button class="btn btn-success btn-sm" onclick="sauverBudget()">✓</button>`);}
 async function sauverBudget(){await setDoc(doc(colBudget()),{deptId:$("bDept").value,categorie:$("bCat").value,poste:$("bPoste").value.trim(),montant:Number($("bMontant").value)||0,creeLe:nowISO()});toast("Budget ajouté","ok");closeModal();}
@@ -838,88 +688,47 @@ function openModalDepense(){openModal("💸 Dépense",`<div class="form-group"><
 async function sauverDepense(){await setDoc(doc(colDepenses()),{libelle:$("dLib").value.trim(),categorie:$("dCat").value,deptId:$("dDept").value||null,montant:Number($("dMontant").value)||0,date:nowISO()});toast("Dépense ajoutée","ok");closeModal();}
 function openModalEntree(){openModal("💰 Entrée",`<div class="form-group"><label>Source</label><input id="eLib"></div><div class="form-group"><label>Montant</label><input type="number" id="eMontant"></div><div id="eMsg" class="message"></div>`,`<button class="btn btn-soft btn-sm" onclick="closeModal()">Annuler</button><button class="btn btn-success btn-sm" onclick="sauverEntree()">✓</button>`);}
 async function sauverEntree(){await setDoc(doc(colEntrees()),{source:$("eLib").value.trim(),montant:Number($("eMontant").value)||0,date:nowISO()});toast("Entrée ajoutée","ok");closeModal();}
-function openModalProposerBudget(){openModal("📤 Proposer un budget à la Finances",`<div class="form-group"><label>Catégorie</label><select id="pbCat"><option value="Organisation générale">Organisation générale</option>${catOptions()}</select></div><div class="form-group"><label>Poste</label><input id="pbPoste" placeholder="Ex : Caméras"></div><div class="form-group"><label>Montant proposé</label><input type="number" id="pbMontant"></div><div class="form-group"><label>Note</label><textarea id="pbNote"></textarea></div><div id="pbMsg" class="message"></div>`,`<button class="btn btn-soft btn-sm" onclick="closeModal()">Annuler</button><button class="btn btn-success btn-sm" onclick="proposerBudget()">✓ Proposer</button>`);}
-async function proposerBudget(){const poste=$("pbPoste").value.trim();if(!poste)return showMsg("pbMsg","Poste requis.","error");await setDoc(doc(colBudget()),{deptId:null,categorie:$("pbCat").value,poste,montant:Number($("pbMontant").value)||0,note:$("pbNote").value.trim(),proposePar:"Coordonnateur",statut:"proposé",creeLe:nowISO()});toast("Budget proposé à la Finances","ok");closeModal();}
+function openModalProposerBudget(){openModal("📤 Proposer un budget",`<div class="form-group"><label>Catégorie</label><select id="pbCat"><option value="Organisation générale">Organisation générale</option>${catOptions()}</select></div><div class="form-group"><label>Poste</label><input id="pbPoste"></div><div class="form-group"><label>Montant</label><input type="number" id="pbMontant"></div><div class="form-group"><label>Note</label><textarea id="pbNote"></textarea></div><div id="pbMsg" class="message"></div>`,`<button class="btn btn-soft btn-sm" onclick="closeModal()">Annuler</button><button class="btn btn-success btn-sm" onclick="proposerBudget()">✓</button>`);}
+async function proposerBudget(){const poste=$("pbPoste").value.trim();if(!poste)return showMsg("pbMsg","Poste requis.","error");await setDoc(doc(colBudget()),{deptId:null,categorie:$("pbCat").value,poste,montant:Number($("pbMontant").value)||0,note:$("pbNote").value.trim(),proposePar:"Coordonnateur",statut:"proposé",creeLe:nowISO()});toast("Budget proposé","ok");closeModal();}
 
-/* ============ SPONSORS (haut niveau) ============ */
+/* ============ SPONSORS ============ */
 function coordSponsorsHTML(){
   const total=cacheSponsors.length;
-  const accords=cacheSponsors.filter(s=>s.statut==="accord");
-  const montantAccorde=accords.reduce((s,x)=>s+Number(x.montantAccorde||0),0);
-  const enAttente=cacheSponsors.filter(s=>["en attente","relancé","lettre déposée"].includes(s.statut));
-  const montantAttente=enAttente.reduce((s,x)=>s+Number(x.montantDemande||0),0);
-  const taux=total?Math.round(accords.length/total*100):0;
+  const accords=cacheSponsors.filter(s=>s.statut==="accord").length;
   const stages={"à contacter":0,"lettre déposée":0,"en attente":0,"relancé":0,"accord":0,"refus":0};
   cacheSponsors.forEach(s=>{if(stages[s.statut]!==undefined)stages[s.statut]++;});
   const pipe=[["s1","À contacter",stages["à contacter"]],["s2","Lettre",stages["lettre déposée"]],["s3","Relancé",stages["relancé"]],["s4","Accord",stages["accord"]],["s5","Refus",stages["refus"]]];
   const maxPipe=Math.max(1,...pipe.map(p=>p[2]));
   const analyses=analysesSponsors();
-  const allStrat=[];
-  cacheSponsors.forEach(s=>{strategiesSponsor(s).forEach(st=>allStrat.push({...st,sponsor:s.nom}));});
+  const allStrat=[];cacheSponsors.forEach(s=>{strategiesSponsor(s).forEach(st=>allStrat.push({...st,sponsor:s.nom}));});
   const topStrat=allStrat.sort((a,b)=>b.note-a.note).slice(0,6);
-  return `
-  <div class="card"><div class="card-header"><h3>🎯 Tableau de bord Sponsors</h3><button class="btn btn-red btn-sm" onclick="openModalSponsor()">➕ Sponsor</button></div>
-    <div class="kpi-row">
-      <div class="kpi"><div class="k-val">${total}</div><div class="k-lbl">Sponsors</div></div>
-      <div class="kpi good"><div class="k-val">${accords.length}</div><div class="k-lbl">Accords</div></div>
-      <div class="kpi warn"><div class="k-val">${enAttente.length}</div><div class="k-lbl">En attente</div></div>
-      <div class="kpi good"><div class="k-val">${montantAccorde.toLocaleString('fr-FR')}$</div><div class="k-lbl">Sécurisé</div></div>
-      <div class="kpi warn"><div class="k-val">${montantAttente.toLocaleString('fr-FR')}$</div><div class="k-lbl">En attente $</div></div>
-      <div class="kpi"><div class="k-val">${taux}%</div><div class="k-lbl">Conversion</div></div>
-    </div>
-  </div>
-  <div class="card"><div class="card-header"><h3>📊 Pipeline & Analyses</h3></div>
-    <div class="pipeline">${pipe.map(([c,l,n])=>`<div class="pipe-stage ${c}"><div class="ps-count">${n}</div><div class="ps-label">${l}</div></div>`).join("")}</div>
-    <div class="chart-box"><h4>Répartition par statut</h4>${pipe.map(([c,l,n])=>`<div class="bar-row"><span class="bar-label">${l}</span><span class="bar-track"><span class="bar-fill" style="width:${Math.round(n/maxPipe*100)}%;background:var(--grad-blue)"></span></span><span class="bar-val">${n}</span></div>`).join("")}</div>
-    <div class="chart-box"><h4>Analyses automatiques</h4>${analyses.map(a=>`<p style="font-size:.82rem;margin-bottom:6px">${esc(a)}</p>`).join("")}</div>
-  </div>
-  <div class="card"><div class="card-header"><h3>🧠 Stratégies recommandées (échelle /100 — contexte RDC)</h3></div>
-    ${topStrat.length?topStrat.map(st=>`<div class="strat-item"><div class="st-head"><span class="st-title">${esc(st.t)} <span class="muted" style="font-weight:600">— ${esc(st.sponsor)}</span></span><span class="st-note ${st.note>=75?'high':st.note>=55?'mid':'low'}">${st.note}/100</span></div><div class="st-desc">${esc(st.d)}</div></div>`).join(""):'<div class="empty"><span class="e-ico">🧠</span><p>Ajoutez des sponsors pour voir les stratégies recommandées.</p></div>'}
-  </div>
-  <div class="card"><div class="card-header"><h3>📋 Suivi des sponsors</h3></div>
-  ${cacheSponsors.length?`<div class="table-wrap"><table class="table"><thead><tr><th>Sponsor</th><th>Priorité</th><th>Dépôt</th><th>Relance</th><th>Statut</th><th>Demandé</th><th>Accordé</th><th></th></tr></thead><tbody>
-  ${cacheSponsors.map(s=>{const rel=s.dateDepot?new Date(new Date(s.dateDepot).getTime()+14*86400000).toISOString().slice(0,10):null;const ret=rel&&rel<todayISO()&&s.statut!=="accord"&&s.statut!=="refus";const pr=scorePriorite(s);return `<tr>
-    <td><strong>${esc(s.nom)}</strong></td>
-    <td><span class="score-badge ${pr.cls}">${pr.label}</span></td>
-    <td>${s.dateDepot?fmtDate(s.dateDepot):'—'}</td>
-    <td>${rel?`<span class="pill ${ret?'late':'info'}">${fmtDate(rel)}${ret?' ⚠️':''}</span>`:'—'}</td>
-    <td><span class="pill ${s.statut==='accord'?'ok':s.statut==='refus'?'late':'wait'}">${esc(s.statut||'à contacter')}</span></td>
-    <td>${s.montantDemande?Number(s.montantDemande).toLocaleString('fr-FR')+'$':'—'}</td>
-    <td>${s.montantAccorde?Number(s.montantAccorde).toLocaleString('fr-FR')+'$':'—'}</td>
-    <td><button class="btn btn-soft btn-sm" onclick="openModalSponsor('${s.id}')">✏️</button></td>
-  </tr>`;}).join("")}</tbody></table></div>`:'<div class="empty"><span class="e-ico">🎯</span><p>Aucun sponsor.</p></div>'}</div>
-  `;
+  return `<div class="card"><div class="card-header"><h3>🎯 Sponsors</h3><button class="btn btn-red btn-sm" onclick="openModalSponsor()">➕ Sponsor</button></div><div class="kpi-row"><div class="kpi"><div class="k-val">${total}</div><div class="k-lbl">Sponsors</div></div><div class="kpi good"><div class="k-val">${accords}</div><div class="k-lbl">Accords</div></div><div class="kpi warn"><div class="k-val">${stages["en attente"]+stages["relancé"]}</div><div class="k-lbl">En attente</div></div></div></div>
+  <div class="card"><div class="card-header"><h3>📊 Pipeline & Analyses</h3></div><div class="pipeline">${pipe.map(([c,l,n])=>`<div class="pipe-stage ${c}"><div class="ps-count">${n}</div><div class="ps-label">${l}</div></div>`).join("")}</div><div class="chart-box"><h4>Répartition par statut</h4>${pipe.map(([c,l,n])=>`<div class="bar-row"><span class="bar-label">${l}</span><span class="bar-track"><span class="bar-fill" style="width:${Math.round(n/maxPipe*100)}%"></span></span><span class="bar-val">${n}</span></div>`).join("")}</div><div class="chart-box"><h4>Analyses</h4>${analyses.map(a=>`<p style="font-size:.82rem;margin-bottom:6px">${esc(a)}</p>`).join("")}</div></div>
+  <div class="card"><div class="card-header"><h3>🧠 Stratégies recommandées (/100 — RDC)</h3></div>${topStrat.length?topStrat.map(st=>`<div class="strat-item"><div class="st-head"><span class="st-title">${esc(st.t)} <span class="muted" style="font-weight:600">— ${esc(st.sponsor)}</span></span><span class="st-note ${st.note>=75?'high':st.note>=55?'mid':'low'}">${st.note}/100</span></div><div class="st-desc">${esc(st.d)}</div></div>`).join(""):'<div class="empty"><span class="e-ico">🧠</span><p>Ajoutez des sponsors.</p></div>'}</div>
+  <div class="card"><div class="card-header"><h3>📋 Suivi</h3></div>${cacheSponsors.length?`<div class="table-wrap"><table class="table"><thead><tr><th>Sponsor</th><th>Priorité</th><th>Dépôt</th><th>Relance</th><th>Statut</th><th></th></tr></thead><tbody>${cacheSponsors.map(s=>{const rel=s.dateDepot?new Date(new Date(s.dateDepot).getTime()+14*86400000).toISOString().slice(0,10):null;const ret=rel&&rel<todayISO()&&s.statut!=="accord"&&s.statut!=="refus";const pr=scorePriorite(s);return `<tr><td><strong>${esc(s.nom)}</strong></td><td><span class="score-badge ${pr.cls}">${pr.label}</span></td><td>${s.dateDepot?fmtDate(s.dateDepot):'—'}</td><td>${rel?`<span class="pill ${ret?'late':'info'}">${fmtDate(rel)}${ret?' ⚠️':''}</span>`:'—'}</td><td><span class="pill ${s.statut==='accord'?'ok':s.statut==='refus'?'late':'wait'}">${esc(s.statut||'à contacter')}</span></td><td><button class="btn btn-soft btn-sm" onclick="openModalSponsor('${s.id}')">✏️</button></td></tr>`;}).join("")}</tbody></table></div>`:'<div class="empty"><span class="e-ico">🎯</span><p>Aucun sponsor.</p></div>'}</div>`;
 }
 function openModalSponsor(id){
   const s=id?cacheSponsors.find(x=>x.id===id):null;
   const strats=s?strategiesSponsor(s):[];
   openModal(s?"✏️ Sponsor — "+esc(s.nom):"🎯 Nouveau sponsor",`
     <div class="form-row"><div class="form-group"><label>Nom</label><input id="spNom" value="${esc(s?.nom||'')}"></div><div class="form-group"><label>Type</label><select id="spType"><option ${s?.type==='sponsor'?'selected':''}>sponsor</option><option ${s?.type==='partenaire média'?'selected':''}>partenaire média</option><option ${s?.type==='partenaire institutionnel'?'selected':''}>partenaire institutionnel</option></select></div></div>
-    <div class="form-row"><div class="form-group"><label>Contact (nom)</label><input id="spContact" value="${esc(s?.contact||'')}"></div><div class="form-group"><label>Téléphone</label><input id="spTel" value="${esc(s?.tel||'')}"></div></div>
-    <div class="form-row"><div class="form-group"><label>Email</label><input id="spEmail" value="${esc(s?.email||'')}"></div><div class="form-group"><label>Date dépôt lettre</label><input type="date" id="spDate" value="${s?.dateDepot||''}"></div></div>
+    <div class="form-row"><div class="form-group"><label>Contact</label><input id="spContact" value="${esc(s?.contact||'')}"></div><div class="form-group"><label>Téléphone</label><input id="spTel" value="${esc(s?.tel||'')}"></div></div>
+    <div class="form-row"><div class="form-group"><label>Email</label><input id="spEmail" value="${esc(s?.email||'')}"></div><div class="form-group"><label>Date dépôt</label><input type="date" id="spDate" value="${s?.dateDepot||''}"></div></div>
     <div class="form-row"><div class="form-group"><label>Statut</label><select id="spStatut">${['à contacter','lettre déposée','en attente','relancé','accord','refus'].map(x=>`<option ${s?.statut===x?'selected':''}>${x}</option>`).join("")}</select></div><div class="form-group"><label>Responsable</label><input id="spResp" value="${esc(s?.responsable||'')}"></div></div>
-    <div class="form-row"><div class="form-group"><label>Montant demandé ($)</label><input type="number" id="spDem" value="${s?.montantDemande||''}"></div><div class="form-group"><label>Montant accordé ($)</label><input type="number" id="spAcc" value="${s?.montantAccorde||''}"></div></div>
-    <div class="form-group"><label>Contreparties / Notes</label><textarea id="spNotes">${esc(s?.notes||'')}</textarea></div>
-    ${s?`<div style="margin-top:12px"><p class="muted" style="margin-bottom:6px">Relances effectuées : <strong>${s.relances||0}</strong></p><button class="btn btn-soft btn-sm" onclick="marquerRelance('${s.id}')">📞 Marquer relancé (+14 j)</button></div>
-    ${strats.length?`<div style="margin-top:12px"><p class="muted" style="margin-bottom:6px">Stratégies recommandées :</p>${strats.map(st=>`<div class="strat-item"><div class="st-head"><span class="st-title">${esc(st.t)}</span><span class="st-note ${st.note>=75?'high':st.note>=55?'mid':'low'}">${st.note}/100</span></div><div class="st-desc">${esc(st.d)}</div></div>`).join("")}</div>`:''}`:''}
+    <div class="form-group"><label>Notes</label><textarea id="spNotes">${esc(s?.notes||'')}</textarea></div>
+    ${s?`<div style="margin-top:12px"><p class="muted" style="margin-bottom:6px">Relances : <strong>${s.relances||0}</strong></p><button class="btn btn-soft btn-sm" onclick="marquerRelance('${s.id}')">📞 Marquer relancé (+14 j)</button></div>${strats.length?`<div style="margin-top:12px"><p class="muted" style="margin-bottom:6px">Stratégies :</p>${strats.map(st=>`<div class="strat-item"><div class="st-head"><span class="st-title">${esc(st.t)}</span><span class="st-note ${st.note>=75?'high':st.note>=55?'mid':'low'}">${st.note}/100</span></div><div class="st-desc">${esc(st.d)}</div></div>`).join("")}</div>`:''}`:''}
     <div id="spMsg" class="message"></div>`,
     `<button class="btn btn-soft btn-sm" onclick="closeModal()">Annuler</button><button class="btn btn-success btn-sm" onclick="sauverSponsor('${id||''}')">✓ Enregistrer</button>`,true);
 }
 async function sauverSponsor(id){
   const nom=$("spNom").value.trim(); if(!nom)return showMsg("spMsg","Nom requis.","error");
-  const data={nom,type:$("spType").value,contact:$("spContact").value.trim(),tel:$("spTel").value.trim(),email:$("spEmail").value.trim(),dateDepot:$("spDate").value,statut:$("spStatut").value,responsable:$("spResp").value.trim(),montantDemande:Number($("spDem").value)||0,montantAccorde:Number($("spAcc").value)||0,notes:$("spNotes").value.trim(),majLe:nowISO()};
+  const data={nom,type:$("spType").value,contact:$("spContact").value.trim(),tel:$("spTel").value.trim(),email:$("spEmail").value.trim(),dateDepot:$("spDate").value,statut:$("spStatut").value,responsable:$("spResp").value.trim(),notes:$("spNotes").value.trim(),majLe:nowISO()};
   if(id)await setDoc(doc(colSponsors(),id),data,{merge:true});else await setDoc(doc(colSponsors()),{...data,relances:0,creeLe:nowISO()});
   toast("Sponsor enregistré","ok");closeModal();
 }
-async function marquerRelance(id){
-  const s=cacheSponsors.find(x=>x.id===id); if(!s)return;
-  const nrel=(s.relances||0)+1;
-  const newDate=new Date(); newDate.setDate(newDate.getDate()-14); // prochaine relance = aujourd'hui +14j (on simule la date de dépôt repoussée)
-  await setDoc(doc(colSponsors(),id),{relances:nrel,relanceFaite:true,derniereRelance:nowISO()},{merge:true});
-  toast("Relance enregistrée (+14 jours)","ok"); closeModal();
-}
+async function marquerRelance(id){const s=cacheSponsors.find(x=>x.id===id); if(!s)return;const nrel=(s.relances||0)+1;await setDoc(doc(colSponsors(),id),{relances:nrel,relanceFaite:true,derniereRelance:nowISO()},{merge:true});toast("Relance enregistrée (+14 j)","ok"); closeModal();}
 
-/* ============ CALENDRIER (global, visible partout) ============ */
+/* ============ CALENDRIER ============ */
 function calendrierHTML(avecCRUD){
   const now=new Date();const y=now.getFullYear(),m=now.getMonth();
   const first=new Date(y,m,1),last=new Date(y,m+1,0);
@@ -933,8 +742,7 @@ function calendrierHTML(avecCRUD){
   for(let d=1;d<=last.getDate();d++){const iso=`${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;const de=all.filter(e=>e.date===iso);cells+=`<div class="cal-day ${iso===todayISO()?'today':''}"><div class="cd-num">${d}</div>${de.map(e=>`<div class="${e.type==='rdv'?'cd-rdv':'cd-ev'}">${esc(e.label)}</div>`).join("")}</div>`;}
   const proch=prochainsEvenements(5);
   const progMois=cacheProgramme.filter(p=>p.date&&p.date.slice(0,7)===moisKey());
-  return `
-  ${proch.length?`<div class="card" style="padding:16px"><div class="card-header" style="margin-bottom:10px"><h3>🔔 Prochaines activités</h3></div>${proch.map(p=>{const jr=joursRestants(p.date);const alerte=jr>=0&&jr<=3;return `<div class="proch-event" style="${alerte?'background:linear-gradient(135deg,#c8102e,#e63946)':''}"><div><div class="pe-title">${esc(p.titre)}</div><div class="pe-date">${fmtDate(p.date)}${p.description?' · '+esc(p.description):''}</div></div><div class="pe-count">${jr===0?"Aujourd'hui":jr>0?"Dans "+jr+" j":"Passé"}</div></div>`;}).join("")}</div>`:''}
+  return `${proch.length?`<div class="card" style="padding:16px"><div class="card-header" style="margin-bottom:10px"><h3>🔔 Prochaines activités</h3></div>${proch.map(p=>{const jr=joursRestants(p.date);const alerte=jr>=0&&jr<=3;return `<div class="proch-event" style="${alerte?'background:linear-gradient(135deg,#c8102e,#e63946)':''}"><div><div class="pe-title">${esc(p.titre)}</div><div class="pe-date">${fmtDate(p.date)}${p.description?' · '+esc(p.description):''}</div></div><div class="pe-count">${jr===0?"Aujourd'hui":jr>0?"Dans "+jr+" j":"Passé"}</div></div>`;}).join("")}</div>`:''}
   <div class="card"><div class="card-header"><h3>📅 Calendrier — ${now.toLocaleDateString('fr-FR',{month:'long',year:'numeric'})}</h3>${avecCRUD?`<div style="display:flex;gap:8px"><button class="btn btn-red btn-sm" onclick="openModalRDV()">📌 Rendez-vous</button><button class="btn btn-primary btn-sm" onclick="openModalProgramme()">🎯 Programme</button></div>`:''}</div><div class="cal-grid">${cells}</div></div>
   ${progMois.length?`<div class="card"><div class="card-header"><h3>📋 Programme du mois</h3></div>${progMois.map(p=>`<div class="msg-item"><div class="mi-head"><span class="mi-from">${esc(p.titre)}</span><span class="mi-time">${fmtDate(p.date)}</span></div><div class="mi-body">${esc(p.description||'')}</div></div>`).join("")}</div>`:''}
   ${avecCRUD?`<div class="card"><div class="card-header"><h3>📌 Rendez-vous</h3></div>${cacheRDV.length?cacheRDV.map(r=>`<div class="rdv-item"><div class="ri-head"><span class="ri-title">${esc(r.titre)}</span><span class="ri-when">${fmtDateTime(r.dateHeure)}</span></div><div class="ri-detail">${esc(r.personne||'')} · ${esc(r.lieu||'')}</div><div class="ri-detail">${esc(r.details||'')}</div><div class="ri-actions"><span class="pill ${r.statut==='confirmé'?'ok':r.statut==='annulé'?'late':'wait'}">${esc(r.statut||'demandé')}</span><button class="btn btn-soft btn-sm" onclick="confirmerRDV('${r.id}')">✅ Confirmer</button><button class="btn btn-soft btn-sm" onclick="annulerRDV('${r.id}')">⛔ Annuler</button></div></div>`).join(""):'<div class="empty"><span class="e-ico">📌</span><p>Aucun rendez-vous.</p></div>'}</div>`:''}`;
@@ -948,7 +756,7 @@ function openModalProgramme(){openModal("🎯 Programme",`<div class="form-group
 async function creerProgramme(){const titre=$("pTr").value.trim(),date=$("pDate").value,desc=$("pDesc").value.trim();if(!titre||!date)return showMsg("pMsg","Titre et date requis.","error");await setDoc(doc(colProgramme()),{titre,date,description:desc,creeLe:nowISO()});toast("Programme ajouté","ok");closeModal();}
 
 function coordJournalHTML(){
-  return `<div class="card"><div class="card-header"><h3>🕵️ Journal de supervision</h3><span class="sub">Visible uniquement par le coordonnateur / superviseur</span></div><p class="muted" style="margin-bottom:14px">Actions du secrétariat et des départements. Invisible pour eux.</p>${cacheJournal.length?cacheJournal.slice(0,120).map(j=>`<div class="msg-item"><div class="mi-head"><span class="mi-from">${esc(j.action)}</span><span class="mi-time">${fmtDateTime(j.date)}</span></div><div class="mi-body">${esc(j.detail)} <span class="muted">— ${esc(j.par)}</span></div></div>`).join(""):'<div class="empty"><span class="e-ico">🕵️</span><p>Aucune action.</p></div>'}</div>`;
+  return `<div class="card"><div class="card-header"><h3>🕵️ Journal de supervision</h3><span class="sub">Visible uniquement par le coordonnateur / superviseur</span></div><p class="muted" style="margin-bottom:14px">Actions du secrétariat, des départements et de la communication.</p>${cacheJournal.length?cacheJournal.slice(0,150).map(j=>`<div class="msg-item"><div class="mi-head"><span class="mi-from">${esc(j.action)}</span><span class="mi-time">${fmtDateTime(j.date)}</span></div><div class="mi-body">${esc(j.detail)} <span class="muted">— ${esc(j.par)}</span></div></div>`).join(""):'<div class="empty"><span class="e-ico">🕵️</span><p>Aucune action.</p></div>'}</div>`;
 }
 
 /* ============ SECRÉTARIAT ============ */
@@ -956,14 +764,7 @@ function renderSecretariat(){
   const c=$("appContent");
   const transmis=cacheRapports.filter(r=>r.statut==="transmis_secretariat"||r.statut==="valide_coordinateur");
   const nonLus=cacheMessages.filter(m=>!m.lu&&m.destinataires?.includes("secretariat")).length;
-  c.innerHTML=`
-  <div class="page-title fade-up"><div><h2>Espace Secrétariat</h2><p class="sub">Centralisation · ${anneeCourante}</p></div>
-  <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-primary btn-sm" onclick="genererDossier()">📁 Dossier</button><button class="btn btn-success btn-sm" onclick="genererWordSecretariat()">📄 Word</button><button class="btn btn-soft btn-sm" onclick="openModalMessage()">✉️ Message</button></div></div>
-  <div class="grid-stats stagger"><div class="stat-card"><span class="ico">📋</span><div class="stat-value">${transmis.length}</div><div class="stat-label">Rapports reçus</div></div><div class="stat-card"><span class="ico">📄</span><div class="stat-value">${cachePV.length}</div><div class="stat-label">PV</div></div><div class="stat-card ${nonLus?'alert':'ok'}"><span class="ico">✉️</span><div class="stat-value">${nonLus}</div><div class="stat-label">Non lus</div></div></div>
-  <div class="card"><div class="card-header"><h3>📋 Rapports transmis</h3></div>
-  ${transmis.length?transmis.map(r=>`<div class="rapport-item" id="srap-${r.id}"><div class="rapport-head" onclick="toggleRapport('srap-${r.id}')"><div class="rh-left"><span class="rh-dept">${esc(cacheDepartements.find(d=>d.id===r.deptId)?.nom||r.deptId)}</span><span class="rh-mois">${r.type==="hebdomadaire"?('Semaine '+esc(r.semaine||'')):esc(moisLabel(r.mois||''))}</span></div><span class="rh-arrow">▼</span></div><div class="rapport-body">${RUBRIQUES.map((rb,i)=>`<div class="rubrique"><h5><span class="rn">${i+1}</span>${rb.label}</h5><p>${esc(r[rb.key]||'—')}</p></div>`).join("")}${r.fichiers?.length?`<div class="rubrique"><h5><span class="rn">📎</span>Fichiers</h5>${r.fichiers.map((f,i)=>`<span class="file-badge" onclick="ouvrirFichier('${r.id}','${i}')">📎 ${esc(f.nom)}</span>`).join("")}</div>`:''}</div></div>`).join(""):'<div class="empty"><span class="e-ico">📋</span><p>Aucun rapport transmis.</p></div>'}</div>
-  <div class="card"><div class="card-header"><h3>📄 Procès-verbaux (PV)</h3><button class="btn btn-red btn-sm" onclick="openModalPV()">➕ Nouveau PV</button></div>
-  ${cachePV.length?cachePV.map(p=>`<div class="pv-item"><div class="pv-head"><span class="pv-title">${esc(p.titre)}</span><span class="pv-date">${fmtDate(p.date)}</span></div><div class="pv-body">${esc(p.contenu||'')}</div>${p.fichiers?.length?`<div style="margin-top:8px">${p.fichiers.map((f,i)=>`<span class="file-badge" onclick="ouvrirFichierPV('${p.id}','${i}')">📎 ${esc(f.nom)}</span>`).join("")}</div>`:''}</div>`).join(""):'<div class="empty"><span class="e-ico">📄</span><p>Aucun PV.</p></div>'}</div>`;
+  c.innerHTML=`<div class="page-title fade-up"><div><h2>Espace Secrétariat</h2><p class="sub">Centralisation · ${anneeCourante}</p></div><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-primary btn-sm" onclick="genererDossier()">📁 Dossier</button><button class="btn btn-success btn-sm" onclick="genererWordSecretariat()">📄 Word</button><button class="btn btn-soft btn-sm" onclick="openModalMessage()">✉️ Message</button></div></div><div class="grid-stats stagger"><div class="stat-card"><span class="ico">📋</span><div class="stat-value">${transmis.length}</div><div class="stat-label">Rapports reçus</div></div><div class="stat-card"><span class="ico">📄</span><div class="stat-value">${cachePV.length}</div><div class="stat-label">PV</div></div><div class="stat-card ${nonLus?'alert':'ok'}"><span class="ico">✉️</span><div class="stat-value">${nonLus}</div><div class="stat-label">Non lus</div></div></div><div class="card"><div class="card-header"><h3>📋 Rapports transmis</h3></div>${transmis.length?transmis.map(r=>`<div class="rapport-item" id="srap-${r.id}"><div class="rapport-head" onclick="toggleRapport('srap-${r.id}')"><div class="rh-left"><span class="rh-dept">${esc(cacheDepartements.find(d=>d.id===r.deptId)?.nom||r.deptId)}</span><span class="rh-mois">${r.type==="hebdomadaire"?('Semaine '+esc(r.semaine||'')):esc(moisLabel(r.mois||''))}</span></div><span class="rh-arrow">▼</span></div><div class="rapport-body">${RUBRIQUES.map((rb,i)=>`<div class="rubrique"><h5><span class="rn">${i+1}</span>${rb.label}</h5><p>${esc(r[rb.key]||'—')}</p></div>`).join("")}${r.fichiers?.length?`<div class="rubrique"><h5><span class="rn">📎</span>Fichiers</h5>${r.fichiers.map((f,i)=>`<span class="file-badge" onclick="ouvrirFichier('${r.id}','${i}')">📎 ${esc(f.nom)}</span>`).join("")}</div>`:''}</div></div>`).join(""):'<div class="empty"><span class="e-ico">📋</span><p>Aucun rapport transmis.</p></div>'}</div><div class="card"><div class="card-header"><h3>📄 PV</h3><button class="btn btn-red btn-sm" onclick="openModalPV()">➕ Nouveau PV</button></div>${cachePV.length?cachePV.map(p=>`<div class="pv-item"><div class="pv-head"><span class="pv-title">${esc(p.titre)}</span><span class="pv-date">${fmtDate(p.date)}</span></div><div class="pv-body">${esc(p.contenu||'')}</div>${p.fichiers?.length?`<div style="margin-top:8px">${p.fichiers.map((f,i)=>`<span class="file-badge" onclick="ouvrirFichierPV('${p.id}','${i}')">📎 ${esc(f.nom)}</span>`).join("")}</div>`:''}</div>`).join(""):'<div class="empty"><span class="e-ico">📄</span><p>Aucun PV.</p></div>'}</div>`;
 }
 function genererWordSecretariat(){
   const transmis=cacheRapports.filter(r=>r.statut==="transmis_secretariat"||r.statut==="valide_coordinateur");
@@ -976,16 +777,15 @@ function genererWordSecretariat(){
 }
 function genererDossier(){
   const transmis=cacheRapports.filter(r=>r.statut==="transmis_secretariat"||r.statut==="valide_coordinateur");
-  if(!transmis.length){toast("Aucun rapport à regrouper","warn");return;}
+  if(!transmis.length){toast("Aucun rapport","warn");return;}
   let html=`<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'></head><body style="font-family:Calibri,sans-serif">`;
   html+=`<h1 style="color:#0b3d91;text-align:center">DOSSIER COMPLET DES RAPPORTS</h1><p style="text-align:center">Année : ${anneeCourante} — ${transmis.length} rapport(s)</p><hr>`;
-  const parDept={};
-  transmis.forEach(r=>{const nom=cacheDepartements.find(d=>d.id===r.deptId)?.nom||r.deptId; if(!parDept[nom])parDept[nom]=[]; parDept[nom].push(r);});
+  const parDept={};transmis.forEach(r=>{const nom=cacheDepartements.find(d=>d.id===r.deptId)?.nom||r.deptId; if(!parDept[nom])parDept[nom]=[]; parDept[nom].push(r);});
   Object.keys(parDept).forEach(nom=>{html+=`<h1 style="color:#c8102e;page-break-before:always">${esc(nom)}</h1>`;parDept[nom].forEach(r=>{const per=r.type==="hebdomadaire"?('Semaine '+esc(r.semaine||'')):esc(moisLabel(r.mois||''));html+=`<h2>${per}</h2>`;RUBRIQUES.forEach(rb=>{html+=`<h4 style="color:#0b3d91;margin-bottom:4px">${rb.label}</h4><p>${esc(r[rb.key]||'—').replace(/\n/g,'<br>')}</p>`;});html+=`<hr>`;});});
   html+=`</body></html>`;
   const blob=new Blob(['\ufeff',html],{type:'application/msword'});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=`Dossier_Rapports_${anneeCourante}.doc`;a.click();URL.revokeObjectURL(url);
-  toast("Dossier généré (un seul fichier)","ok");
-  openModal("📁 Dossier généré",`<p class="muted">Le dossier complet (tous les rapports, un seul fichier Word) est prêt.</p><div style="margin-top:14px"><button class="btn btn-success btn-sm" onclick="envoyerDossier()">📤 Envoyer au coordonnateur</button></div>`,`<button class="btn btn-soft btn-sm" onclick="closeModal()">Fermer</button>`);
+  toast("Dossier généré","ok");
+  openModal("📁 Dossier généré",`<p class="muted">Dossier complet prêt (un seul fichier Word).</p><div style="margin-top:14px"><button class="btn btn-success btn-sm" onclick="envoyerDossier()">📤 Envoyer au coordonnateur</button></div>`,`<button class="btn btn-soft btn-sm" onclick="closeModal()">Fermer</button>`);
 }
 async function envoyerDossier(){
   const transmis=cacheRapports.filter(r=>r.statut==="transmis_secretariat"||r.statut==="valide_coordinateur");
@@ -994,7 +794,7 @@ async function envoyerDossier(){
   transmis.forEach(r=>{const dept=cacheDepartements.find(d=>d.id===r.deptId);const per=r.type==="hebdomadaire"?('Semaine '+esc(r.semaine||'')):esc(moisLabel(r.mois||''));html+=`<h2>${esc(dept?.nom||r.deptId)} — ${per}</h2>`;RUBRIQUES.forEach(rb=>{html+=`<h4>${rb.label}</h4><p>${esc(r[rb.key]||'—').replace(/\n/g,'<br>')}</p>`;});});
   html+=`</body></html>`;
   const b64="data:application/msword;base64,"+btoa(unescape(encodeURIComponent(html)));
-  await setDoc(doc(colMessages()),{de:"Secrétariat",deId:"secretariat",deRole:"secretariat",destinataires:["coordinateur"],sujet:`Dossier complet des rapports — ${anneeCourante}`,corps:`Dossier regroupé de ${transmis.length} rapport(s), prêt à imprimer.`,fichiers:[{nom:`Dossier_Rapports_${anneeCourante}.doc`,taille:b64.length,type:"application/msword",data:b64}],date:nowISO(),lu:false});
+  await setDoc(doc(colMessages()),{de:"Secrétariat",deId:"secretariat",deRole:"secretariat",destinataires:["coordinateur"],sujet:`Dossier complet des rapports — ${anneeCourante}`,corps:`Dossier regroupé de ${transmis.length} rapport(s).`,fichiers:[{nom:`Dossier_Rapports_${anneeCourante}.doc`,taille:b64.length,type:"application/msword",data:b64}],date:nowISO(),lu:false});
   toast("Dossier envoyé au coordonnateur","ok"); closeModal();
 }
 function openModalPV(){openModal("📄 Nouveau PV",`<div class="form-group"><label>Titre</label><input id="pvTitre"></div><div class="form-group"><label>Date</label><input type="date" id="pvDate" value="${todayISO()}"></div><div class="form-group"><label>Contenu</label><textarea id="pvCont" style="min-height:120px"></textarea></div><div class="form-group"><label>Pièce jointe (PDF max 500 Ko)</label><input type="file" id="pvFile" accept=".pdf,.doc,.docx,.txt"></div><div id="pvMsg" class="message"></div>`,`<button class="btn btn-soft btn-sm" onclick="closeModal()">Annuler</button><button class="btn btn-success btn-sm" onclick="creerPV()">✓ Enregistrer</button>`,true);}
@@ -1004,10 +804,141 @@ async function creerPV(){
   const fichiers=[];const file=$("pvFile").files[0];
   if(file){if(file.size>500*1024)return showMsg("pvMsg","Fichier trop volumineux (max 500 Ko). Passez le PDF par une IA pour extraire le texte et collez-le ici.","error");const b64=await fichierEnBase64(file);fichiers.push({nom:file.name,taille:file.size,type:file.type,data:b64});}
   await setDoc(doc(colPV()),{titre,date,contenu:cont,fichiers,creeLe:nowISO(),par:session.nom});
-  journaliser("pv",`PV "${titre}"`);toast("PV enregistré","ok");closeModal();
+  toast("PV enregistré","ok");closeModal();
 }
 
-/* ============ DÉPARTEMENT (avec calendrier global) ============ */
+/* ============ COMMUNICATION & MÉDIAS (espace complet) ============ */
+function renderCommunication(){
+  const c=$("appContent");
+  const dept=cacheDepartements.find(d=>d.id==="communication")||{nom:"Communication & Médias"};
+  const mesTaches=cacheTaches.filter(t=>t.depts?.includes("communication"));
+  const nonLus=cacheMessages.filter(m=>!m.lu&&m.destinataires?.includes("communication")).length;
+  const proch=prochainsEvenements(3);
+  c.innerHTML=`
+  <div class="page-title fade-up"><div><h2>📣 Communication & Médias</h2><p class="sub">Calendrier éditorial · Types de contenu · Partenaires médias · Supports</p></div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-primary btn-sm" onclick="openModalEdition()">➕ Publication</button><button class="btn btn-red btn-sm" onclick="openModalTache()">✅ Nouvelle tâche</button><button class="btn btn-success btn-sm" onclick="openModalRapport()">📝 Rapport</button></div></div>
+  ${proch.length?`<div class="card" style="padding:14px;margin-bottom:14px"><div class="card-header" style="margin-bottom:8px"><h3 style="font-size:1rem">🔔 Prochaines activités</h3></div>${proch.map(p=>{const jr=joursRestants(p.date);const alerte=jr>=0&&jr<=3;return `<div class="proch-event" style="${alerte?'background:linear-gradient(135deg,#c8102e,#e63946)':''}"><div><div class="pe-title">${esc(p.titre)}</div><div class="pe-date">${fmtDate(p.date)}</div></div><div class="pe-count">${jr===0?"Aujourd'hui":jr>0?"Dans "+jr+" j":"Passé"}</div></div>`;}).join("")}</div>`:''}
+  <div class="tabs">
+    <button class="tab ${commTab==='cal'?'active':''}" onclick="setCommTab('cal')">📅 Calendrier éditorial</button>
+    <button class="tab ${commTab==='types'?'active':''}" onclick="setCommTab('types')">🎨 Types de contenu</button>
+    <button class="tab ${commTab==='supports'?'active':''}" onclick="setCommTab('supports')">🖼️ Supports & affiches</button>
+    <button class="tab ${commTab==='strategie'?'active':''}" onclick="setCommTab('strategie')">🧠 Stratégie</button>
+    <button class="tab ${commTab==='partenaires'?'active':''}" onclick="setCommTab('partenaires')">📻 Partenaires médias</button>
+    <button class="tab ${commTab==='taches'?'active':''}" onclick="setCommTab('taches')">✅ Tâches</button>
+    <button class="tab ${commTab==='messages'?'active':''}" onclick="setCommTab('messages')">✉️ Messages <span class="notif-badge">${nonLus}</span></button>
+    <button class="tab ${commTab==='rapports'?'active':''}" onclick="setCommTab('rapports')">📋 Rapports</button>
+  </div>
+  <div id="commTab"></div>`;
+  renderCommTab();
+}
+function setCommTab(t){commTab=t;render();}
+function renderCommTab(){
+  const el=$("commTab"); if(!el)return;
+  switch(commTab){
+    case"cal":el.innerHTML=commCalendrierHTML();break;
+    case"types":el.innerHTML=commTypesHTML();break;
+    case"supports":el.innerHTML=commSupportsHTML();break;
+    case"strategie":el.innerHTML=commStrategieHTML();break;
+    case"partenaires":el.innerHTML=commPartenairesHTML();break;
+    case"taches":el.innerHTML=commTachesHTML();break;
+    case"messages":el.innerHTML=commMessagesHTML();break;
+    case"rapports":el.innerHTML=commRapportsHTML();break;
+  }
+  el.classList.remove("fade-up");void el.offsetWidth;el.classList.add("fade-up");
+}
+function commCalendrierHTML(){
+  const now=new Date();const y=now.getFullYear(),m=now.getMonth();
+  const first=new Date(y,m,1),last=new Date(y,m+1,0);
+  const startDay=first.getDay()===0?6:first.getDay()-1;
+  const ed=cacheEditions.map(e=>({date:e.date,label:e.titre,type:"ed"}));
+  const evs=cacheProgramme.map(p=>({date:p.date,label:p.titre,type:"prog"}));
+  const all=[...ed,...evs];
+  let cells="";const days=["Lun","Mar","Mer","Jeu","Ven","Sam","Dim"];
+  cells+=days.map(d=>`<div class="cal-head">${d}</div>`).join("");
+  for(let i=0;i<startDay;i++)cells+='<div></div>';
+  for(let d=1;d<=last.getDate();d++){const iso=`${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;const de=all.filter(e=>e.date===iso);cells+=`<div class="cal-day ${iso===todayISO()?'today':''}"><div class="cd-num">${d}</div>${de.map(e=>`<div class="${e.type==='ed'?'cd-ed':'cd-ev'}">${esc(e.label)}</div>`).join("")}</div>`;}
+  const publies=cacheEditions.filter(e=>e.statut==="publié").length;
+  const programmes=cacheEditions.filter(e=>e.statut==="programmé").length;
+  const idees=cacheEditions.filter(e=>e.statut==="idée").length;
+  const enRetard=cacheEditions.filter(e=>e.date&&e.date<todayISO()&&e.statut!=="publié").length;
+  return `
+  <div class="grid-stats stagger"><div class="stat-card"><span class="ico">💡</span><div class="stat-value">${idees}</div><div class="stat-label">Idées</div></div><div class="stat-card"><span class="ico">📅</span><div class="stat-value">${programmes}</div><div class="stat-label">Programmées</div></div><div class="stat-card ok"><span class="ico">✅</span><div class="stat-value">${publies}</div><div class="stat-label">Publiées</div></div><div class="stat-card ${enRetard?'alert':'ok'}"><span class="ico">⏰</span><div class="stat-value">${enRetard}</div><div class="stat-label">En retard</div></div></div>
+  ${enRetard?`<div class="retard-banner">⚠️ ${enRetard} publication(s) en retard (date dépassée, non publiée).</div>`:''}
+  <div class="card"><div class="card-header"><h3>📅 Calendrier éditorial — ${now.toLocaleDateString('fr-FR',{month:'long',year:'numeric'})}</h3><button class="btn btn-red btn-sm" onclick="openModalEdition()">➕ Publication</button></div><div class="cal-grid">${cells}</div></div>
+  <div class="card"><div class="card-header"><h3>📋 Liste des publications</h3></div>
+  ${cacheEditions.length?cacheEditions.map(e=>`<div class="msg-item"><div class="mi-head"><span class="mi-from">${esc(e.titre)}</span><span class="mi-time">${fmtDate(e.date)} ${e.heure||''}</span></div><div class="mi-subject">${esc(e.plateforme||'—')} · ${esc(e.typeContenu||'—')} <span class="pill ${e.statut==='publié'?'ok':e.statut==='programmé'?'info':e.statut==='rédigé'?'wait':'muted'}">${esc(e.statut||'idée')}</span></div><div class="mi-body">${esc(e.description||'')}</div><div class="msg-actions"><button class="btn btn-soft btn-sm" onclick="openModalEdition('${e.id}')">✏️</button><button class="btn btn-success btn-sm" onclick="marquerPublie('${e.id}')">✅ Publié</button><button class="btn btn-soft btn-sm" onclick="supprimerEdition('${e.id}')">🗑</button></div></div>`).join(""):'<div class="empty"><span class="e-ico">📅</span><p>Aucune publication planifiée.</p></div>'}</div>`;
+}
+function openModalEdition(id){
+  const e=id?cacheEditions.find(x=>x.id===id):null;
+  const types=cacheTypesContenu.map(t=>`<option ${e?.typeContenu===t.nom?'selected':''}>${esc(t.nom)}</option>`).join("");
+  openModal(e?"✏️ Publication":"➕ Nouvelle publication",`
+    <div class="form-group"><label>Titre</label><input id="edTitre" value="${esc(e?.titre||'')}"></div>
+    <div class="form-row"><div class="form-group"><label>Date</label><input type="date" id="edDate" value="${e?.date||todayISO()}"></div><div class="form-group"><label>Heure</label><input type="time" id="edHeure" value="${e?.heure||'10:00'}"></div></div>
+    <div class="form-row"><div class="form-group"><label>Plateforme</label><select id="edPlat">${["Facebook","Instagram","TikTok","WhatsApp","YouTube","Radio","TV","Autre"].map(p=>`<option ${e?.plateforme===p?'selected':''}>${p}</option>`).join("")}</select></div><div class="form-group"><label>Type de contenu</label><select id="edType"><option value="">— Type —</option>${types}</select></div></div>
+    <div class="form-group"><label>Statut</label><select id="edStatut">${["idée","rédigé","programmé","publié"].map(s=>`<option ${e?.statut===s?'selected':''}>${s}</option>`).join("")}</select></div>
+    <div class="form-group"><label>Description / Texte prévu</label><textarea id="edDesc">${esc(e?.description||'')}</textarea></div>
+    <div id="edMsg" class="message"></div>`,
+    `<button class="btn btn-soft btn-sm" onclick="closeModal()">Annuler</button><button class="btn btn-success btn-sm" onclick="sauverEdition('${id||''}')">✓ Enregistrer</button>`,true);
+}
+async function sauverEdition(id){
+  const titre=$("edTitre").value.trim(); if(!titre)return showMsg("edMsg","Titre requis.","error");
+  const data={titre,date:$("edDate").value,heure:$("edHeure").value,plateforme:$("edPlat").value,typeContenu:$("edType").value,statut:$("edStatut").value,description:$("edDesc").value.trim(),majLe:nowISO()};
+  if(id)await setDoc(doc(colEditions(),id),data,{merge:true});else await setDoc(doc(colEditions()),{...data,creeLe:nowISO()});
+  toast("Publication enregistrée","ok");closeModal();
+}
+async function marquerPublie(id){await setDoc(doc(colEditions(),id),{statut:"publié",publieLe:nowISO()},{merge:true});toast("Marquée publiée","ok");}
+async function supprimerEdition(id){if(!confirm("Supprimer cette publication ?"))return;await deleteDoc(doc(colEditions(),id));toast("Supprimée","ok");}
+function commTypesHTML(){
+  return `<div class="card"><div class="card-header"><h3>🎨 Types de contenu</h3><button class="btn btn-red btn-sm" onclick="openModalTypeContenu()">➕ Type</button></div><p class="muted" style="margin-bottom:12px">Définissez vos propres types (post, story, vidéo, interview, article, live, affiche…).</p><div>${cacheTypesContenu.length?cacheTypesContenu.map(t=>`<span class="membre-chip">${esc(t.nom)} <button class="btn btn-red btn-sm" onclick="supprimerTypeContenu('${t.id}')">✕</button></span>`).join(""):'<p class="muted">Aucun type défini.</p>'}</div></div>`;
+}
+function openModalTypeContenu(){openModal("🎨 Nouveau type de contenu",`<div class="form-group"><label>Nom</label><input id="tcNom" placeholder="Ex : Story, Interview, Affiche..."></div><div id="tcMsg" class="message"></div>`,`<button class="btn btn-soft btn-sm" onclick="closeModal()">Annuler</button><button class="btn btn-success btn-sm" onclick="creerTypeContenu()">✓</button>`);}
+async function creerTypeContenu(){const nom=$("tcNom").value.trim();if(!nom)return showMsg("tcMsg","Nom requis.","error");await setDoc(doc(colTypesContenu()),{nom,creeLe:nowISO()});toast("Type ajouté","ok");closeModal();}
+async function supprimerTypeContenu(id){if(!confirm("Supprimer ce type ?"))return;await deleteDoc(doc(colTypesContenu(),id));toast("Supprimé","ok");}
+function commSupportsHTML(){
+  return `<div class="card"><div class="card-header"><h3>🖼️ Supports & affiches</h3><button class="btn btn-red btn-sm" onclick="openModalSupport()">➕ Support</button></div><p class="muted" style="margin-bottom:12px">Liste des supports à produire (affiche finale, bâche, roll-up, badge, backdrop…).</p>${cacheSupports.length?cacheSupports.map(s=>`<div class="msg-item"><div class="mi-head"><span class="mi-from">${esc(s.nom)}</span><span class="mi-time">${s.echeance?fmtDate(s.echeance):'—'}</span></div><div class="mi-subject">${esc(s.format||'—')} <span class="pill ${s.statut==='imprimé'?'ok':s.statut==='prêt'?'info':s.statut==='en cours'?'wait':'muted'}">${esc(s.statut||'à créer')}</span></div><div class="mi-body">${esc(s.notes||'')}</div><div class="msg-actions"><button class="btn btn-soft btn-sm" onclick="openModalSupport('${s.id}')">✏️</button><button class="btn btn-soft btn-sm" onclick="supprimerSupport('${s.id}')">🗑</button></div></div>`).join(""):'<div class="empty"><span class="e-ico">🖼️</span><p>Aucun support.</p></div>'}</div>`;
+}
+function openModalSupport(id){const s=id?cacheSupports.find(x=>x.id===id):null;openModal(s?"✏️ Support":"🖼️ Nouveau support",`<div class="form-group"><label>Nom</label><input id="suNom" value="${esc(s?.nom||'')}"></div><div class="form-row"><div class="form-group"><label>Format / dimensions</label><input id="suFormat" value="${esc(s?.format||'')}" placeholder="Ex : A2, 2x1m"></div><div class="form-group"><label>Échéance</label><input type="date" id="suEch" value="${s?.echeance||''}"></div></div><div class="form-group"><label>Statut</label><select id="suStatut">${["à créer","en cours","prêt","imprimé"].map(x=>`<option ${s?.statut===x?'selected':''}>${x}</option>`).join("")}</select></div><div class="form-group"><label>Notes</label><textarea id="suNotes">${esc(s?.notes||'')}</textarea></div><div id="suMsg" class="message"></div>`,`<button class="btn btn-soft btn-sm" onclick="closeModal()">Annuler</button><button class="btn btn-success btn-sm" onclick="sauverSupport('${id||''}')">✓</button>`);}
+async function sauverSupport(id){const nom=$("suNom").value.trim();if(!nom)return showMsg("suMsg","Nom requis.","error");const data={nom,format:$("suFormat").value.trim(),echeance:$("suEch").value,statut:$("suStatut").value,notes:$("suNotes").value.trim(),majLe:nowISO()};if(id)await setDoc(doc(colSupports(),id),data,{merge:true});else await setDoc(doc(colSupports()),{...data,creeLe:nowISO()});toast("Support enregistré","ok");closeModal();}
+async function supprimerSupport(id){if(!confirm("Supprimer ce support ?"))return;await deleteDoc(doc(colSupports(),id));toast("Supprimé","ok");}
+function commStrategieHTML(){
+  return `<div class="card"><div class="card-header"><h3>🧠 Stratégie éditoriale</h3><button class="btn btn-red btn-sm" onclick="openModalStrategie()">✏️ Modifier</button></div>${cacheStrategie.contenu?`<div class="rubrique"><p>${esc(cacheStrategie.contenu)}</p></div>`:'<div class="empty"><span class="e-ico">🧠</span><p>Aucune stratégie définie.</p></div>'}</div>`;
+}
+function openModalStrategie(){openModal("🧠 Stratégie éditoriale",`<div class="form-group"><label>Objectifs, tonalité, fréquence, thèmes prioritaires…</label><textarea id="stCont" style="min-height:160px">${esc(cacheStrategie.contenu||'')}</textarea></div><div id="stMsg" class="message"></div>`,`<button class="btn btn-soft btn-sm" onclick="closeModal()">Annuler</button><button class="btn btn-success btn-sm" onclick="sauverStrategie()">✓ Enregistrer</button>`,true);}
+async function sauverStrategie(){await setDoc(colStrategie(),{contenu:$("stCont").value.trim(),majLe:nowISO()});toast("Stratégie enregistrée","ok");closeModal();}
+function commPartenairesHTML(){
+  return `<div class="card"><div class="card-header"><h3>📻 Partenaires médias</h3><button class="btn btn-red btn-sm" onclick="openModalPartenaire()">➕ Partenaire</button></div>${cachePartenaires.length?cachePartenaires.map(p=>`<div class="msg-item"><div class="mi-head"><span class="mi-from">${esc(p.nom)}</span><span class="mi-time">${fmtDate(p.dateContact)}</span></div><div class="mi-subject">${esc(p.type||'—')} <span class="pill ${p.statut==='publié'?'ok':p.statut==='partenaire'?'info':p.statut==='refus'?'late':'wait'}">${esc(p.statut||'à contacter')}</span></div><div class="mi-body">${esc(p.contact||'')} ${p.notes?'· '+esc(p.notes):''}</div><div class="msg-actions"><button class="btn btn-soft btn-sm" onclick="openModalPartenaire('${p.id}')">✏️</button><button class="btn btn-soft btn-sm" onclick="supprimerPartenaire('${p.id}')">🗑</button></div></div>`).join(""):'<div class="empty"><span class="e-ico">📻</span><p>Aucun partenaire média.</p></div>'}</div>`;
+}
+function openModalPartenaire(id){const p=id?cachePartenaires.find(x=>x.id===id):null;openModal(p?"✏️ Partenaire":"📻 Nouveau partenaire média",`<div class="form-group"><label>Nom</label><input id="paNom" value="${esc(p?.nom||'')}"></div><div class="form-row"><div class="form-group"><label>Type</label><select id="paType">${["radio","TV","page","influenceur","journal","autre"].map(x=>`<option ${p?.type===x?'selected':''}>${x}</option>`).join("")}</select></div><div class="form-group"><label>Date de contact</label><input type="date" id="paDate" value="${p?.dateContact||''}"></div></div><div class="form-group"><label>Contact / téléphone</label><input id="paContact" value="${esc(p?.contact||'')}"></div><div class="form-group"><label>Statut</label><select id="paStatut">${["à contacter","contacté","partenaire","publié","refus"].map(x=>`<option ${p?.statut===x?'selected':''}>${x}</option>`).join("")}</select></div><div class="form-group"><label>Notes</label><textarea id="paNotes">${esc(p?.notes||'')}</textarea></div><div id="paMsg" class="message"></div>`,`<button class="btn btn-soft btn-sm" onclick="closeModal()">Annuler</button><button class="btn btn-success btn-sm" onclick="sauverPartenaire('${id||''}')">✓</button>`);}
+async function sauverPartenaire(id){const nom=$("paNom").value.trim();if(!nom)return showMsg("paMsg","Nom requis.","error");const data={nom,type:$("paType").value,dateContact:$("paDate").value,contact:$("paContact").value.trim(),statut:$("paStatut").value,notes:$("paNotes").value.trim(),majLe:nowISO()};if(id)await setDoc(doc(colPartenaires(),id),data,{merge:true});else await setDoc(doc(colPartenaires()),{...data,creeLe:nowISO()});toast("Partenaire enregistré","ok");closeModal();}
+async function supprimerPartenaire(id){if(!confirm("Supprimer ce partenaire ?"))return;await deleteDoc(doc(colPartenaires(),id));toast("Supprimé","ok");}
+function commTachesHTML(){
+  const mesTaches=cacheTaches.filter(t=>t.depts?.includes("communication"));
+  return `<div class="card"><div class="card-header"><h3>✅ Tâches</h3><button class="btn btn-red btn-sm" onclick="openModalTacheDept()">➕ Nouvelle tâche</button></div>${mesTaches.length?mesTaches.map(t=>{const ret=t.statut!=="validee"&&t.echeance&&t.echeance<todayISO();return `<div class="msg-item ${ret?'unread':''}"><div class="mi-head"><span class="mi-from">${esc(t.titre)}</span><span class="mi-time">${ret?'⏰ · ':''}${fmtDate(t.echeance)}</span></div><div class="mi-body">${esc(t.description||'')}</div><div class="msg-actions"><span class="pill ${t.statut==='validee'?'ok':t.statut==='terminee'?'info':'wait'}">${t.statut==='validee'?'✅':t.statut==='terminee'?'🏁':'⏳'}</span>${t.statut!=='validee'?`<button class="btn btn-soft btn-sm" onclick="marquerTacheTerminee('${t.id}')">🏁 Terminer</button>`:''}</div></div>`;}).join(""):'<div class="empty"><span class="e-ico">✅</span><p>Aucune tâche.</p></div>'}</div>`;
+}
+function openModalTacheDept(){
+  openModal("✅ Nouvelle tâche (Communication)",`
+    <div class="form-group"><label>Titre</label><input id="tdTitre"></div>
+    <div class="form-group"><label>Description</label><textarea id="tdDesc"></textarea></div>
+    <div class="form-row"><div class="form-group"><label>Échéance</label><input type="date" id="tdEch"></div><div class="form-group"><label>Priorité</label><select id="tdPrio"><option value="normale">Normale</option><option value="urgente">Urgente</option></select></div></div>
+    <div id="tdMsg" class="message"></div>`,
+    `<button class="btn btn-soft btn-sm" onclick="closeModal()">Annuler</button><button class="btn btn-success btn-sm" onclick="creerTacheDept()">✓ Créer</button>`);
+}
+async function creerTacheDept(){
+  const titre=$("tdTitre").value.trim(),desc=$("tdDesc").value.trim(),ech=$("tdEch").value,prio=$("tdPrio").value;
+  if(!titre)return showMsg("tdMsg","Titre requis.","error");
+  await setDoc(doc(colTaches()),{titre,description:desc,depts:["communication"],echeance:ech,priorite:prio,statut:"a_faire",creeLe:nowISO(),par:session.nom,interne:true});
+  journaliser("tache_dept",`Communication : ${titre}`);toast("Tâche créée","ok");closeModal();
+}
+function commMessagesHTML(){
+  const nonLus=cacheMessages.filter(m=>!m.lu&&m.destinataires?.includes("communication")).length;
+  return `<div class="card"><div class="card-header"><h3>✉️ Messages</h3><button class="btn btn-red btn-sm" onclick="openModalMessage()">✉️ Nouveau</button></div>${cacheMessages.length?cacheMessages.map(m=>{const unread=!m.lu&&m.destinataires?.includes("communication");return `<div class="msg-item ${unread?'unread':''}"><div class="mi-head"><span class="mi-from">De : ${esc(m.de||'—')}</span><span class="mi-time">${fmtDateTime(m.date)}</span></div><div class="mi-subject">${esc(m.sujet||'Sans objet')}</div><div class="mi-body">${esc(m.corps||'')}</div><div class="msg-actions"><button class="btn btn-soft btn-sm" onclick="repondreMessage('${m.id}')">↩️ Répondre</button><button class="btn btn-soft btn-sm" onclick="marquerLu('${m.id}')">✅ Marquer lu</button></div></div>`;}).join(""):'<div class="empty"><span class="e-ico">✉️</span><p>Aucun message.</p></div>'}</div>`;
+}
+function commRapportsHTML(){
+  const mesRapports=cacheRapports.filter(r=>r.deptId==="communication");
+  return `<div class="card"><div class="card-header"><h3>📋 Mes rapports</h3><button class="btn btn-red btn-sm" onclick="openModalRapport()">📝 Nouveau rapport</button></div>${mesRapports.length?mesRapports.map(r=>`<div class="rapport-item" id="crap-${r.id}"><div class="rapport-head" onclick="toggleRapport('crap-${r.id}')"><div class="rh-left"><span class="rh-dept">${r.type==="hebdomadaire"?('Semaine '+esc(r.semaine||'')):esc(moisLabel(r.mois||''))}</span><span class="rh-mois">${fmtDate(r.creeLe)}</span></div><span class="rh-arrow">▼</span></div><div class="rapport-body">${RUBRIQUES.map((rb,i)=>`<div class="rubrique"><h5><span class="rn">${i+1}</span>${rb.label}</h5><p>${esc(r[rb.key]||'—')}</p></div>`).join("")}</div></div>`).join(""):'<div class="empty"><span class="e-ico">📋</span><p>Aucun rapport.</p></div>'}</div>`;
+}
+
+/* ============ DÉPARTEMENT (générique) ============ */
 function renderDept(){
   const c=$("appContent");
   const dept=cacheDepartements.find(d=>d.id===session.deptId)||DEPARTEMENTS_BASE.find(d=>d.id===session.deptId);
@@ -1025,35 +956,25 @@ function renderDept(){
   const proch=prochainsEvenements(3);
   c.innerHTML=`
   <div class="page-title fade-up"><div><h2>${esc(dept?.ensembleNom||dept?.nom||session.nom)}</h2><p class="sub">${membresEns.length>1?("Ensemble : "+membresEns.map(d=>esc(d.nom)).join(" · ")):esc(dept?.attributions||'')}</p></div>
-  <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-primary btn-sm" onclick="openModalRapport()">📝 Rapport</button><button class="btn btn-soft btn-sm" onclick="openModalMessage()">✉️ Message</button></div></div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-primary btn-sm" onclick="openModalRapport()">📝 Rapport</button><button class="btn btn-red btn-sm" onclick="openModalTacheDept()">✅ Nouvelle tâche</button><button class="btn btn-soft btn-sm" onclick="openModalMessage()">✉️ Message</button></div></div>
   ${proch.length?`<div class="card" style="padding:14px;margin-bottom:14px"><div class="card-header" style="margin-bottom:8px"><h3 style="font-size:1rem">🔔 Prochaines activités</h3></div>${proch.map(p=>{const jr=joursRestants(p.date);const alerte=jr>=0&&jr<=3;return `<div class="proch-event" style="${alerte?'background:linear-gradient(135deg,#c8102e,#e63946)':''}"><div><div class="pe-title">${esc(p.titre)}</div><div class="pe-date">${fmtDate(p.date)}</div></div><div class="pe-count">${jr===0?"Aujourd'hui":jr>0?"Dans "+jr+" j":"Passé"}</div></div>`;}).join("")}</div>`:''}
-  ${r.retard?`<div class="retard-banner">⚠️ Rapport en retard — ${r.type==='hebdomadaire'?'hebdomadaire attendu '+r.echeance:'mensuel attendu '+r.echeance}. Soumettez-le ou contactez le coordonnateur.</div>`:''}
-  ${modifRapports.length?`<div class="retard-banner">✏️ ${modifRapports.length} rapport(s) à modifier selon les remarques du coordonnateur.</div>`:''}
-  ${configM.actif?`<div class="dept-branch-info">📅 Rapport mensuel activé — avant le <strong>${configM.jour||28}</strong> du mois.</div>`:''}
-  ${configH.actif?`<div class="dept-branch-info">📆 Rapport hebdomadaire activé — avant le <strong>${["Dimanche","Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi"][configH.jour??1]}</strong>.</div>`:''}
+  ${r.retard?`<div class="retard-banner">⚠️ Rapport en retard — ${r.type==='hebdomadaire'?'hebdomadaire attendu '+r.echeance:'mensuel attendu '+r.echeance}.</div>`:''}
+  ${modifRapports.length?`<div class="retard-banner">✏️ ${modifRapports.length} rapport(s) à modifier.</div>`:''}
+  ${configM.actif?`<div class="dept-branch-info">📅 Rapport mensuel — avant le <strong>${configM.jour||28}</strong> du mois.</div>`:''}
+  ${configH.actif?`<div class="dept-branch-info">📆 Rapport hebdomadaire — avant le <strong>${["Dimanche","Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi"][configH.jour??1]}</strong>.</div>`:''}
   ${campagnes.length?`<div class="dept-branch-info">📌 Rapport(s) ponctuel(s) : ${campagnes.map(x=>`<strong>${esc(x.titre)}</strong> (avant ${fmtDate(x.echeance)})`).join(" · ")}</div>`:''}
   ${prolong?`<div class="message show success" style="margin-bottom:16px">🎁 Prolongation jusqu'au ${fmtDate(prolong.nouvelleEcheance)}.</div>`:''}
   ${membresEns.length>1?`<div class="card"><div class="card-header"><h3>👥 Départements liés</h3></div>${membresEns.map(d=>`<div class="msg-item"><div class="mi-head"><span class="mi-from">${esc(d.nom)}</span><span class="mi-time">${esc(d.code||'—')}</span></div><div class="mi-body">${esc(d.attributions||'')}</div><div class="msg-actions">${(d.membres||[]).map(m=>`<span class="membre-chip">${esc(m.nom)} <span class="role">${esc(m.role||'membre')}</span></span>`).join("")||'<span class="muted">Aucun membre nommé</span>'}</div></div>`).join("")}</div>`:''}
   <div class="grid-stats stagger"><div class="stat-card"><span class="ico">📋</span><div class="stat-value">${mesRapports.length}</div><div class="stat-label">Rapports</div></div><div class="stat-card"><span class="ico">✅</span><div class="stat-value">${mesTaches.length}</div><div class="stat-label">Tâches</div></div><div class="stat-card ${nonLus?'alert':'ok'}"><span class="ico">✉️</span><div class="stat-value">${nonLus}</div><div class="stat-label">Non lus</div></div><div class="stat-card ${delai?'ok':''}"><span class="ico">⏰</span><div class="stat-value" style="font-size:1.2rem">${delai?('Le '+delai.jour):'—'}</div><div class="stat-label">Délai</div></div></div>
-  <div class="card"><div class="card-header"><h3>✅ Tâches</h3></div>
-  ${mesTaches.length?mesTaches.map(t=>{const ret=t.statut!=="validee"&&t.echeance&&t.echeance<todayISO();return `<div class="msg-item ${ret?'unread':''}"><div class="mi-head"><span class="mi-from">${esc(t.titre)}</span><span class="mi-time">${ret?'⏰ · ':''}${fmtDate(t.echeance)}</span></div><div class="mi-body">${esc(t.description||'')}</div><div class="msg-actions"><span class="pill ${t.statut==='validee'?'ok':t.statut==='terminee'?'info':'wait'}">${t.statut==='validee'?'✅':t.statut==='terminee'?'🏁':'⏳'}</span>${t.statut!=='validee'?`<button class="btn btn-soft btn-sm" onclick="marquerTacheTerminee('${t.id}')">🏁 Terminer</button>`:''}</div></div>`;}).join(""):'<div class="empty"><span class="e-ico">✅</span><p>Aucune tâche.</p></div>'}</div>
-  <div class="card"><div class="card-header"><h3>📋 Mes rapports</h3></div>
-  ${mesRapports.length?mesRapports.map(rp=>`<div class="rapport-item" id="drap-${rp.id}"><div class="rapport-head" onclick="toggleRapport('drap-${rp.id}')"><div class="rh-left"><span class="rh-dept">${rp.type==="hebdomadaire"?('Semaine '+esc(rp.semaine||'')):esc(moisLabel(rp.mois||''))}</span><span class="rh-mois">${fmtDate(rp.creeLe)}</span><span class="pill ${rp.statut==='en_attente_coordinateur'?'wait':rp.statut==='transmis_secretariat'?'info':rp.statut==='modification_demandee'?'late':'ok'}">${rp.statut==='en_attente_coordinateur'?'⏳':rp.statut==='transmis_secretariat'?'📤':rp.statut==='modification_demandee'?'✏️':'✅'}</span></div><span class="rh-arrow">▼</span></div><div class="rapport-body">${RUBRIQUES.map((rb,i)=>`<div class="rubrique"><h5><span class="rn">${i+1}</span>${rb.label}</h5><p>${esc(rp[rb.key]||'—')}</p></div>`).join("")}${rp.fichiers?.length?`<div class="rubrique"><h5><span class="rn">📎</span>Fichiers</h5>${rp.fichiers.map((f,i)=>`<span class="file-badge" onclick="ouvrirFichier('${rp.id}','${i}')">📎 ${esc(f.nom)}</span>`).join("")}</div>`:''}${rp.modifs?.length?`<div class="modif-box"><strong>Remarques du coordonnateur :</strong><ul style="margin-top:8px;padding-left:18px">${rp.modifs.map(m=>`<li>${esc(m.rubrique)} : ${esc(m.remarque)}</li>`).join("")}</ul>${rp.statut==="modification_demandee"?`<button class="btn btn-success btn-sm" style="margin-top:10px" onclick="openModalCorrigerRapport('${rp.id}')">✏️ Corriger et resoumettre</button>`:''}</div>`:''}</div></div>`).join(""):'<div class="empty"><span class="e-ico">📋</span><p>Aucun rapport.</p></div>'}</div>
+  <div class="card"><div class="card-header"><h3>✅ Tâches</h3></div>${mesTaches.length?mesTaches.map(t=>{const ret=t.statut!=="validee"&&t.echeance&&t.echeance<todayISO();return `<div class="msg-item ${ret?'unread':''}"><div class="mi-head"><span class="mi-from">${esc(t.titre)}</span><span class="mi-time">${ret?'⏰ · ':''}${fmtDate(t.echeance)}</span></div><div class="mi-body">${esc(t.description||'')}</div><div class="msg-actions"><span class="pill ${t.statut==='validee'?'ok':t.statut==='terminee'?'info':'wait'}">${t.statut==='validee'?'✅':t.statut==='terminee'?'🏁':'⏳'}</span>${t.statut!=='validee'?`<button class="btn btn-soft btn-sm" onclick="marquerTacheTerminee('${t.id}')">🏁 Terminer</button>`:''}</div></div>`;}).join(""):'<div class="empty"><span class="e-ico">✅</span><p>Aucune tâche.</p></div>'}</div>
+  <div class="card"><div class="card-header"><h3>📋 Mes rapports</h3></div>${mesRapports.length?mesRapports.map(rp=>`<div class="rapport-item" id="drap-${rp.id}"><div class="rapport-head" onclick="toggleRapport('drap-${rp.id}')"><div class="rh-left"><span class="rh-dept">${rp.type==="hebdomadaire"?('Semaine '+esc(rp.semaine||'')):esc(moisLabel(rp.mois||''))}</span><span class="rh-mois">${fmtDate(rp.creeLe)}</span></div><span class="rh-arrow">▼</span></div><div class="rapport-body">${RUBRIQUES.map((rb,i)=>`<div class="rubrique"><h5><span class="rn">${i+1}</span>${rb.label}</h5><p>${esc(rp[rb.key]||'—')}</p></div>`).join("")}${rp.modifs?.length?`<div class="modif-box"><strong>Remarques du coordonnateur :</strong><ul style="margin-top:8px;padding-left:18px">${rp.modifs.map(m=>`<li>${esc(m.rubrique)} : ${esc(m.remarque)}</li>`).join("")}</ul>${rp.statut==="modification_demandee"?`<button class="btn btn-success btn-sm" style="margin-top:10px" onclick="openModalCorrigerRapport('${rp.id}')">✏️ Corriger</button>`:''}</div>`:''}</div></div>`).join(""):'<div class="empty"><span class="e-ico">📋</span><p>Aucun rapport.</p></div>'}</div>
   <div id="deptCal"></div>`;
   const calEl=document.getElementById("deptCal");
   if(calEl) calEl.innerHTML = `<div class="card"><div class="card-header"><h3>📅 Calendrier & programme du mois</h3></div>${calendrierHTML(false)}</div>`;
 }
 async function marquerTacheTerminee(id){await setDoc(doc(colTaches(),id),{statut:"terminee",termineLe:nowISO()},{merge:true});toast("Tâche terminée","ok");}
-function openModalCorrigerRapport(id){
-  const r=cacheRapports.find(x=>x.id===id); if(!r)return;
-  openModal("✏️ Corriger le rapport",`${RUBRIQUES.map(rb=>`<div class="form-group"><label>${rb.label}</label><textarea id="cr_${rb.key}">${esc(r[rb.key]||'')}</textarea></div>`).join("")}<div id="crMsg" class="message"></div>`,`<button class="btn btn-soft btn-sm" onclick="closeModal()">Annuler</button><button class="btn btn-success btn-sm" onclick="resoumettreRapport('${id}')">📤 Resoumettre</button>`,true);
-}
-async function resoumettreRapport(id){
-  const data={statut:"en_attente_coordinateur",resoumisLe:nowISO()};
-  for(const rb of RUBRIQUES)data[rb.key]=$("cr_"+rb.key).value.trim();
-  await setDoc(doc(colRapports(),id),data,{merge:true});
-  journaliser("rapport_resoumis",`Rapport ${id}`);toast("Rapport corrigé et resoumis","ok");closeModal();
-}
+function openModalCorrigerRapport(id){const r=cacheRapports.find(x=>x.id===id); if(!r)return;openModal("✏️ Corriger",`${RUBRIQUES.map(rb=>`<div class="form-group"><label>${rb.label}</label><textarea id="cr_${rb.key}">${esc(r[rb.key]||'')}</textarea></div>`).join("")}<div id="crMsg" class="message"></div>`,`<button class="btn btn-soft btn-sm" onclick="closeModal()">Annuler</button><button class="btn btn-success btn-sm" onclick="resoumettreRapport('${id}')">📤 Resoumettre</button>`,true);}
+async function resoumettreRapport(id){const data={statut:"en_attente_coordinateur",resoumisLe:nowISO()};for(const rb of RUBRIQUES)data[rb.key]=$("cr_"+rb.key).value.trim();await setDoc(doc(colRapports(),id),data,{merge:true});toast("Rapport corrigé et resoumis","ok");closeModal();}
 
 /* ============ FICHIERS ============ */
 function fichierEnBase64(file){return new Promise((res,rej)=>{const r=new FileReader();r.onload=e=>res(e.target.result);r.onerror=rej;r.readAsDataURL(file);});}
@@ -1064,7 +985,7 @@ function ouvrirFichierPV(pvId,idx){const p=cachePV.find(x=>x.id===pvId);const f=
 /* ============ MODALES ============ */
 function openModal(title,body,footer,large=false){$("modalTitle").textContent=title;$("modalBody").innerHTML=body;$("modalFooter").innerHTML=footer||'';$("modalBox").classList.toggle("large",large);$("modalOverlay").classList.add("show");}
 function closeModal(){$("modalOverlay").classList.remove("show");}
-function openModalDelai(deptId){const d=cacheDepartements.find(x=>x.id===deptId);openModal(`⏰ Délai — ${esc(d?.nom||deptId)}`,`<div class="form-group"><label>Jour limite (1-28)</label><input type="number" id="delaiJour" min="1" max="28" value="${cacheDelais[deptId]?.jour||25}"></div><div id="delaiMsg" class="message"></div>`,`<button class="btn btn-soft btn-sm" onclick="closeModal()">Annuler</button><button class="btn btn-success btn-sm" onclick="enregistrerDelai('${deptId}')">✓</button>`);}
+function openModalDelai(deptId){const d=cacheDepartements.find(x=>x.id===deptId);openModal(`⏰ Délai — ${esc(d?.nom||deptId)}`,`<div class="form-group"><label>Jour (1-28)</label><input type="number" id="delaiJour" min="1" max="28" value="${cacheDelais[deptId]?.jour||25}"></div><div id="delaiMsg" class="message"></div>`,`<button class="btn btn-soft btn-sm" onclick="closeModal()">Annuler</button><button class="btn btn-success btn-sm" onclick="enregistrerDelai('${deptId}')">✓</button>`);}
 async function enregistrerDelai(deptId){const j=Number($("delaiJour").value);if(!j||j<1||j>28)return showMsg("delaiMsg","1-28","error");await setDoc(doc(colDelais(),deptId),{jour:j,majLe:nowISO()});toast("Délai enregistré","ok");closeModal();}
 function openModalProlonger(deptId){openModal(`➕ Prolonger — ${esc(deptId)}`,`<div class="form-group"><label>Nouvelle échéance</label><input type="date" id="prolongDate" value="${todayISO()}"></div><div id="prolongMsg" class="message"></div>`,`<button class="btn btn-soft btn-sm" onclick="closeModal()">Annuler</button><button class="btn btn-success btn-sm" onclick="prolongerDelai('${deptId}')">✓ Accorder</button>`);}
 async function prolongerDelai(deptId){const date=$("prolongDate").value;if(!date)return showMsg("prolongMsg","Date requise.","error");await setDoc(doc(colProlongations()),{deptId,mois:moisKey(),nouvelleEcheance:date,statut:"accordee",accordeLe:nowISO(),par:session.nom});toast("Prolongation accordée","ok");closeModal();}
@@ -1078,7 +999,7 @@ async function envoyerMessage(){
   const dest=$("mDest").value,sujet=$("mSujet").value.trim(),corps=$("mCorps").value.trim();
   if(!corps&&!$("mFile").files[0])return showMsg("mMsg","Message vide.","error");
   const fichiers=[];const file=$("mFile").files[0];
-  if(file){if(file.size>500*1024)return showMsg("mMsg","PDF trop volumineux (max 500 Ko). Passez le PDF par une IA pour extraire le texte et collez-le dans le message.","error");const b64=await fichierEnBase64(file);fichiers.push({nom:file.name,taille:file.size,type:file.type,data:b64});}
+  if(file){if(file.size>500*1024)return showMsg("mMsg","PDF trop volumineux (max 500 Ko). Passez le PDF par une IA pour extraire le texte et collez-le.","error");const b64=await fichierEnBase64(file);fichiers.push({nom:file.name,taille:file.size,type:file.type,data:b64});}
   await setDoc(doc(colMessages()),{de:session.role==="superviseur"?"Coordination":session.nom,deId:session.deptId||session.role,deRole:session.role,destinataires:[dest],sujet,corps,fichiers,date:nowISO(),lu:false});
   toast("Message envoyé","ok");closeModal();
 }
@@ -1113,7 +1034,14 @@ Object.assign(window,{
   sauverJourMensuel,toggleMensuel,sauverJourHebdo,toggleHebdo,openModalCampagne,creerCampagne,annulerCampagne,
   confirmerRDV,annulerRDV,openModalRDV,creerRDV,openModalProgramme,creerProgramme,
   openModalPV,creerPV,ouvrirFichier,ouvrirFichierMsg,ouvrirFichierPV,
-  genererWordSecretariat,genererDossier,envoyerDossier
+  genererWordSecretariat,genererDossier,envoyerDossier,
+  /* Communication */
+  setCommTab,openModalEdition,sauverEdition,marquerPublie,supprimerEdition,
+  openModalTypeContenu,creerTypeContenu,supprimerTypeContenu,
+  openModalSupport,sauverSupport,supprimerSupport,
+  openModalStrategie,sauverStrategie,
+  openModalPartenaire,sauverPartenaire,supprimerPartenaire,
+  openModalTacheDept,creerTacheDept
 });
 </script>
 </body>
